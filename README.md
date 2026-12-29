@@ -3,7 +3,7 @@
 Halaman untuk memilih game bersama teman.
 
 - `index.html`: halaman pilih game
-- `kribo/`: Joget Kribo, ketik panah lalu joget di ketukan ke-4, sampai 4 pemain atau lawan bot. Lagu sendiri dibuka dari HP tiap pemain dan tidak pernah diunggah, `tempo.js` mengukur ketukannya
+- `kribo/`: Joget Kribo, ketik panah lalu joget di ketukan ke-4, sampai 4 pemain atau lawan bot. Lagu sendiri dibuka dari HP tiap pemain dan tidak pernah diunggah, `tempo.js` mengukur ketukannya. Daftar 10 lagu YouTube ada di `video.js`, diputar lewat pemutar resmi YouTube
 - `senam/`: Senam Kribo, tirukan gerakan dan tempo instruktur
 - `cerdas/`: Adu Cerdas, kuis pilihan ganda sampai 6 pemain atau lawan bot
 - `jagoan/`: Jagoan RT, duel 1 lawan 1 lewat room, lawan bot, atau berdua di satu keyboard. `rules.js` memakai angka bulat tanpa acak supaya dua HP selalu sama, `net.js` menebak lalu mengoreksi tombol lawan

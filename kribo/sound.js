@@ -97,6 +97,23 @@ const SOUND = (() => {
       }
     }, 60);
   }
+  // Hitungan awal dan tanda JOGET di atas lagu YouTube. Jam permainan mengikuti videonya, jadi t0 selalu ditanya ulang.
+  function guide(t0, beat, bars, clicks) {
+    stop(); ROOT = ROOTS[1]; BASS = BASSES[1]; LEAD = LEADS[1];
+    let s = -16; const q = beat / 4;
+    timer = setInterval(() => {
+      if (!ctx || ctx.state !== 'running') return;
+      const song = (performance.now() - t0()) / 1000, lag = Math.min(.2, ctx.outputLatency || ctx.baseLatency || 0);
+      while (s * q < song - .02) s++;
+      for (; s * q < song + .22 && s < bars * 16; s++) if (on) {
+        const t = ctx.currentTime + Math.max(0, s * q - song - lag);
+        if (clicks) { if (s % 4 === 0) tone(s % 16 === 0 ? 1568 : 1047, t, .06, .3, 'square'); }
+        else if (s < 0) note(s, t, beat);
+        else if (s % 32 === 24) hiss(1500, t, .16, .2, .7);
+      }
+      if (s >= bars * 16) clearInterval(timer);
+    }, 60);
+  }
   const decode = async bytes => { open(); if (!ctx) throw Error('suara'); return ctx.decodeAudioData(bytes); };
   function stop() { clearInterval(timer); if (src) { try { src.stop(); } catch { /* sudah berhenti */ } src = null; } }
   const FX = {
@@ -111,7 +128,7 @@ const SOUND = (() => {
     kalah: t => { [392, 349, 311, 262].forEach((f, i) => tone(f, t + i * .2, .3, .14, 'sawtooth')); }
   };
   return {
-    open, music, track, decode, stop,
+    open, music, track, guide, decode, stop,
     play(k) { if (on && ctx && ctx.state === 'running') FX[k](ctx.currentTime); },
     get on() { return on; }, set on(v) { on = v; }
   };

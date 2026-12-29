@@ -25,8 +25,12 @@
   // Lagu sendiri. lagu = { id, name, bpm, at } yang dibagikan ke room. Suaranya tidak pernah dikirim.
   // milik = file yang sudah dibuka di HP ini: { id, buf, fix }, ukur = hasil hitungan di pembuat room.
   let lagu = null, milik = null, ukur = null, part = 0, half = false, reading = '';
-  const cleanLagu = x => x && /^[0-9a-f]{16}$/.test(x.id) && x.bpm >= 60 && x.bpm <= 160 && x.at >= 0 && x.at < 3600 ? { id: x.id, name: String(x.name || '').slice(0, 60), bpm: +x.bpm, at: +x.at } : null;
-  const punya = () => !!(lagu && milik && milik.id === lagu.id);
+  // Lagu YouTube hanya diterima kalau ada di daftar sendiri.
+  const cleanLagu = x => { const v = x && VIDEO.LIST.find(l => l.id === x.id); return v ? (x.at >= 0 && x.at < 900 ? { yt: true, id: v.id, name: v.name, bpm: v.bpm, at: +x.at } : null) : cleanFile(x); };
+  const cleanFile = x => x && /^[0-9a-f]{16}$/.test(x.id) && x.bpm >= 60 && x.bpm <= 160 && x.at >= 0 && x.at < 3600 ? { id: x.id, name: String(x.name || '').slice(0, 60), bpm: +x.bpm, at: +x.at } : null;
+  const punya = () => !!(lagu && (lagu.yt ? VIDEO.ready === lagu.id : milik && milik.id === lagu.id));
+  let chase = 0;
+  const hush = () => { clearInterval(chase); SOUND.stop(); VIDEO.pause(); };
 
   const BOARD = PAPAN.create('joget-history', 'Nilai');
   let lastRec = null; // catatan lagu terakhir, untuk pemain yang melewatkan pengumuman hasil
@@ -150,6 +154,7 @@
   /* ---------- Pembuat room ---------- */
   function start() {
     if (role !== 'host' || reading) return;
+    if (lagu && lagu.yt && !punya() && !VIDEO.err) return toast('Tekan putar di videonya dulu');
     if (!solo && players.length < 2) return toast('Tunggu minimal satu teman masuk');
     players.forEach(p => { p.score = p.best = 0; p.count = [0, 0, 0, 0, 0]; p.late = false; });
     ended = new Set();
@@ -178,9 +183,9 @@
       case 'hi': me = +m.id; BOARD.share(x => send(x)); break;
       case 'hist': BOARD.merge(m.recs); break;
       case 'full': hangUp(); return go('home', `Room itu sudah penuh. Maksimal ${MAX} pemain.`);
-      case 'leave': hangUp(); SOUND.stop(); game = role = null; list = []; dancers.clear(); return go('home', 'Pembuat room keluar, jadi room ditutup.');
+      case 'leave': hangUp(); hush(); noSong(); game = role = null; list = []; dancers.clear(); return go('home', 'Pembuat room keluar, jadi room ditutup.');
       case 'room':
-        if (role === 'guest') { tempo = int(m.tempo, TEMPO.length - 1); red = m.red !== false; const old = lagu && lagu.id; lagu = cleanLagu(m.lagu); if (punya() && old !== lagu.id) send({ t: 'punya', id: lagu.id }); }
+        if (role === 'guest') { tempo = int(m.tempo, TEMPO.length - 1); red = m.red !== false; const old = lagu && lagu.id; lagu = cleanLagu(m.lagu); video(); if (punya() && old !== lagu.id) send({ t: 'punya', id: lagu.id }); }
         if (screen === 'play') chips(); else if (screen === 'lobby' || screen === 'result') render();
         break;
       case 'lobby': if (role === 'guest' && screen !== 'play') { game = null; go('lobby'); } break;
@@ -197,12 +202,37 @@
   function begin(seed, tp, merah, lg) {
     SOUND.open(); BOARD.hide();
     const s = JOGET.song(seed, tp, merah, lg ? lg.bpm : undefined);
-    lagu = lg;
+    hush(); lagu = lg;
     dancers.clear();
     game = { song: s, p: new JOGET.Player(s), t0: performance.now() + (4 * s.beat + 1) * 1000, last: new Map(), plan: [], shown: -1 };
-    if (punya()) SOUND.track(game.t0, milik.buf, lg.at + milik.fix, s.beat, ROUNDS * 2, false, () => toast('Suara di perangkat ini tersendat, jadi dipakai irama bawaan')); else SOUND.music(game.t0, s.beat, ROUNDS * 2, tp);
+    const g = game;
+    if (punya() && lg.yt) {
+      g.t0 += 1e4; SOUND.guide(() => g.t0, s.beat, ROUNDS * 2);
+      follow(g, lg, VIDEO.lead(lg.bpm), true, () => { SOUND.music(g.t0, s.beat, ROUNDS * 2, 1); toast('Videonya tersendat, jadi dipakai irama bawaan'); });
+    } else if (punya()) SOUND.track(game.t0, milik.buf, lg.at + milik.fix, s.beat, ROUNDS * 2, false, () => toast('Suara di perangkat ini tersendat, jadi dipakai irama bawaan')); else SOUND.music(game.t0, s.beat, ROUNDS * 2, tp);
     go('play');
     shout('Siap-siap!', '', 'Ketik panahnya, lalu JOGET di ketukan ke-4');
+  }
+  // Jam permainan mengikuti posisi video, jadi waktu memuat video tidak menggeser panah.
+  function follow(g, lg, before, game8, lost) {
+    const since = performance.now(), beat = 60 / lg.bpm; let locked = false, bad = 0;
+    clearInterval(chase); VIDEO.play(lg.at - before, SOUND.on);
+    chase = setInterval(() => {
+      if (screen === 'play') VIDEO.unfocus();
+      const now = performance.now(), off = VIDEO.at(), t0 = off === null ? 0 : (lg.at - off) * 1000;
+      const quit = () => { clearInterval(chase); VIDEO.pause(); if (!locked) g.t0 = now + (4 * beat + 1) * 1000; lost(); };
+      if (!locked) {
+        g.t0 = now + 1e4;
+        if (off !== null) { locked = true; g.t0 = t0; if (game8) while (g.t0 < now + 1500) g.t0 += beat * 8000; g.skip = g.t0 - t0; } // videonya mulai kelewat jauh
+        else if (now - since > 12000 || !VIDEO.ready) quit();
+        return;
+      }
+      if (g.song && now - g.t0 > g.song.len * 1000) return clearInterval(chase);
+      const d = off === null ? 0 : t0 + g.skip - g.t0;
+      if (!VIDEO.playing || Math.abs(d) > 350) { if (!bad) bad = now; if (now - bad > 1000) quit(); return; }
+      bad = 0;
+      if (Math.abs(d) > 20) g.t0 += Math.max(-1.2, Math.min(1.2, d)); // digeser pelan, jamnya tidak pernah mundur
+    }, 50);
   }
   const songTime = () => (performance.now() - game.t0) / 1000;
   function shout(text, cls = '', small = '') { const el = $('shout'); el.innerHTML = esc(text) + (small ? `<small>${esc(small)}</small>` : ''); el.className = cls; void el.offsetWidth; el.classList.add('go'); clearTimeout(shout.t); shout.t = setTimeout(() => (el.textContent = ''), 1300); }
@@ -274,8 +304,8 @@
       if (role === 'host') for (const p of players) if (p.bot) { const r = p.bot.tick(t); if (r) scored(p, { ...r, score: p.bot.p.score, best: p.bot.p.best, count: p.bot.p.count }); }
       if (t > s.len && !g.waiting) {
         g.waiting = true; $('arrows').innerHTML = ''; $('hint').textContent = 'Menunggu pemain lain…';
-        if (role === 'host') { ended.add(me); setTimeout(() => { if (game === g && screen === 'play') endSong(); }, 8000); checkEnd(); }
-        else { send({ t: 'end' }); setTimeout(() => { if (game === g && screen === 'play') { finish(); if (!link) toast('Terputus dari room. Ini skor terakhir yang diterima.'); } }, 14000); }
+        if (role === 'host') { ended.add(me); setTimeout(() => { if (game === g && screen === 'play') endSong(); }, lagu && lagu.yt ? 20000 : 8000); checkEnd(); }
+        else { send({ t: 'end' }); setTimeout(() => { if (game === g && screen === 'play') { finish(); if (!link) toast('Terputus dari room. Ini skor terakhir yang diterima.'); } }, lagu && lagu.yt ? 26000 : 14000); }
       }
     } else if (now > (g.next || 0)) { // joget santai di menu
       g.next = now + 1100;
@@ -294,7 +324,7 @@
   }
   function finish() {
     if (screen === 'result') return render();
-    SOUND.stop();
+    hush();
     const mine = list.find(p => p.id === me), played = screen === 'play';
     record = !!(played && mine && mine.score > (load('joget-best') || 0));
     if (record) save('joget-best', mine.score);
@@ -309,7 +339,7 @@
     const my = session, wanted = role === 'guest' ? lagu : null;
     const fail = m => { reading = ''; if (screen === 'lobby' || screen === 'result') render(); toast(m); };
     if (file.size > 40e6) return fail('File-nya terlalu besar. Maksimal 40 MB.');
-    SOUND.stop(); reading = 'Membuka lagu…'; render();
+    hush(); reading = 'Membuka lagu…'; render();
     try {
       const bytes = await file.arrayBuffer(), id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
       if (wanted && wanted.id !== id) return fail('File-nya berbeda dengan milik pembuat room. Minta ia mengirim file yang sama.');
@@ -336,18 +366,37 @@
   // Menyusun lagu yang dibagikan dari hasil hitungan dan pilihan pembuat room.
   function setLagu() {
     if (!ukur) lagu = null;
-    else { const b = 60 / ukur.bpm; lagu = { id: ukur.id, name: ukur.name, bpm: ukur.bpm, at: +(ukur.starts[part] + (half ? b / 2 : 0)).toFixed(3) }; }
-    SOUND.stop(); all(roomMsg()); render();
+    else { const b = 60 / ukur.bpm; lagu = { ...(ukur.yt && { yt: true }), id: ukur.id, name: ukur.name, bpm: ukur.bpm, at: +(ukur.starts[part] + (half ? b / 2 : 0) + geser() / 1000).toFixed(3) }; }
+    hush(); video(); all(roomMsg()); render();
   }
+  // Koreksi kecil pembuat room untuk tiap video, dalam milidetik.
+  const shifts = load('joget-geser') || {}, geser = () => ukur && ukur.yt && +shifts[ukur.id] || 0;
+  function video() {
+    if (!lagu || !lagu.yt) return VIDEO.close();
+    VIDEO.open(lagu.id, lagu.at - VIDEO.lead(lagu.bpm), k => {
+      if (k === 'siap') { if (role === 'host') { const p = players.find(x => x.id === me); if (p) p.song = lagu.id; all(roomMsg()); } else send({ t: 'punya', id: lagu.id }); toast('Lagu siap'); }
+      if (screen === 'lobby' || screen === 'result') render();
+    });
+  }
+  const chooser = () => `<label>Lagu<select id="yt"><option value="">Irama bawaan</option><optgroup label="Dari YouTube">${VIDEO.LIST.map(l => `<option value="${l.id}" ${ukur && ukur.id === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</optgroup></select></label>`;
+  const videoNote = () => VIDEO.err ? `<p>${VIDEO.err} Anda tetap bisa ikut dengan irama bawaan.</p>` : punya() ? '<small>Lagu siap di HP Anda</small>' : '<p><b>Tekan putar di videonya</b> sampai muncul "Lagu siap". Kalau ada iklan, tunggu atau lewati dulu.</p>';
+  const videoBox = () => `<div class="song">${chooser()}${videoNote()}
+      <label>Mulai dari<select id="part"><option value="0">Awal lagu</option><option value="1" ${part ? 'selected' : ''}>Bagian ramai</option></select></label>
+      ${!punya() ? '' : `${Math.abs(VIDEO.length - ukur.len) > 1.5 ? '<p>Panjang video ini berbeda dari rekaman yang diukur, jadi ketukannya perlu dicek dulu.</p>' : ''}
+      <div class="row"><button class="btn" data-do="hear">Coba dengar</button><button class="btn" data-do="shift">Geser ½ ketukan</button></div>
+      <div class="row"><button class="btn line" data-do="early">Lebih awal</button><button class="btn line" data-do="later">Lebih lambat</button></div>
+      <p class="soft">Bunyi "tik" harus pas dengan ketukan lagu.${geser() ? ` Geseran sekarang: ${geser() > 0 ? '+' : ''}${geser()} ms.` : ''}</p>`}</div>`;
   const songBox = () => {
     if (reading) return `<p role="status"><b>${reading}</b></p>`;
-    if (role === 'host') return !ukur ? '<button class="btn line" data-do="pick">Pakai lagu sendiri</button>' : `<div class="song"><b>${esc(ukur.name)}</b><small>${Math.round(ukur.raw)} BPM${ukur.raw > 145 ? ', dimainkan separuh tempo' : ''}</small>
+    if (role === 'host' && ukur && ukur.yt) return videoBox();
+    if (role === 'host') return !ukur ? `${chooser()}<button class="btn line" data-do="pick">Pakai file lagu dari HP</button>` : `<div class="song"><b>${esc(ukur.name)}</b><small>${Math.round(ukur.raw)} BPM${ukur.raw > 145 ? ', dimainkan separuh tempo' : ''}</small>
       ${ukur.steady < .9 ? '<p>Tempo lagu ini berubah-ubah, jadi panahnya bisa meleset. Coba dengar dulu.</p>' : ''}
       <label>Mulai dari<select id="part"><option value="0">Awal lagu</option><option value="1" ${part ? 'selected' : ''}>Bagian ramai</option></select></label>
       <div class="row"><button class="btn" data-do="hear">Coba dengar</button><button class="btn" data-do="shift">Geser ½ ketukan</button></div>
       <div class="row"><button class="btn line" data-do="pick">Ganti lagu</button><button class="btn line" data-do="unpick">Lagu bawaan</button></div>
       <p class="soft">Bunyi "tik" harus pas dengan ketukan lagu. Kalau jatuh di antaranya, geser. Teman perlu file yang sama supaya ikut mendengar lagunya.</p></div>`;
     if (!lagu) return '';
+    if (lagu.yt) return `<div class="song"><b>${esc(lagu.name)}</b>${videoNote()}</div>`;
     return `<div class="song"><b>${esc(lagu.name)}</b>${punya() ? '<small>Lagu siap di HP Anda</small>' : '<p>Pilih file yang sama di HP Anda supaya lagunya terdengar. Tanpa file pun bisa ikut, dengan irama bawaan.</p><button class="btn" data-do="pick">Pilih file lagu</button>'}</div>`;
   };
 
@@ -363,6 +412,7 @@
   // Panggung berada di atas tombol atau kartu menu, supaya penarinya tidak tertutup.
   function room() {
     const el = screen === 'play' ? $('pad') : innerWidth < 900 && innerHeight > 480 ? $('menu').firstElementChild : null;
+    document.body.classList.toggle('main', screen === 'play');
     document.body.style.setProperty('--pad', el ? Math.min(el.offsetHeight + (screen === 'play' ? 0 : 16), innerHeight * .72) + 'px' : '0px');
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
@@ -395,7 +445,8 @@
     save('kribo-name', myName); return true;
   }
   let sure = 0;
-  const noSong = () => { lagu = ukur = null; reading = ''; };
+  const noSong = () => { lagu = ukur = null; reading = ''; VIDEO.close(); };
+  const nudge = ms => { shifts[ukur.id] = geser() + ms; save('joget-geser', shifts); setLagu(); DO.hear(); };
   const DO = {
     create() { if (readName()) { dancers.clear(); red = load('joget-merah') !== false; noSong(); openRoom(); } },
     join() {
@@ -412,15 +463,18 @@
     },
     start,
     board: BOARD.show,
-    pick() { SOUND.stop(); $('file').value = ''; $('file').click(); },
+    pick() { hush(); $('file').value = ''; $('file').click(); },
     unpick() { ukur = null; setLagu(); },
-    hear() { SOUND.on = true; const b = 60 / lagu.bpm; SOUND.track(performance.now() + 300, milik.buf, lagu.at, b, 8, true); },
+    hear() { SOUND.on = true; const b = 60 / lagu.bpm;
+      if (lagu.yt) { const g = { t0: 1e12 }; SOUND.guide(() => g.t0, b, 8, true); follow(g, lagu, 0, false, () => { SOUND.stop(); toast('Videonya belum mau jalan. Tekan putar di videonya.'); }); const mine = chase; return void setTimeout(() => { if (chase === mine && screen !== 'play') hush(); }, 32000 * b + 3000); }
+      SOUND.track(performance.now() + 300, milik.buf, lagu.at, b, 8, true); },
+    early() { nudge(-30); }, later() { nudge(30); },
     shift() { half = !half; setLagu(); DO.hear(); },
     lobby() { players.forEach(p => { p.score = 0; }); all({ t: 'lobby', list: pub() }); game = null; go('lobby'); },
     leave() {
       if (role === 'host') players.forEach(p => send({ t: 'leave' }, p.conn)); else send({ t: 'leave' });
       const n = net, tr = tries;
-      session++; SOUND.stop(); net = link = null; tries = []; players = []; list = []; game = role = null; solo = false; dancers.clear();
+      session++; hush(); noSong(); net = link = null; tries = []; players = []; list = []; game = role = null; solo = false; dancers.clear();
       setTimeout(() => { if (n) n.end(); tr.forEach(c => c.end()); }, 700);
       go('home');
     },
@@ -437,6 +491,7 @@
   document.addEventListener('input', e => { if (e.target.id === 'code') typed = e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
   document.addEventListener('change', e => {
     if (e.target.id === 'file') { const f = e.target.files[0]; if (f && (screen === 'lobby' || screen === 'result')) openFile(f); return; }
+    if (e.target.id === 'yt' && role === 'host') { ukur = VIDEO.LIST.find(l => l.id === e.target.value) || null; part = 0; half = false; setLagu(); return $('yt').focus(); }
     if (e.target.id === 'part' && role === 'host') { part = +e.target.value; return setLagu(); }
     if (role !== 'host' || !['tempo', 'red'].includes(e.target.id)) return;
     if (e.target.id === 'tempo') tempo = +e.target.value;
