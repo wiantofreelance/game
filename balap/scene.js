@@ -94,18 +94,21 @@ const SCENE = (() => {
     { seat: [.72, .25], rim: '#fff', wheels: [[-.84, 1, .4, .3], [.84, 1, .4, .3], [-.84, -.95, .4, .3], [.84, -.95, .4, .3]], parts: () => [ // Pikap sayur
       ['box', '#f2b32e', 0, .7, .1, 1.65, .5, 3], ['ball', '#f2b32e', 0, .88, 1.05, 1.55, .7, 1.2], lamp(-.52, .82, 1.6), lamp(.52, .82, 1.6), ['box', '#8a5a34', 0, .62, 1.6, 1.4, .14, .1], ['box', '#a8714a', 0, 1.12, -1, 1.7, .5, 1.15], ['low', '#4fae3f', -.4, 1.5, -.8, .62, .56, .6], ['low', '#6cc552', .35, 1.52, -1.2, .7, .6, .66], ['ball', '#e2321f', .42, 1.48, -.7, .38, .36, .38], ['ball', '#e2321f', .1, 1.52, -.75, .34, .32, .34], ['cone', '#ff8b24', -.35, 1.6, -1.3, .24, .7, .24, 2.4], ['ball', '#7a3fa0', -.05, 1.5, -1.35, .3, .3, .52]] }
   ];
-  function buildKart(char, car) {
+  function buildKart(char, car, me = true) {
+    const real = hd && HD.car(car), face = hd && HD.person(char, HD.level.fur[me ? 0 : 1]);
     const def = CARGO[car], g = new T3.Group(), body = new T3.Group(), tilt = new T3.Group();
-    body.add(mesh([...def.parts(), ['tor', '#22242c', 0, def.seat[0] + .3, def.seat[1] + .62, .46, .46, .3, -.5]]));
-    const who = mesh(PEOPLE[char]()); who.position.set(0, def.seat[0], def.seat[1]); who.scale.setScalar(.95); body.add(who);
+    body.add(real ? real.body : mesh([...def.parts(), ['tor', '#22242c', 0, def.seat[0] + .3, def.seat[1] + .62, .46, .46, .3, -.5]]));
+    const who = face || mesh(PEOPLE[char]()); who.position.set(0, def.seat[0], def.seat[1]); who.scale.setScalar(.95); body.add(who);
     const wheel = bake([['cyl', '#22242c', 0, 0, 0, 1, 1, 1, 0, 0, Math.PI / 2], ['cyl', def.rim, 0, 0, 0, .56, 1.06, .56, 0, 0, Math.PI / 2], ['box', '#8c93a3', 0, 0, 0, 1.08, .12, .5]]);
-    const wheels = def.wheels.map(([x, z, r, w]) => { const h = new T3.Group(), m = new T3.Mesh(wheel, lit); m.scale.set(w, r * 2, r * 2); h.position.set(x, r, z); h.rotation.order = 'YXZ'; h.add(m); tilt.add(h); return { h, m, r, front: z > 0 }; });
-    tilt.add(body); g.add(tilt);
-    const shade = new T3.Mesh(shadowGeo(), shadowMat()); shade.position.y = .1; shade.scale.set(2.3, 1, 3.6); g.add(shade);
-    const flame = [-.35, .35].map(x => { const f = new T3.Mesh(flameGeo(), plain); f.position.set(x, .55, -1.6); f.visible = false; body.add(f); return f; });
+    const wheels = def.wheels.map(([x, z, r, w]) => { const h = new T3.Group(), m = real ? real.wheel() : new T3.Mesh(wheel, lit); m.scale.set(real ? w : w, real ? r : r * 2, real ? r : r * 2); h.position.set(x, r, z); h.rotation.order = 'YXZ'; h.add(m); tilt.add(h); return { h, m, r, front: z > 0 }; });
+    tilt.add(body); g.add(tilt); if (hd) tilt.traverse(o => { if (o.isMesh && !o.geometry.userData.keep) o.castShadow = o.receiveShadow = true; });
+    const shade = new T3.Mesh(hd ? padGeo() : shadowGeo(), hd ? softShade() : shadowMat()); shade.position.y = .1; shade.scale.set(2.3, 1, 3.6); shade.renderOrder = 1; g.add(shade); shade.userData.hd = hd;
+    const flame = [-.35, .35].map(x => { const f = new T3.Mesh(flameGeo(), hd ? fireMat() : plain); f.position.set(x, .55, -1.6); f.visible = false; body.add(f); return f; });
     return { g, body, tilt, who, wheels, shade, flame, yaw: 0, roll: 0, turn: 0 };
   }
-  let _sg, _sm, _fg;
+  let _sg, _sm, _fg, _pg, _ss, _fm, _bm, _bg;
+  const padGeo = () => _pg || (_pg = new T3.PlaneGeometry(1.35, 1.35).rotateX(-Math.PI / 2)), softShade = () => _ss || (_ss = new T3.MeshBasicMaterial({ map: HD.kit.mats.soft, color: '#05060c', transparent: true, opacity: .7, depthWrite: false }));
+  const fireMat = () => _fm || (_fm = new T3.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: .85, depthWrite: false, blending: T3.AdditiveBlending })), dustMat = () => _bm || (_bm = new T3.MeshBasicMaterial({ map: HD.kit.mats.soft, transparent: true, depthWrite: false })), dustGeo = () => _bg || (_bg = new T3.PlaneGeometry(2.4, 2.4));
   const shadowGeo = () => _sg || (_sg = new T3.CircleGeometry(.5, 18).rotateX(-Math.PI / 2));
   const shadowMat = () => _sm || (_sm = new T3.MeshBasicMaterial({ color: '#10142a', transparent: true, opacity: .28, depthWrite: false }));
   const flameGeo = () => _fg || (_fg = bake([['cone', '#ff8b24', 0, 0, -.45, .42, 1, .42, -Math.PI / 2], ['cone', '#fff2a0', 0, 0, -.3, .24, .7, .24, -Math.PI / 2]]));
@@ -127,6 +130,10 @@ const SCENE = (() => {
 
   /* ---------- Merakit map ---------- */
   const LITE = { ball: 'gem', cyl: 'stick' }; // bentuk lebih sederhana untuk benda yang jumlahnya banyak
+  let show = null, showKey = '';
+  let hd = false, litLo; // hd: map ini memakai tampilan realistis
+  let grade = 'ringan', auto = false, drop = null, onDrop = null; // drop: tingkat yang akan dipakai setelah balapan, kalau perangkat kewalahan
+  const STEPS = ['tinggi', 'sedang', 'ringan'];
   let renderer, scene, cam, world, sky, sunL, ambL, cur = -1, curT = null, th = null, boxes = null, spin = [], ready = false, snow = null, seaMat = null;
   const dummy = () => new T3.Object3D();
   function strip(T, lats, colorOf, lift) { // pita sepanjang lintasan, warna rata per petak
@@ -138,16 +145,22 @@ const SCENE = (() => {
     }
     return new T3.Mesh(geom(pos, nor, col), lit);
   }
+  const HD_leave = () => { if (hd) HD.leave(scene); };
   function setTrack(n) {
     if (cur === n) return; cur = n;
     if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
     world = new T3.Group(); scene.add(world); spin = []; snow = null; seaMat = null;
     const T = curT = new Track(TRACKS[n]), R = rng(77 + n), name = TRACKS[n].theme; th = THEME[name];
+    HD_leave(); hd = grade !== 'ringan'; if (hd) { HD.setLevel(grade); HD.setup(renderer); lit = HD.lit; } else lit = litLo;
+    bits.geometry = hd ? dustGeo() : geos().box; bits.material = hd ? dustMat() : bitMat;
+    if (show) { freeKart(show); show = null; showKey = ''; }
+    sky.visible = sunL.visible = ambL.visible = !hd;
     // Langit
     const top = new T3.Color(th.sky[0]), low = new T3.Color(th.sky[1]), sp = sky.geometry.attributes.position, sc = sky.geometry.attributes.color, c = new T3.Color();
     for (let i = 0; i < sp.count; i++) { c.copy(low).lerp(top, clamp(sp.getY(i) / 520 * 1.5, 0, 1)); sc.setXYZ(i, c.r, c.g, c.b); } sc.needsUpdate = true;
-    scene.fog = new T3.Fog(th.sky[1], 130, 430); renderer.setClearColor(th.sky[1], 1);
+    if (!hd) scene.fog = new T3.Fog(th.sky[1], 130, 430); renderer.setClearColor(th.sky[1], 1);
     sunL.color.set(th.sun[0]); sunL.intensity = th.sun[1]; ambL.color.set(th.amb[0]); ambL.groundColor.set(th.amb[1]).lerp(new T3.Color('#fff'), .3); ambL.intensity = th.amb[2] * 1.4;
+    if (hd) { spin = HD.enter(scene, world, T, H, name).spin; if (th.snow) snowfall(R); }
     // Tanah, sedikit diturunkan di bawah jalan
     const xs = T.pt.map(p => p.x), zs = T.pt.map(p => p.z), x0 = Math.min(...xs) - 130, x1 = Math.max(...xs) + 130, z0 = Math.min(...zs) - 130, z1 = Math.max(...zs) + 130, cell = 7;
     const dist = (x, z) => { let b = 1e9; for (let i = 0; i < T.n; i += 2) { const p = T.pt[i], d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
@@ -155,28 +168,27 @@ const SCENE = (() => {
     const shore = x => th.water ? clamp((x - (x1 - 175)) / 70, 0, 1) : 0; // pantai turun ke laut di sisi timur
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const x = x0 + i * cell, z = z0 + j * cell, d = dist(x, z), s = d > 22 ? shore(x) * clamp((d - 22) / 30, 0, 1) : 0; hs.push(H(x, z) * (1 - s) - s * 14 - 1.3 * clamp((18 - d) / 6, 0, 1) - .02); }
     const at = (i, j) => [x0 + i * cell, hs[j * (nx + 1) + i], z0 + j * cell];
-    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
+    if (!hd) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
       c.set(th.ground[(Math.floor(i / 3) * 7 + Math.floor(j / 3) * 5) % 3]);
       for (const [a, b] of [[0, 0], [0, 1], [1, 0], [1, 0], [0, 1], [1, 1]]) { pos.push(...at(i + a, j + b)); nor.push(0, 1, 0); col.push(c.r, c.g, c.b); }
     }
-    world.add(new T3.Mesh(geom(pos, nor, col), lit));
+    if (!hd) world.add(new T3.Mesh(geom(pos, nor, col), lit));
     // Jalan
     const L = [-17, -13, -7.9, -7, -3.5, -.16, .16, 3.5, 7, 7.9, 13, 17], up = (j, b) => b === 0 || b === 11 ? -.5 : j < 2 || j > 8 ? .03 : .06;
-    world.add(strip(T, L, (i, j) => j < 2 || j > 8 ? th.verge : j === 2 || j === 8 ? th.curb[(i >> 1) % 2] : j === 5 ? (i >> 1) % 2 ? th.line : th.road : th.road, up));
+    if (!hd) world.add(strip(T, L, (i, j) => j < 2 || j > 8 ? th.verge : j === 2 || j === 8 ? th.curb[(i >> 1) % 2] : j === 5 ? (i >> 1) % 2 ? th.line : th.road : th.road, up));
     // Garis start kotak-kotak, papan turbo, dan polisi tidur
-    const marks = [];
+    const marks = [], arrows = hd ? [] : marks;
     const put = (s, lat, w, d, color, h = .1, y = .09) => { const p = T.at(s, lat); marks.push(['box', color, p.x, H(p.x, p.z) + y, p.z, w, h, d, 0, p.a]); };
     for (let i = 0; i < 14; i++) for (let j = 0; j < 3; j++) put(j - 1, -6.5 + i, 1, 1, (i + j) % 2 ? '#fff' : '#22242c', .04, .08);
-    for (const p of T.pads) if (p.k === 'turbo') { put(p.s, p.lat, 4.2, 4, '#1f4fd0', .06); for (const e of [-1.2, 0, 1.2]) for (const s of [-1, 1]) { const q = T.at(p.s + e, p.lat + s * .75); marks.push(['box', '#ffe14a', q.x, H(q.x, q.z) + .16, q.z, 1.8, .06, .5, 0, q.a + s * .6]); } }
+    for (const p of T.pads) if (p.k === 'turbo') { put(p.s, p.lat, 4.2, 4, '#1f4fd0', .06); for (const e of [-1.2, 0, 1.2]) for (const s of [-1, 1]) { const q = T.at(p.s + e, p.lat + s * .75); arrows.push(['box', '#ffe14a', q.x, H(q.x, q.z) + .16, q.z, 1.8, .06, .5, 0, q.a - s * .6]); } }
       else { for (let i = 0; i < 7; i++) { const q = T.at(p.s, -3 + i); marks.push(['box', i % 2 ? '#22242c' : '#ffc93c', q.x, H(q.x, q.z) + .22, q.z, 1.02, .5, 2.6, -.2, q.a, 0]); } }
     // Pagar
     const post = Math.round(T.n / 2);
-    for (let i = 0; i < post; i++) for (const s of [-1, 1]) {
+    if (!hd) for (let i = 0; i < post; i++) for (const s of [-1, 1]) {
       const a = T.at(i * T.len / post, s * 15), b = T.at((i + 1) * T.len / post, s * 15), len = Math.hypot(b.x - a.x, b.z - a.z), ry = Math.atan2(b.x - a.x, b.z - a.z), y = H(a.x, a.z), y2 = H(b.x, b.z);
       marks.push(['box', th.fence, a.x, y + .55, a.z, .24, 1.2, .24, 0, ry], ['box', name === 'permen' && i % 2 ? '#ff5fa2' : th.fence, (a.x + b.x) / 2, (y + y2) / 2 + .85, (a.z + b.z) / 2, .12, .26, len, Math.atan2(y - y2, len), ry]);
     }
-    world.add(mesh(marks));
-    gate(T);
+    const mm = mesh(marks); mm.receiveShadow = hd; world.add(mm); if (hd && arrows.length) world.add(mesh(arrows, HD.kit.mats.shine)); gate(T);
     // Benda-benda, tiap jenis satu perintah gambar
     const place = (parts, count, min, glow, spot) => {
       const im = new T3.InstancedMesh(bake(parts.map(p => [LITE[p[0]] || p[0], ...p.slice(1)])), glow ? glowMat : lit, count), o = dummy(); let n = 0;
@@ -186,7 +198,7 @@ const SCENE = (() => {
       }
       im.count = n; im.computeBoundingSphere(); world.add(im);
     };
-    const P = PROPS[name], taken = [];
+    const P = hd ? { near: [], mid: [], far: [] } : PROPS[name], taken = [];
     const free = (x, z, r) => { if (taken.some(t => (t[0] - x) ** 2 + (t[1] - z) ** 2 < (t[2] + r) ** 2)) return false; taken.push([x, z, r]); return true; };
     P.near.forEach(([parts, count, , glow], m) => place(parts, count, 14.5, glow, n => { const s = (n + m / P.near.length) * T.len / count, side = n % 2 ? 1 : -1, q = T.at(s, side * 16.2); return { x: q.x, z: q.z, a: q.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2) + (P.near.length > 1 ? 0 : R()) }; }));
     P.mid.slice().sort((a, b) => (b[2] || 0) - (a[2] || 0)).forEach(([parts, count, min = 18.5, glow]) => place(parts, count, min, glow, () => {
@@ -194,10 +206,10 @@ const SCENE = (() => {
       return { x: q.x, z: q.z, a: big ? q.a + (side > 0 ? Math.PI / 2 : -Math.PI / 2) : R() * 6.3, s: big ? 1 : .8 + R() * .5 };
     }));
     P.far.forEach(([parts, count]) => place(parts, count, 40, false, () => { const x = x0 + 12 + R() * (x1 - x0 - 24), z = z0 + 12 + R() * (z1 - z0 - 24); return shore(x) > .05 ? null : { x, z, a: R() * 6.3, s: 1 + R() * .7 }; }));
-    horizon(name, R, (x0 + x1) / 2, (z0 + z1) / 2, x1);
-    landmark(name, T, dist);
+    if (!hd) horizon(name, R, (x0 + x1) / 2, (z0 + z1) / 2, x1);
+    if (!hd) landmark(name, T, dist);
     // Kotak item
-    boxes = T.boxes.map(b => { const m = new T3.Mesh(geos().box, boxMat); m.position.set(b.x, H(b.x, b.z) + 1.1, b.z); m.scale.setScalar(1.35); world.add(m); return m; });
+    boxes = T.boxes.map(b => { const m = new T3.Mesh(geos().box, hd ? boxHd() : boxMat); m.castShadow = hd; m.position.set(b.x, H(b.x, b.z) + 1.1, b.z); m.scale.setScalar(1.35); world.add(m); return m; });
     // Benda diam tidak perlu dihitung ulang tiap frame
     world.updateMatrixWorld(true);
     map2d = null;
@@ -220,8 +232,10 @@ const SCENE = (() => {
     if (name === 'pantai') world.add(mesh([['ball', '#fff0a8', cx + 330, 48, cz - 120, 74, 74, 74]], farMat));
     if (th.water) { seaMat = new T3.MeshLambertMaterial({ color: th.water }); const s = new T3.Mesh(new T3.PlaneGeometry(700, 1100).rotateX(-Math.PI / 2), seaMat); s.position.set(x1 + 260, -6.5, cz); world.add(s);
       const b = []; for (let i = 0; i < 5; i++) { const x = x1 - 25 + R() * 60, z = cz - 200 + i * 95; b.push(['ball', ['#e8402c', '#2a78d6', '#ffc93c'][i % 3], x, -6, z, 5, 3, 13], ['cyl', '#6b4a34', x, -1, z, .3, 9, .3], ['pyr', '#fff', x, -.5, z + 1.6, .3, 7, 5]); } world.add(mesh(b)); }
-    if (th.snow) { const n = 260, p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = (R() - .5) * 60; const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(p, 3)); snow = new T3.Points(g, new T3.PointsMaterial({ color: '#fff', size: .28, fog: false })); snow.frustumCulled = false; world.add(snow); }
+    if (th.snow) snowfall(R);
   }
+  let _bx; const boxHd = () => _bx || (_bx = new T3.MeshPhysicalMaterial({ map: boxMat.map, emissiveMap: boxMat.map, emissive: '#ffffff', emissiveIntensity: .1, envMapIntensity: .55, roughness: .35, clearcoat: .6, clearcoatRoughness: .05 }));
+  function snowfall(R) { const n = 260, p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = (R() - .5) * 60; const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(p, 3)); snow = new T3.Points(g, new T3.PointsMaterial({ color: '#fff', size: hd ? .4 : .28, fog: false, ...(hd ? { map: HD.kit.mats.soft, transparent: true, depthWrite: false } : {}) })); snow.frustumCulled = false; world.add(snow); }
   function landmark(name, T, dist) {
     let best = null; for (const p of [[60, 0], [55, -60], [150, -90], [-60, -40], [-60, 0], [-160, -30], [120, -40], [-230, 60], [240, -100], [-100, -20]]) { const d = dist(...p); if (d > 26 && (!best || d < best.d)) best = { x: p[0], z: p[1], d }; }
     if (!best) return; const g = new T3.Group(); g.position.set(best.x, H(best.x, best.z) - .3, best.z); world.add(g);
@@ -235,7 +249,7 @@ const SCENE = (() => {
   }
   function gate(T) {
     const p = T.at(3), g = new T3.Group(); g.position.set(p.x, H(p.x, p.z), p.z); g.rotation.y = p.a + Math.PI; world.add(g);
-    g.add(mesh([['cyl', th.curb[0], -15.6, 4, 0, 1, 8, 1], ['cyl', th.curb[0], 15.6, 4, 0, 1, 8, 1], ['ball', '#ffc93c', -15.6, 8.4, 0, 1.6, 1.6, 1.6], ['ball', '#ffc93c', 15.6, 8.4, 0, 1.6, 1.6, 1.6], ['box', '#22242c', 0, 7, -.1, 31, 2.5, .3]]));
+    g.add(mesh(hd ? [['box', '#22242c', 0, 7, -.1, 17.8, 2.4, .3]] : [['cyl', th.curb[0], -15.6, 4, 0, 1, 8, 1], ['cyl', th.curb[0], 15.6, 4, 0, 1, 8, 1], ['ball', '#ffc93c', -15.6, 8.4, 0, 1.6, 1.6, 1.6], ['ball', '#ffc93c', 15.6, 8.4, 0, 1.6, 1.6, 1.6], ['box', '#22242c', 0, 7, -.1, 31, 2.5, .3]]));
     const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 128; const x = cv.getContext('2d');
     x.fillStyle = th.curb[0]; x.fillRect(0, 0, 1024, 128); for (let i = 0; i < 64; i++) for (const y of [0, 112]) { x.fillStyle = (i + (y ? 1 : 0)) % 2 ? '#fff' : '#22242c'; x.fillRect(i * 16, y, 16, 16); }
     x.fillStyle = '#fff'; x.font = '400 70px "Bowlby One",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(TRACKS[cur].name.toUpperCase(), 512, 67, 960);
@@ -255,7 +269,7 @@ const SCENE = (() => {
     const o = _o.m || (_o.m = dummy()); let col = false;
     pool.forEach((p, i) => {
       if (p.life > 0) { p.life -= dt; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; }
-      const s = p.life > 0 ? p.size * (p.life / p.max) : 0; o.position.set(p.x, p.y, p.z); o.rotation.set(p.x, p.y, 0); o.scale.setScalar(s); o.updateMatrix(); bits.setMatrixAt(i, o.matrix);
+      const s = p.life > 0 ? p.size * (p.life / p.max) : 0; o.position.set(p.x, p.y, p.z); if (hd) o.quaternion.copy(cam.quaternion); else o.rotation.set(p.x, p.y, 0); o.scale.setScalar(s); o.updateMatrix(); bits.setMatrixAt(i, o.matrix);
       if (p.dirty) { bits.setColorAt(i, p.c); p.dirty = false; col = true; }
     });
     bits.instanceMatrix.needsUpdate = true; if (col) bits.instanceColor.needsUpdate = true;
@@ -269,13 +283,13 @@ const SCENE = (() => {
   };
 
   /* ---------- Siapkan layar ---------- */
-  let boxMat, farMat, cloudMat, glowMat, canvas, karts = new Map(), hazM = new Map(), pr = 1.5, slow = 0, seen = 0, map2d = null;
+  let boxMat, bitMat, farMat, cloudMat, glowMat, canvas, karts = new Map(), hazM = new Map(), pr = 1.5, slow = 0, seen = 0, map2d = null;
   function init(cv) {
     canvas = cv; if (!T3) return false;
     try { renderer = new T3.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return false; }
     pr = Math.min(window.devicePixelRatio || 1, 1.75);
     scene = new T3.Scene(); cam = new T3.PerspectiveCamera(60, 1, .5, 900);
-    lit = new T3.MeshLambertMaterial({ vertexColors: true }); plain = new T3.MeshBasicMaterial({ vertexColors: true }); glowMat = new T3.MeshLambertMaterial({ vertexColors: true, emissive: '#8a6f52' });
+    lit = litLo = new T3.MeshLambertMaterial({ vertexColors: true }); plain = new T3.MeshBasicMaterial({ vertexColors: true }); glowMat = new T3.MeshLambertMaterial({ vertexColors: true, emissive: '#8a6f52' });
     farMat = new T3.MeshBasicMaterial({ vertexColors: true, fog: false }); cloudMat = new T3.MeshBasicMaterial({ vertexColors: true, fog: false, transparent: true, opacity: .85 });
     const q = document.createElement('canvas'); q.width = q.height = 128; const x = q.getContext('2d');
     x.fillStyle = '#ffb01f'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#ff5f8f'; x.fillRect(52, 0, 24, 128); x.fillRect(0, 52, 128, 24); x.strokeStyle = '#fff'; x.lineWidth = 10; x.strokeRect(5, 5, 118, 118);
@@ -284,7 +298,7 @@ const SCENE = (() => {
     const sg = new T3.SphereGeometry(520, 20, 14); sg.setAttribute('color', new T3.BufferAttribute(new Float32Array(sg.attributes.position.count * 3), 3));
     sky = new T3.Mesh(sg, new T3.MeshBasicMaterial({ vertexColors: true, side: T3.BackSide, fog: false, depthWrite: false })); sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
     sunL = new T3.DirectionalLight('#fff', 1.8); sunL.position.set(60, 110, 40); ambL = new T3.HemisphereLight('#fff', '#888', 1.5); scene.add(sunL, ambL);
-    bits = new T3.InstancedMesh(geos().box, new T3.MeshBasicMaterial(), MAXP); bits.frustumCulled = false; pool = Array.from({ length: MAXP }, () => ({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, size: 0, g: 0, c: new T3.Color('#fff'), dirty: true }));
+    bits = new T3.InstancedMesh(geos().box, bitMat = new T3.MeshBasicMaterial(), MAXP); bits.frustumCulled = false; pool = Array.from({ length: MAXP }, () => ({ x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, size: 0, g: 0, c: new T3.Color('#fff'), dirty: true }));
     scene.add(bits); return ready = true;
   }
   function size() {
@@ -294,32 +308,40 @@ const SCENE = (() => {
   }
   // Kalau HP kewalahan, ketajaman diturunkan supaya gerakan tetap mulus.
   function adapt(dt) {
+    if (document.hidden || !document.hasFocus()) { seen = 0; slow = 1 / 60; return; } // jendela di belakang memang diperlambat browser
     if (dt > .2 || ++seen < 40) return; slow = slow * .95 + dt * .05;
-    if (slow > 1 / 45 && pr > .8) { pr = Math.max(.8, pr * .82); slow = 1 / 60; seen = 0; }
+    if (slow <= 1 / 45) return; slow = 1 / 60; seen = 0;
+    if (pr > (hd ? 1 : .8)) return void (pr = Math.max(hd ? 1 : .8, pr * .82));
+    if (hd) { HD.ease(); if (auto) drop = STEPS[STEPS.indexOf(grade) + 1]; pr = Math.max(.7, pr * .85); }
   }
   const lens = f => { cam.fov = cam.aspect > 1 ? f : clamp(2 * Math.atan(Math.tan(f * Math.PI / 360) * .82 / cam.aspect) * 180 / Math.PI, f, 92); cam.updateProjectionMatrix(); };
   function tag(name, me) {
     const c = document.createElement('canvas'); c.width = 256; c.height = 56; const x = c.getContext('2d'); x.font = '800 32px "Nunito Sans",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 8; x.lineJoin = 'round'; x.strokeStyle = '#1b2340'; x.strokeText(name, 128, 28, 240); x.fillStyle = '#fff'; x.fillText(name, 128, 28, 240);
     const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; const s = new T3.Sprite(new T3.SpriteMaterial({ map: t, depthWrite: false, fog: false })); s.scale.set(4.6, 1, 1); s.position.y = 3.9; s.visible = !me; return s;
   }
-  const freeKart = k => { scene.remove(k.g); k.g.traverse(o => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } else if (o.geometry && ![_sg, _fg].includes(o.geometry)) o.geometry.dispose(); }); };
-  function clear() { karts.forEach(freeKart); karts.clear(); hazM.forEach(m => { scene.remove(m); m.geometry.dispose(); }); hazM.clear(); }
+  /* Kualitas gambar. mode 'auto' mulai dari tebakan menurut perangkat, lalu turun sendiri kalau ternyata berat. */
+  function guess() { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'), n = e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; if (/swiftshader|llvmpipe|software|basic render/i.test(n) || !renderer.capabilities.isWebGL2) return 'ringan'; const phone = matchMedia('(pointer: coarse)').matches, mem = navigator.deviceMemory || 4, core = navigator.hardwareConcurrency || 4; return phone ? mem < 4 || core < 6 ? 'ringan' : 'sedang' : core < 4 ? 'sedang' : 'tinggi'; }
+  function quality(mode, last, cb) { auto = !STEPS.includes(mode); onDrop = cb; use(auto ? STEPS.includes(last) ? last : guess() : mode); return grade; }
+  function use(g) { drop = null; if (typeof HD === 'undefined') g = 'ringan'; if (g === grade && cur >= 0) return; grade = g; pr = Math.min(window.devicePixelRatio || 1, g === 'tinggi' ? 1.75 : g === 'sedang' ? 1.25 : 1.75); slow = 1 / 60; seen = 0; if (cur >= 0) { const n = cur; clear(); cur = -1; setTrack(n); } }
+  const settle = () => { if (drop) { const g = drop; use(g); if (onDrop) onDrop(g); } };
+  const freeHaz = m => { scene.remove(m); m.traverse(o => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); }); };
+  const freeKart = k => { scene.remove(k.g); k.g.traverse(o => { if (o.isSprite) { o.material.map.dispose(); o.material.dispose(); } else if (o.geometry && ![_sg, _fg, _pg].includes(o.geometry) && !o.geometry.userData.keep) o.geometry.dispose(); }); };
+  function clear() { karts.forEach(freeKart); karts.clear(); hazM.forEach(freeHaz); hazM.clear(); }
 
   // Gambar kecil tiap karakter dan mobil untuk tombol pilihan.
   function thumbs(px = 144) {
     if (!ready) return { chars: [], cars: [] };
-    const sc = new T3.Scene(), cm = new T3.PerspectiveCamera(30, 1, .1, 50), sun = new T3.DirectionalLight('#fff', 1.9); sun.position.set(3, 6, 5); sc.add(sun, new T3.HemisphereLight('#fff', '#b0a0c0', 1.8));
+    const sc = new T3.Scene(), cm = new T3.PerspectiveCamera(30, 1, .1, 50), sun = new T3.DirectionalLight('#fff', 1.9); sun.position.set(3, 6, 5); sc.add(sun, new T3.HemisphereLight('#fff', '#b0a0c0', hd ? .7 : 1.8)); if (hd) { sun.intensity = 2.6; sc.environment = scene.environment; }
     renderer.setPixelRatio(1); renderer.setSize(px, px, false); renderer.setClearColor('#000', 0);
     const snap = (obj, eye, look) => { sc.add(obj); cm.position.set(...eye); cm.lookAt(...look); renderer.render(sc, cm); const c = document.createElement('canvas'); c.width = c.height = px; c.getContext('2d').drawImage(canvas, 0, 0, px, px); sc.remove(obj); return c.toDataURL(); };
-    const chars = PEOPLE.map(f => { const m = mesh(f()), u = snap(m, [1.1, 1.75, 4], [0, 1.16, 0]); m.geometry.dispose(); return u; });
+    const chars = hd ? PEOPLE.map((_, i) => { const m = HD.person(i, HD.level.fur[0]); return snap(m, i === 3 ? [1.2, 1.9, 5] : [1.1, 1.75, 4.1], [0, i === 3 ? 1.3 : 1.12, 0]); }) : PEOPLE.map(f => { const m = mesh(f()), u = snap(m, [1.1, 1.75, 4], [0, 1.16, 0]); m.geometry.dispose(); return u; });
     const cars = CARGO.map((_, i) => { const k = buildKart(0, i); k.who.visible = k.shade.visible = false; const u = snap(k.g, [4.6, 3.3, 7], [0, 1.15, 0]); freeKart(k); return u; });
     return { chars, cars };
   }
 
   /* ---------- Menu: memamerkan karakter dan mobil pilihan ---------- */
-  let show = null, showKey = '';
   function menu(char, car, t, dt, side) {
-    if (!ready || cur < 0) return; size(); clear();
+    if (!ready || cur < 0) return; settle(); size(); clear();
     const key = char + '-' + car; if (key !== showKey) { if (show) freeKart(show); show = buildKart(char, car); scene.add(show.g); showKey = key; show.pop = 0; }
     const p = curT.at(-7), y = H(p.x, p.z) + .06; show.pop = Math.min(1, show.pop + dt * 3.5);
     show.g.position.set(p.x, y + Math.sin(show.pop * Math.PI) * .7, p.z); show.g.rotation.y = p.a + .5 + t * .6; show.body.position.y = Math.sin(t * 9) * .015; show.who.rotation.z = Math.sin(t * 3) * .06;
@@ -328,12 +350,16 @@ const SCENE = (() => {
     cam.lookAt(p.x, y + 1.35, p.z);
     // Geser pusat gambar supaya mobil tidak tertutup panel menu.
     const w = canvas.clientWidth, h = canvas.clientHeight; if (side) cam.setViewOffset(w, h, w * .22, 0, w, h); else cam.setViewOffset(w, h, 0, h * .27, w, h);
+    if (hd) HD.tick(t, p.x, y, p.z, p.a, cam);
     common(t, dt, null);
   }
 
   /* ---------- Balapan ---------- */
   let cx = 0, cy = 0, cz = 0, ca = 0, cf = 62, fresh = true, shake = 0;
-  function start(list, me) { if (!ready) return; if (show) { freeKart(show); show = null; showKey = ''; } clear(); cam.clearViewOffset(); fresh = true; for (const p of list) { const k = buildKart(p.char, p.car); k.g.add(k.tag = tag(p.name, p.id === me)); scene.add(k.g); karts.set(p.id, k); } }
+  function start(list, me) { if (!ready) return; settle(); if (show) { freeKart(show); show = null; showKey = ''; } clear(); cam.clearViewOffset(); fresh = true; for (const p of list) { const k = buildKart(p.char, p.car, p.id === me); k.g.add(k.tag = tag(p.name, p.id === me)); scene.add(k.g); karts.set(p.id, k); } if (hd) warm(); }
+  // Siapkan semua bahan sebelum lampu start, supaya tidak ada sentakan saat benda pertama kali terlihat.
+  let warmed = '';
+  function warm() { const key = grade + cur; if (warmed === key) return; warmed = key; const t = ['pisang', 'sandal', 'angsa'].map(k => HD.thing(k)); scene.add(...t); const all = []; scene.traverse(o => { if (o.frustumCulled) { all.push(o); o.frustumCulled = false; } }); karts.forEach(k => k.flame.forEach(f => { f.visible = true; })); renderer.render(scene, cam); all.forEach(o => { o.frustumCulled = true; }); t.forEach(o => scene.remove(o)); }
   function common(t, dt, me, time) {
     boxes.forEach((m, i) => { m.rotation.set(t * 1.1, t * 1.7 + i, 0); const off = me && (me.got[i] || 0) > time; m.visible = !off; });
     for (const [m, ax, v] of spin) m.rotation[ax] += v * dt;
@@ -362,10 +388,10 @@ const SCENE = (() => {
     }
     const live = new Set();
     for (const h of race.haz) {
-      live.add(h.n); let m = hazM.get(h.n); if (!m) { m = HAZ[h.k](); scene.add(m); hazM.set(h.n, m); }
+      live.add(h.n); let m = hazM.get(h.n); if (!m) { m = hd ? HD.thing(h.k) : HAZ[h.k](); scene.add(m); hazM.set(h.n, m); }
       m.position.set(h.x, H(h.x, h.z) + .05 + (h.k === 'angsa' ? Math.abs(Math.sin(t * 14)) * .5 : 0), h.z); m.rotation.y = h.k === 'sandal' ? t * 16 : h.a + (h.k === 'angsa' ? Math.sin(t * 14) * .2 : 0);
     }
-    hazM.forEach((m, n) => { if (!live.has(n)) { scene.remove(m); m.geometry.dispose(); hazM.delete(n); } });
+    hazM.forEach((m, n) => { if (!live.has(n)) { freeHaz(m); hazM.delete(n); } });
     const o = karts.get(me.id); if (!o) return;
     const gy = H(o.x, o.z);
     if (orbit) { const a = t * .35; cx = o.x + Math.sin(a) * 8.5; cz = o.z + Math.cos(a) * 8.5; cy = Math.max(H(cx, cz) + 1.5, gy + 3.4); ca = o.a; cam.position.set(cx, cy, cz); lens(52); cam.lookAt(o.x, gy + 1.4, o.z); const w = canvas.clientWidth, hh = canvas.clientHeight; if (w > 860) cam.setViewOffset(w, hh, w * .2, 0, w, hh); else cam.setViewOffset(w, hh, 0, hh * .3, w, hh); }
@@ -377,6 +403,9 @@ const SCENE = (() => {
       cam.position.set(o.x - Math.sin(a) * d + (Math.random() - .5) * shake * .5, Math.max(cy + 3.7 - intro, H(o.x - Math.sin(a) * d, o.z - Math.cos(a) * d) + 1.3) + (Math.random() - .5) * shake * .5, o.z - Math.cos(a) * d);
       cf += ((me.boost > 0 ? 76 : 62) - cf) * Math.min(1, dt * 5); lens(cf); cam.lookAt(o.x + Math.sin(ca) * 4.5 * (1 - intro), cy + 1.55, o.z + Math.cos(ca) * 4.5 * (1 - intro));
     }
+    // Lawan yang persis di depan kamera disembunyikan supaya jalan tetap terlihat.
+    for (const k of race.karts) { const q = karts.get(k.id); if (!q || k === me) continue; const d = Math.hypot(q.x - cam.position.x, q.z - cam.position.z); if (d < 4.4 && !orbit) q.g.visible = false; q.tag.visible = d > 8; }
+    if (hd) HD.tick(t, o.x, gy, o.z, o.a, cam);
     common(t, dt, me, race.time);
   }
   // Efek dari kejadian balapan.
@@ -397,5 +426,5 @@ const SCENE = (() => {
     x.fillStyle = '#e8402c'; x.fillRect(X(T.pt[0]) - 8, Z(T.pt[0]) - 2, 16, 4);
     for (const k of race.karts.slice().sort((a, b) => (a === me) - (b === me))) { x.beginPath(); x.arc(X(k), Z(k), k === me ? 10 : 7, 0, 7); x.fillStyle = colors[k.car]; x.fill(); x.lineWidth = k === me ? 4 : 2; x.strokeStyle = k === me ? '#ffe14a' : '#1b2340'; x.stroke(); }
   }
-  return { init, thumbs, setTrack, menu, start, frame, fx, minimap, THEME, stats: () => ({ ...renderer.info.render, pr, slow }) };
+  return { init, quality, thumbs, setTrack, menu, start, frame, fx, minimap, THEME, stats: () => ({ ...renderer.info.render, pr, slow, grade, drop }) };
 })();

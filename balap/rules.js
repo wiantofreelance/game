@@ -9,9 +9,9 @@
   function rng(seed) { let s = seed >>> 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
   const CHARS = ['Momo', 'Oren', 'Kwek', 'Cici', 'Bobo', 'Kodi', 'Moni', 'Gembul'].map((name, i) => ({ name, kind: ['Hamster', 'Kucing', 'Bebek', 'Kelinci', 'Panda', 'Kodok', 'Monyet', 'Gajah'][i] }));
-  // top: kecepatan, turn: kelincahan, acc: tarikan. Selisihnya kecil supaya semua bisa menang.
+  // top: kecepatan, turn: kelincahan, acc: tarikan. Selisihnya kecil. Pinky sengaja paling unggul di semuanya.
   const CARS = [
-    { name: 'Pinky', top: .99, turn: 1.08, acc: 1.04 },
+    { name: 'Pinky', top: 1.025, turn: 1.12, acc: 1.2 },
     { name: 'Bajaj', top: .98, turn: 1.12, acc: 1.05 },
     { name: 'Angkot', top: 1.005, turn: .98, acc: 1.06 },
     { name: 'Jip', top: .985, turn: 1.02, acc: 1.2 },

@@ -265,11 +265,16 @@
     if (screen !== 'race' && !race) SCENE.setTrack(track);
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`, boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
+  // Kualitas gambar: otomatis menyesuaikan perangkat, atau dipilih sendiri.
+  const GFX = { auto: 'Otomatis', tinggi: 'Tinggi', sedang: 'Sedang', ringan: 'Ringan' }; let gfx = GFX[load('balap-grafis')] ? load('balap-grafis') : 'auto', grade = '';
+  const last = () => { const x = load('balap-grafis-auto'); return x && Date.now() - x.t < 7 * 864e5 ? x.g : null; }; // hasil penyesuaian diingat seminggu
+  const applyGfx = () => { grade = SCENE.quality(gfx, last(), g => { grade = g; save('balap-grafis-auto', { g, t: Date.now() }); pics = SCENE.thumbs(); render(); }); };
+  const gfxBtn = () => `<button class="btn line" data-do="gfx">Grafis: ${GFX[gfx]}${gfx === 'auto' ? ` (${GFX[grade]})` : ''}</button>`;
   const home = () => `<div><h1>Balap Kampung</h1><p>Balap mobil lucu dengan item kejutan, 1 sampai ${MAX} orang.</p></div>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><button class="btn main" data-do="solo">Lawan bot</button><button class="btn" data-do="create">Buat room</button></div>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn" data-do="join">Masuk room</button></div>
-    ${status ? `<p role="status"><b>${esc(status)}</b></p>` : ''}<div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div>`;
+    ${status ? `<p role="status"><b>${esc(status)}</b></p>` : ''}<div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}</div><div class="row">${soundBtn()}${gfxBtn()}</div>`;
   const wait = () => `<h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button>`;
   const pct = (v, a, b) => Math.round(18 + 82 * (v - a) / (b - a)) + '%';
   const how = () => `<details><summary>Cara main</summary><ul class="how"><li>${ICON.jamu}<span><b>Drift</b> Tahan sambil belok sampai percikan biru atau oranye, lalu lepas untuk ngebut.</span></li>
@@ -281,7 +286,7 @@
     <h3>Mobil</h3><div class="pick cars">${CARS.map((x, i) => `<button data-car="${i}" aria-pressed="${i === look.car}">${img(pics.cars, i)}${x.name}</button>`).join('')}</div>
     <div class="bars"><span>Kecepatan</span><i style="--w:${pct(c.top, .975, 1.025)}"></i><span>Belok</span><i style="--w:${pct(c.turn, .92, 1.12)}"></i><span>Tarikan</span><i style="--w:${pct(c.acc, .85, 1.2)}"></i></div>
     <h3>Map${host ? '' : ' (dipilih pembuat room)'}</h3><div class="pick maps">${TRACKS.map((x, i) => `<button data-map="${i}" aria-pressed="${i === track}" ${host ? '' : 'disabled'}>${MAPS[i]}${x.name}</button>`).join('')}</div>${how()}
-    <div class="row"><button class="btn line" data-do="leave">Keluar</button>${soundBtn()}</div>
+    <div class="row"><button class="btn line" data-do="leave">Keluar</button>${soundBtn()}${gfxBtn()}</div>
     <div class="row go">${host ? `<button class="btn main" data-do="start">Mulai balapan</button>${solo ? '' : '<button class="btn" data-do="copy">Salin undangan</button>'}` : '<p><b>Tunggu pembuat room memulai.</b></p>'}</div>`; };
   const result = () => { const n = results.findIndex(r => r.id === me) + 1, total = id => (list.find(p => p.id === id) || {}).total;
     return `<h2>${n === 1 ? 'Anda juara 1!' : `Anda finis ke-${n}`}</h2><ol class="board">${results.map((r, i) => `<li class="${r.id === me ? 'me' : ''}"><b class="num">${i + 1}</b>${img(pics.chars, r.char)}<span>${esc(r.name)}<small>${r.fin === null ? 'Belum finis' : clock(r.fin)}${total(r.id) > r.pts ? `, total ${total(r.id)} poin` : ''}</small></span><b class="num">+${r.pts}</b></li>`).join('')}</ol>
@@ -302,7 +307,8 @@
       setTimeout(() => { if (n) n.end(); tr.forEach(c => c.end()); }, 700); go('home');
     },
     copy() { const url = `${location.href.split('#')[0]}#${code}`; navigator.clipboard.writeText(`Ayo balapan! Kode room: ${code}\n${url}`).then(() => toast('Undangan disalin'), () => toast(url)); },
-    sound() { if ($('name')) myName = cleanName($('name').value); SOUND.on = !SOUND.on; save('kribo-sound', SOUND.on); render(); }
+    sound() { if ($('name')) myName = cleanName($('name').value); SOUND.on = !SOUND.on; save('kribo-sound', SOUND.on); render(); },
+    gfx() { if ($('name')) myName = cleanName($('name').value); const k = Object.keys(GFX); gfx = k[(k.indexOf(gfx) + 1) % 4]; save('balap-grafis', gfx); save('balap-grafis-auto', null); applyGfx(); pics = SCENE.thumbs(); render(); }
   };
   function choose(d) {
     if (d.map !== undefined) { if (role !== 'host') return; track = +d.map; save('balap-map', track); for (const p of players) send(roomMsg(), p.conn); }
@@ -318,7 +324,7 @@
 
   if (!SCENE.init($('stage'))) $('app').innerHTML = '<h2>Gambar 3D tidak bisa dibuka</h2><p>Periksa internet lalu muat ulang, atau coba browser lain.</p><a class="btn" href="../">Game lain</a>';
   else {
-    pics = SCENE.thumbs(); render();
+    applyGfx(); render(); pics = SCENE.thumbs(); render();
     let last = performance.now();
     const loop = now => {
       requestAnimationFrame(loop); const dt = Math.min(.25, Math.max(0, (now - last) / 1000)); last = now;
