@@ -54,11 +54,13 @@ input,select{min-height:48px;width:100%;border-radius:12px;border:2px solid #fff
 #bar i{position:absolute;top:0;bottom:0;width:3px;background:#fff1c980}#bar i:nth-child(1){left:3%}#bar i:nth-child(2){left:27%}#bar i:nth-child(3){left:51%}
 #bar b{position:absolute;top:0;bottom:0;left:75%;width:9%;transform:translateX(-50%);background:linear-gradient(90deg,var(--gold) 35%,#fff 35% 65%,var(--gold) 65%)}
 #bar em{position:absolute;top:1px;left:0;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink)}
-#keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-#keys button{height:clamp(66px,10vh,92px);border:0;border-radius:16px;color:var(--ink);display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 -7px 0 #0003}
+/* Susunan seperti tombol panah di keyboard: atas di tengah, lalu kiri, bawah, kanan. JOGET di sebelahnya. */
+#keys{display:grid;grid-template-columns:repeat(3,1fr) 1.35fr;grid-template-areas:". atas . joget" "kiri bawah kanan joget";gap:8px}
+#keys [data-dir="0"]{grid-area:kiri}#keys [data-dir="1"]{grid-area:bawah}#keys [data-dir="2"]{grid-area:atas}#keys [data-dir="3"]{grid-area:kanan}
+#keys button{height:clamp(64px,9.5vh,88px);border:0;border-radius:16px;color:var(--ink);display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:inset 0 -7px 0 #0003}
 #keys svg{width:40px}
 #keys button:nth-child(1){background:var(--teal)}#keys button:nth-child(2){background:#7be0b4}#keys button:nth-child(3){background:var(--cream)}#keys button:nth-child(4){background:var(--pink)}
-#keys #go{grid-column:1/-1;background:var(--gold);font:400 26px/1 "Bowlby One",sans-serif}
+#keys #go{grid-area:joget;height:auto;background:var(--gold);font:400 clamp(17px,5.8vw,24px)/1 "Bowlby One",sans-serif}
 #keys button.on{transform:translateY(4px);box-shadow:inset 0 -3px 0 #0003;filter:brightness(1.15)}
 #toast{position:fixed;left:50%;top:110px;transform:translateX(-50%);background:var(--cream);color:var(--ink);font-weight:800;padding:8px 18px;border-radius:12px;max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
@@ -67,6 +69,6 @@ input,select{min-height:48px;width:100%;border-radius:12px;border:2px solid #fff
   #menu{align-content:center}.card{padding:14px 18px;gap:10px}.card h1{font-size:30px}#shout{top:22%;font-size:30px}
   #hud{grid-template-columns:1fr auto}#chips small{display:inline;margin-left:6px}#chips li{padding:2px 8px}
   #pad{gap:5px;padding-top:4px}#info{font-size:12px;min-height:18px}#arrows{height:36px}#arrows span{flex-basis:36px}#bar{height:16px}#bar em{width:14px;height:14px}
-  #keys{grid-template-columns:repeat(4,1fr) 1.7fr}#keys button{height:56px}#keys #go{grid-column:auto}#keys svg{width:32px}
+  #keys{gap:5px}#keys button{height:44px;border-radius:12px}#keys svg{width:28px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

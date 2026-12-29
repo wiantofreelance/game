@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jagoan RT</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1c1230">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23d9412c'/%3E%3Cpath d='M14 26h9v-6h9v-3h9v4h9v20l-9 11H24L14 41z' fill='%23fff1c9' stroke='%2324131f' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito+Sans:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<main id="menu"></main>
+<section id="play" hidden aria-label="Permainan">
+  <div id="hud">
+    <div class="side" id="sideA"><div class="who"><b></b><span class="pips"></span></div><div class="hp"><i></i><em></em></div><div class="guard"><em></em></div><div class="meter"><em></em></div></div>
+    <div id="mid"><strong id="clock">60</strong><button id="quit" class="btn small">Keluar</button></div>
+    <div class="side right" id="sideB"><div class="who"><b></b><span class="pips"></span></div><div class="hp"><i></i><em></em></div><div class="guard"><em></em></div><div class="meter"><em></em></div></div>
+  </div>
+  <div id="shout" aria-live="polite"></div>
+  <p id="keys"></p>
+  <div id="pad">
+    <div id="move">
+      <button data-b="4" aria-label="Lompat"><svg viewBox="0 0 24 24"><path d="m4 15 8-8 8 8"/></svg></button>
+      <button data-b="1" aria-label="Kiri"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button>
+      <button data-b="2" aria-label="Kanan"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button>
+    </div>
+    <div id="hit">
+      <button data-b="32" id="jurus">Jurus</button>
+      <button data-b="8">Tinju</button>
+      <button data-b="16">Tendang</button>
+    </div>
+  </div>
+</section>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="relay.js?v=1"></script>
+<script src="rules.js?v=1"></script>
+<script src="net.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="scene.js?v=1"></script>
+<script src="../papan.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
