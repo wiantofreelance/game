@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Zona Merah</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14100d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2314100d'/%3E%3Cg fill='none' stroke='%23e0301e' stroke-width='5'%3E%3Ccircle cx='32' cy='32' r='15'/%3E%3Cpath d='M32 8v14M32 42v14M8 32h14M42 32h14'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<section id="hud" hidden aria-label="Pertandingan">
+  <div id="hurt"></div><div id="from"></div>
+  <div id="names"></div>
+  <div id="scope" hidden></div><div id="bom" hidden>Granat</div>
+  <div id="cross"><i></i><i></i><i></i><i></i><b></b></div><div id="hit"><i></i><i></i><i></i><i></i></div>
+  <div id="top"><div class="t0"><b id="s0">0</b></div><time id="clock">5:00</time><div class="t1"><b id="s1">0</b></div></div>
+  <canvas id="mini" width="300" height="300" aria-hidden="true"></canvas>
+  <ol id="feed" aria-live="off"></ol>
+  <div id="life"><b id="hp">100</b><div><i id="bar"></i></div></div>
+  <div id="gun"><span id="gname"></span><b id="ammo"></b><small id="spare"></small><em id="nades">1 granat</em></div>
+  <div id="note" role="status"></div>
+  <div id="pad">
+    <div id="stick"><i></i></div>
+    <button id="bFire" aria-label="Tembak"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
+    <button id="bAds">Bidik</button><button id="bJump">Lompat</button><button id="bDuck">Jongkok</button><button id="bLoad">Isi</button><button id="bSwap">Ganti</button><button id="bNade">Granat</button><button id="bStop" aria-label="Jeda"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+</section>
+<main id="app"></main>
+<div id="turn"><p>Putar HP ke posisi mendatar</p></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
+<script src="map.js?v=1"></script>
+<script src="light.js?v=1"></script>
+<script src="rules.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="tekstur.js?v=1"></script>
+<script src="aula.js?v=1"></script>
+<script src="tentara.js?v=1"></script>
+<script src="scene.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
