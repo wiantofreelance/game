@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Main Bareng</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2033">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Noto+Serif+TC:wght@700&family=Nunito+Sans:wght@400;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr;background:#0b2033;color:#fff1c9;font:17px/1.45 "Nunito Sans",system-ui,sans-serif}
+header{padding:16px 20px}
+h1,h2{font-family:"Bowlby One","Nunito Sans",sans-serif;font-weight:400;line-height:1;margin:0}
+h1{font-size:26px}
+main{display:grid;grid-template-columns:1fr 1fr}
+a{position:relative;display:grid;grid-template-rows:1fr auto;gap:16px;padding:20px;color:inherit;text-decoration:none;overflow:hidden;min-height:300px}
+a:focus-visible{outline:5px solid #fff;outline-offset:-8px}
+.mj{background:#0f5a4b}.kr{background:#d9412c}
+.art{display:grid;place-items:center;transition:transform .25s}
+a:hover .art{transform:translateY(-10px) rotate(-2deg)}
+.tiles{display:flex;gap:2.5%;justify-content:center;width:min(86%,420px)}
+.tiles span{flex:1;aspect-ratio:3/4;display:grid;place-items:center;background:#fbf6e6;border-radius:12%/9%;box-shadow:0 8px 0 #c9b98f,0 12px 0 #0b3d33;font:700 clamp(38px,7.5vw,84px)/1 "Noto Serif TC","PMingLiU",serif}
+.tiles span:nth-child(1){color:#c8321f;transform:rotate(-7deg)}.tiles span:nth-child(2){color:#177a5b;transform:translateY(-8%)}.tiles span:nth-child(3){color:#23539a;transform:rotate(7deg)}
+.kr svg{height:min(46vh,420px);max-width:100%}
+h2{font-size:clamp(30px,5vw,60px)}
+p{margin:8px 0 0;max-width:36ch}
+.go{display:inline-block;margin-top:14px;padding:12px 24px;border-radius:12px;background:#ffc93c;color:#2a1510;font-weight:800}
+@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}a{grid-template-rows:none;grid-template-columns:1fr 38%;align-items:center;min-height:270px}.art{order:2}.tiles{width:100%}.tiles span{font-size:30px;box-shadow:0 5px 0 #c9b98f}.kr svg{height:220px}}
+@media(prefers-reduced-motion:reduce){.art{transition:none}}
+</style>
+</head>
+<body>
+<header><h1>Main Bareng</h1></header>
+<main>
+  <a class="mj" href="../mahjong/">
+    <div class="art" aria-hidden="true"><div class="tiles"><span>中</span><span>發</span><span>東</span></div></div>
+    <div><h2>Mahjong</h2><p>Chicken hand Hong Kong untuk 1 sampai 4 orang. Kursi kosong diisi bot.</p><span class="go">Main Mahjong</span></div>
+  </a>
+  <a class="kr" href="kribo/">
+    <div class="art" aria-hidden="true"><svg viewBox="0 -8 200 308">
+      <g fill="#2a1510"><ellipse cx="100" cy="112" rx="70" ry="96"/><circle cx="40" cy="70" r="26"/><circle cx="32" cy="116" r="28"/><circle cx="44" cy="160" r="26"/><circle cx="160" cy="70" r="26"/><circle cx="168" cy="116" r="28"/><circle cx="156" cy="160" r="26"/><circle cx="70" cy="32" r="26"/><circle cx="104" cy="22" r="26"/><circle cx="136" cy="36" r="26"/></g>
+      <g fill="none" stroke="#6b3a26" stroke-width="5" stroke-linecap="round"><path d="M62 60q8-9 16 0M100 48q8-9 16 0M130 78q8-9 16 0M50 104q8-9 16 0M84 88q8-9 16 0M134 122q8-9 16 0M44 146q8-9 16 0"/></g>
+      <path d="M58 300q0-58 42-58t42 58z" fill="#ffc93c"/><path d="M84 244h32l-16 40z" fill="#c98a5b"/>
+      <circle cx="56" cy="196" r="11" fill="#9a6038"/><circle cx="144" cy="196" r="11" fill="#9a6038"/><ellipse cx="100" cy="194" rx="46" ry="50" fill="#c98a5b"/>
+      <path d="M58 170q42-34 84 0-8-34-42-34t-42 34z" fill="#2a1510"/>
+      <path d="M66 178q12-14 26-4M110 170q14-12 26 2" fill="none" stroke="#2a1510" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="81" cy="191" r="10" fill="#fff"/><circle cx="119" cy="191" r="10" fill="#fff"/><circle cx="84" cy="192" r="5" fill="#2a1510"/><circle cx="122" cy="192" r="5" fill="#2a1510"/><path d="M70 190a11 11 0 0 1 22 0zM108 190a11 11 0 0 1 22 0z" fill="#9a6038"/>
+      <path d="M74 214q26 9 54-6-10 32-32 29-18-3-22-23z" fill="#5a1712"/><path d="M78 217q24 8 46-5l-5 10q-18 8-36 4z" fill="#fff"/>
+      <path d="M100 204q18-3 28 9-16 2-28-4-12 6-28 4 10-12 28-9z" fill="#2a1510"/></svg></div>
+    <div><h2>Duel Kribo</h2><p>Adu joget berdua. Makin pas iramanya, makin tinggi rambutnya.</p><span class="go">Main Duel Kribo</span></div>
+  </a>
+</main>
+</body>
+</html>
