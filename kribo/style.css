@@ -26,6 +26,8 @@ input,select{min-height:48px;width:100%;border-radius:12px;border:2px solid #fff
 .code{font:400 clamp(46px,16vw,72px)/1 "Bowlby One",sans-serif;letter-spacing:.06em;color:var(--gold);user-select:all}
 .seats,.board,#chips{list-style:none;margin:0;padding:0}
 .seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seats li{border:2px solid var(--cream);border-radius:12px;padding:7px 12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seats small{display:block;font-size:13px;color:var(--gold);line-height:1.2}
+.song{display:grid;gap:10px;border:2px solid #fff1c94d;border-radius:14px;padding:12px}.song b{overflow-wrap:anywhere}.song small{color:var(--gold);font-weight:800}.song .btn{padding:8px 10px;font-size:15px}.btn:disabled{opacity:.5}
 .seats .empty{border:2px dashed #fff1c94d;color:#c9d3cf;font-weight:400}
 .board{display:grid;gap:6px}.board li{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;background:#fff1c914;border-radius:12px;padding:8px 12px}
 .board .me{background:#ffc93c33}.board b{overflow-wrap:anywhere}.board small{display:block;color:#c9d3cf}.board strong{font-size:20px}

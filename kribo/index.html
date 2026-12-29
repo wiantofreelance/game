@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito+Sans:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -31,13 +31,15 @@
     </div>
   </div>
 </section>
+<input id="file" type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg" hidden>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="relay.js?v=1"></script>
-<script src="rules.js?v=3"></script>
-<script src="sound.js?v=2"></script>
+<script src="rules.js?v=4"></script>
+<script src="tempo.js?v=1"></script>
+<script src="sound.js?v=3"></script>
 <script src="scene.js?v=2"></script>
 <script src="../papan.js?v=1"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

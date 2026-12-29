@@ -65,7 +65,40 @@ const SOUND = (() => {
       if (s >= bars * 16) stop();
     }, 60);
   }
-  function stop() { clearInterval(timer); }
+  // Memutar lagu milik pemain. at = detik di dalam file saat ketukan pertama permainan, bars = panjang permainan.
+  let src = null;
+  function track(t0, buf, at, beat, bars, clicks, slow) {
+    stop(); ROOT = ROOTS[1]; BASS = BASSES[1]; LEAD = LEADS[1];
+    let s = -16, began = 0, from = 0, gain = null, setAt = 0, resets = 0;
+    const q = beat / 4, len = bars * 16 * q;
+    timer = setInterval(() => {
+      if (!ctx || ctx.state !== 'running') return;
+      const song = (performance.now() - t0) / 1000, lag = Math.min(.2, ctx.outputLatency || ctx.baseLatency || 0), now = ctx.currentTime;
+      if (song > len + .5) return stop();
+      const want = at + song + lag; // posisi file yang harus keluar sekarang
+      // Jam suara bisa menyimpang, misalnya setelah halaman tertutup sebentar. Kalau meleset, lagunya disetel ulang.
+      if (on && want > -.1 && want < buf.duration - .1 && (!src || (Math.abs(from + now - began - want) > .05 && performance.now() - setAt > 2000))) {
+        // Suara perangkat ini terus tertinggal: lagu utuh akan putus-putus, jadi pakai irama bawaan.
+        if (src && ++resets > 3 && !clicks) { music(t0, beat, bars, 1); return slow && slow(); }
+        setAt = performance.now();
+        const wait = Math.max(0, -want) + .03;
+        if (src) { try { src.stop(now + wait); } catch { /* sudah berhenti */ } }
+        src = ctx.createBufferSource(); src.buffer = buf; gain = ctx.createGain(); src.connect(gain).connect(out);
+        gain.gain.setValueAtTime(.0001, now); gain.gain.linearRampToValueAtTime(.75, now + wait + (song < -.5 ? 1.2 : .02));
+        const left = len - song; if (left > 1.5) { gain.gain.setValueAtTime(.75, now + left - 1.2); gain.gain.linearRampToValueAtTime(.0001, now + left); }
+        began = now + wait; from = want + wait; src.start(began, Math.max(0, from));
+      }
+      while (s * q < song - .02) s++;
+      for (; s * q < song + .22 && s < bars * 16; s++) if (on) {
+        const t = now + Math.max(0, s * q - song - lag), k = ((s % 32) + 32) % 32;
+        if (clicks) { if (s % 4 === 0) tone(s % 16 === 0 ? 1568 : 1047, t, .06, .3, 'square'); } // dipakai saat mencoba lagu
+        else if (s < 0 || at + s * q > buf.duration - .2) note(s, t, beat);                       // hitungan awal, atau lagunya sudah habis
+        else if (k === 24) hiss(1500, t, .16, .2, .7);                                            // tanda halus saat JOGET
+      }
+    }, 60);
+  }
+  const decode = async bytes => { open(); if (!ctx) throw Error('suara'); return ctx.decodeAudioData(bytes); };
+  function stop() { clearInterval(timer); if (src) { try { src.stop(); } catch { /* sudah berhenti */ } src = null; } }
   const FX = {
     p0: t => tone(587, t, .07, .1), p1: t => tone(494, t, .07, .1), p2: t => tone(880, t, .07, .1), p3: t => tone(698, t, .07, .1),
     ulang: t => tone(190, t, .14, .13, 'sawtooth', 110),
@@ -78,7 +111,7 @@ const SOUND = (() => {
     kalah: t => { [392, 349, 311, 262].forEach((f, i) => tone(f, t + i * .2, .3, .14, 'sawtooth')); }
   };
   return {
-    open, music, stop,
+    open, music, track, decode, stop,
     play(k) { if (on && ctx && ctx.state === 'running') FX[k](ctx.currentTime); },
     get on() { return on; }, set on(v) { on = v; }
   };

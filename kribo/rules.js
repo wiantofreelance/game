@@ -17,8 +17,8 @@
   }
   const chainBonus = n => 1 + Math.min(5, Math.max(0, n - 1)) * .2; // Perfect beruntun, sampai dua kali lipat
   // Seed yang sama menghasilkan deretan yang sama untuk semua pemain.
-  function song(seed, tempo, red = true) {
-    const rnd = random(seed), beat = 60 / TEMPO[tempo].bpm, big = beat * 2, rounds = [];
+  function song(seed, tempo, red = true, bpm = TEMPO[tempo].bpm) {
+    const rnd = random(seed), beat = 60 / bpm, big = beat * 2, rounds = [];
     for (let r = 0; r < ROUNDS; r++) {
       const last = r === ROUNDS - 1, n = last ? 9 : r < 3 ? 4 : r < 6 ? 5 : r < 9 ? 6 : r < 12 ? 7 : r < 15 ? 6 : 8;
       const arrows = [];

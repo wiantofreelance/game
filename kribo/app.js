@@ -22,6 +22,12 @@
   let players = [], nextId = 1, ended = new Set(); // hanya di pembuat room
   const dancers = new Map();
 
+  // Lagu sendiri. lagu = { id, name, bpm, at } yang dibagikan ke room. Suaranya tidak pernah dikirim.
+  // milik = file yang sudah dibuka di HP ini: { id, buf, fix }, ukur = hasil hitungan di pembuat room.
+  let lagu = null, milik = null, ukur = null, part = 0, half = false, reading = '';
+  const cleanLagu = x => x && /^[0-9a-f]{16}$/.test(x.id) && x.bpm >= 60 && x.bpm <= 160 && x.at >= 0 && x.at < 3600 ? { id: x.id, name: String(x.name || '').slice(0, 60), bpm: +x.bpm, at: +x.at } : null;
+  const punya = () => !!(lagu && milik && milik.id === lagu.id);
+
   const BOARD = PAPAN.create('joget-history', 'Nilai');
   let lastRec = null; // catatan lagu terakhir, untuk pemain yang melewatkan pengumuman hasil
 
@@ -37,8 +43,8 @@
     net = link = null; tries = [];
   }
   function all(m) { for (const p of players) send(m, p.conn); got(m); } // pembuat room menjalankan pesannya juga
-  const pub = () => players.map(p => ({ id: p.id, name: p.name, look: p.look, score: p.score, count: p.count, best: p.best, on: p.on }));
-  const roomMsg = () => ({ t: 'room', list: pub(), tempo, red });
+  const pub = () => players.map(p => ({ id: p.id, name: p.name, look: p.look, score: p.score, count: p.count, best: p.best, on: p.on, song: !!(lagu && p.song === lagu.id) }));
+  const roomMsg = () => ({ t: 'room', list: pub(), tempo, red, lagu });
   function newPlayer(name, extra) {
     const look = [0, 1, 2, 3].find(l => !players.some(p => p.look === l));
     return { id: nextId++, name, look, score: 0, count: [0, 0, 0, 0, 0], best: 0, on: true, ...extra };
@@ -64,6 +70,7 @@
           if (!p.on) { p.on = true; all(roomMsg()); }
           if (m.t === 'r') scored(p, m);
           else if (m.t === 'end') { ended.add(p.id); checkEnd(); }
+          else if (m.t === 'punya') { p.song = String(m.id || ''); all(roomMsg()); }
           else if (m.t === 'sync') catchUp(p);
           else if (m.t === 'hist') { const recs = BOARD.merge(m.recs); if (recs.length) for (const x of players) if (x !== p) send({ t: 'hist', recs }, x.conn); }
           else if (m.t === 'leave') drop(p, true);
@@ -142,11 +149,11 @@
 
   /* ---------- Pembuat room ---------- */
   function start() {
-    if (role !== 'host') return;
+    if (role !== 'host' || reading) return;
     if (!solo && players.length < 2) return toast('Tunggu minimal satu teman masuk');
     players.forEach(p => { p.score = p.best = 0; p.count = [0, 0, 0, 0, 0]; p.late = false; });
     ended = new Set();
-    all({ t: 'start', seed: crypto.getRandomValues(new Uint32Array(1))[0], tempo, red, list: pub() });
+    all({ t: 'start', seed: crypto.getRandomValues(new Uint32Array(1))[0], tempo, red, lagu, list: pub() });
     players.forEach(p => { if (p.skill) p.bot = new JOGET.Bot(game.song, p.skill); });
   }
   function scored(p, m) {
@@ -166,19 +173,19 @@
 
   /* ---------- Pesan, dijalankan di semua layar ---------- */
   function got(m) {
-    if (Array.isArray(m.list)) list = m.list.slice(0, MAX).map(p => ({ id: +p.id, name: cleanName(p.name), look: int(p.look, 3), score: +p.score || 0, best: +p.best || 0, count: [0, 1, 2, 3, 4].map(i => int((p.count || [])[i], ROUNDS)), on: !!p.on }));
+    if (Array.isArray(m.list)) list = m.list.slice(0, MAX).map(p => ({ id: +p.id, name: cleanName(p.name), look: int(p.look, 3), score: +p.score || 0, best: +p.best || 0, count: [0, 1, 2, 3, 4].map(i => int((p.count || [])[i], ROUNDS)), on: !!p.on, song: !!p.song }));
     switch (m.t) {
       case 'hi': me = +m.id; BOARD.share(x => send(x)); break;
       case 'hist': BOARD.merge(m.recs); break;
       case 'full': hangUp(); return go('home', `Room itu sudah penuh. Maksimal ${MAX} pemain.`);
       case 'leave': hangUp(); SOUND.stop(); game = role = null; list = []; dancers.clear(); return go('home', 'Pembuat room keluar, jadi room ditutup.');
       case 'room':
-        if (role === 'guest') { tempo = int(m.tempo, TEMPO.length - 1); red = m.red !== false; }
+        if (role === 'guest') { tempo = int(m.tempo, TEMPO.length - 1); red = m.red !== false; const old = lagu && lagu.id; lagu = cleanLagu(m.lagu); if (punya() && old !== lagu.id) send({ t: 'punya', id: lagu.id }); }
         if (screen === 'play') chips(); else if (screen === 'lobby' || screen === 'result') render();
         break;
       case 'lobby': if (role === 'guest' && screen !== 'play') { game = null; go('lobby'); } break;
       case 'busy': if (screen !== 'play') go('busy'); break;
-      case 'start': begin(m.seed >>> 0, int(m.tempo, TEMPO.length - 1), m.red !== false); break;
+      case 'start': begin(m.seed >>> 0, int(m.tempo, TEMPO.length - 1), m.red !== false, cleanLagu(m.lagu)); break;
       case 'r': if (screen === 'play') { if (m.id !== me && m.g !== null) perform(m.id, m.r, m.g); chips(); } break;
       case 'final': if (m.rec) BOARD.merge([m.rec]); if (screen !== 'play' || game.waiting) finish(); break;
       case 'ping': // ada pesan yang terlewat saat jaringan putus sebentar
@@ -187,12 +194,13 @@
   }
 
   /* ---------- Permainan ---------- */
-  function begin(seed, tp, merah) {
+  function begin(seed, tp, merah, lg) {
     SOUND.open(); BOARD.hide();
-    const s = JOGET.song(seed, tp, merah);
+    const s = JOGET.song(seed, tp, merah, lg ? lg.bpm : undefined);
+    lagu = lg;
     dancers.clear();
     game = { song: s, p: new JOGET.Player(s), t0: performance.now() + (4 * s.beat + 1) * 1000, last: new Map(), plan: [], shown: -1 };
-    SOUND.music(game.t0, s.beat, ROUNDS * 2, tp);
+    if (punya()) SOUND.track(game.t0, milik.buf, lg.at + milik.fix, s.beat, ROUNDS * 2, false, () => toast('Suara di perangkat ini tersendat, jadi dipakai irama bawaan')); else SOUND.music(game.t0, s.beat, ROUNDS * 2, tp);
     go('play');
     shout('Siap-siap!', '', 'Ketik panahnya, lalu JOGET di ketukan ke-4');
   }
@@ -295,6 +303,54 @@
     go('result');
   }
 
+  /* ---------- Lagu sendiri ---------- */
+  const rest = () => new Promise(r => setTimeout(r));
+  async function openFile(file) {
+    const my = session, wanted = role === 'guest' ? lagu : null;
+    const fail = m => { reading = ''; if (screen === 'lobby' || screen === 'result') render(); toast(m); };
+    if (file.size > 40e6) return fail('File-nya terlalu besar. Maksimal 40 MB.');
+    SOUND.stop(); reading = 'Membuka lagu…'; render();
+    try {
+      const bytes = await file.arrayBuffer(), id = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)).slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
+      if (wanted && wanted.id !== id) return fail('File-nya berbeda dengan milik pembuat room. Minta ia mengirim file yang sama.');
+      const buf = await SOUND.decode(bytes);
+      if (buf.duration > 900) return fail('Lagunya terlalu panjang. Maksimal 15 menit.');
+      const { x, sr } = LAGU.shrink(Array.from({ length: Math.min(2, buf.numberOfChannels) }, (_, c) => buf.getChannelData(c)), buf.sampleRate);
+      if (my !== session) return (reading = '');
+      if (role === 'host') {
+        reading = 'Mengukur tempo…'; render(); await rest();
+        const u = await LAGU.analyse(x, sr, rest);
+        if (my !== session) return (reading = '');
+        if (!u || u.dur - u.starts[0] < 60) return fail('Lagunya terlalu pendek. Minimal sekitar 1 menit.');
+        ukur = { ...u, id, name: file.name.replace(/\.[a-z0-9]{2,4}$/i, '').trim().slice(0, 60) || 'Lagu sendiri' }; milik = { id, buf, fix: 0 }; part = 0; half = false; reading = '';
+        const mine = players.find(p => p.id === me); if (mine) mine.song = id;
+        setLagu();
+      } else {
+        if (!lagu || lagu.id !== id) return fail('Pembuat room sudah mengganti lagunya.');
+        const fix = await LAGU.align(x, sr, lagu.bpm, lagu.at);
+        milik = { id, buf, fix }; reading = ''; send({ t: 'punya', id });
+        if (screen === 'lobby' || screen === 'result') render(); toast('Lagu siap');
+      }
+    } catch (e) { console.warn(e); fail('File ini tidak bisa dibaca sebagai lagu.'); }
+  }
+  // Menyusun lagu yang dibagikan dari hasil hitungan dan pilihan pembuat room.
+  function setLagu() {
+    if (!ukur) lagu = null;
+    else { const b = 60 / ukur.bpm; lagu = { id: ukur.id, name: ukur.name, bpm: ukur.bpm, at: +(ukur.starts[part] + (half ? b / 2 : 0)).toFixed(3) }; }
+    SOUND.stop(); all(roomMsg()); render();
+  }
+  const songBox = () => {
+    if (reading) return `<p role="status"><b>${reading}</b></p>`;
+    if (role === 'host') return !ukur ? '<button class="btn line" data-do="pick">Pakai lagu sendiri</button>' : `<div class="song"><b>${esc(ukur.name)}</b><small>${Math.round(ukur.raw)} BPM${ukur.raw > 145 ? ', dimainkan separuh tempo' : ''}</small>
+      ${ukur.steady < .9 ? '<p>Tempo lagu ini berubah-ubah, jadi panahnya bisa meleset. Coba dengar dulu.</p>' : ''}
+      <label>Mulai dari<select id="part"><option value="0">Awal lagu</option><option value="1" ${part ? 'selected' : ''}>Bagian ramai</option></select></label>
+      <div class="row"><button class="btn" data-do="hear">Coba dengar</button><button class="btn" data-do="shift">Geser ½ ketukan</button></div>
+      <div class="row"><button class="btn line" data-do="pick">Ganti lagu</button><button class="btn line" data-do="unpick">Lagu bawaan</button></div>
+      <p class="soft">Bunyi "tik" harus pas dengan ketukan lagu. Kalau jatuh di antaranya, geser. Teman perlu file yang sama supaya ikut mendengar lagunya.</p></div>`;
+    if (!lagu) return '';
+    return `<div class="song"><b>${esc(lagu.name)}</b>${punya() ? '<small>Lagu siap di HP Anda</small>' : '<p>Pilih file yang sama di HP Anda supaya lagunya terdengar. Tanpa file pun bisa ikut, dengan irama bawaan.</p><button class="btn" data-do="pick">Pilih file lagu</button>'}</div>`;
+  };
+
   /* ---------- Layar ---------- */
   function go(s, msg = '') { screen = s; status = msg; render(); }
   function render() {
@@ -318,13 +374,14 @@
     <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p>`;
   const wait = () => `<h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button>`;
   const busy = () => `<h2>Lagu sedang berjalan</h2><p>Anda ikut di lagu berikutnya.</p><button class="btn line" data-do="leave">Keluar</button>`;
-  const tempos = () => `<div class="row"><label>Tempo lagu<select id="tempo">${TEMPO.map((t, i) => `<option value="${i}" ${i === tempo ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>
+  const tempos = () => `<div class="row">${ukur ? '' : `<label>Tempo lagu<select id="tempo">${TEMPO.map((t, i) => `<option value="${i}" ${i === tempo ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>`}
     <label>Panah merah<select id="red"><option value="1">Pakai</option><option value="" ${red ? '' : 'selected'}>Tanpa</option></select></label></div>`;
   const lobby = () => `${solo ? '<h2>Lawan bot</h2>' : `<div><p>Kode room</p><div class="code">${esc(code)}</div></div>`}
-    <ul class="seats">${list.map(p => `<li>${esc(p.name)}${p.id === me ? ' (Anda)' : ''}</li>`).join('')}${'<li class="empty">Kosong</li>'.repeat(Math.max(0, MAX - list.length))}</ul>
-    ${role === 'host' ? tempos() : `<p><b>Tempo ${TEMPO[tempo].name.toLowerCase()}, ${red ? 'pakai' : 'tanpa'} panah merah.</b> Tunggu pembuat room memulai.</p>`}
+    <ul class="seats">${list.map(p => `<li>${esc(p.name)}${p.id === me ? ' (Anda)' : ''}${lagu && p.song && !solo ? '<small>Lagu siap</small>' : ''}</li>`).join('')}${'<li class="empty">Kosong</li>'.repeat(Math.max(0, MAX - list.length))}</ul>
+    ${role === 'host' ? tempos() : `<p><b>${lagu ? 'Lagu pilihan' : 'Tempo ' + TEMPO[tempo].name.toLowerCase()}, ${red ? 'pakai' : 'tanpa'} panah merah.</b> Tunggu pembuat room memulai.</p>`}
+    ${songBox()}
     <p class="soft">Ketik semua panah, lalu tekan JOGET (spasi) saat bola di garis kuning. ${red ? 'Panah merah ditekan kebalikannya. ' : ''}Perfect beruntun menambah nilai.</p>
-    <div class="row">${role === 'host' ? `<button class="btn main" data-do="start">Mulai joget</button>${solo ? '' : '<button class="btn" data-do="copy">Salin undangan</button>'}` : ''}<button class="btn line" data-do="leave">Keluar</button>${soundBtn()}</div>`;
+    <div class="row">${role === 'host' ? `<button class="btn main" data-do="start" ${reading ? 'disabled' : ''}>Mulai joget</button>${solo ? '' : '<button class="btn" data-do="copy">Salin undangan</button>'}` : ''}<button class="btn line" data-do="leave">Keluar</button>${soundBtn()}</div>`;
   const result = () => {
     const r = order(list), top = r[0];
     return `<h2>${!top || !top.score ? 'Belum ada yang dapat nilai' : top.id === me ? 'Anda raja joget!' : `${esc(top.name)} juara!`}</h2>
@@ -338,22 +395,27 @@
     save('kribo-name', myName); return true;
   }
   let sure = 0;
+  const noSong = () => { lagu = ukur = null; reading = ''; };
   const DO = {
-    create() { if (readName()) { dancers.clear(); red = load('joget-merah') !== false; openRoom(); } },
+    create() { if (readName()) { dancers.clear(); red = load('joget-merah') !== false; noSong(); openRoom(); } },
     join() {
       if (!readName()) return;
       if (!/^\d{5}$/.test(typed)) { status = 'Kode room terdiri dari 5 angka.'; render(); return $('code').focus(); }
-      code = typed; joinRoom();
+      code = typed; noSong(); joinRoom();
     },
     solo() {
       if (!readName()) return;
-      hangUp(); role = 'host'; solo = true; nextId = 1; players = []; red = load('joget-merah') !== false;
+      hangUp(); role = 'host'; solo = true; nextId = 1; players = []; red = load('joget-merah') !== false; noSong();
       players.push(newPlayer(myName));
       for (const [n, skill] of [['Kang Bot', .95], ['Mbak Bot', .7], ['Bang Bot', .45]]) players.push(newPlayer(n, { skill }));
       me = players[0].id; list = pub(); game = null; dancers.clear(); go('lobby');
     },
     start,
     board: BOARD.show,
+    pick() { SOUND.stop(); $('file').value = ''; $('file').click(); },
+    unpick() { ukur = null; setLagu(); },
+    hear() { SOUND.on = true; const b = 60 / lagu.bpm; SOUND.track(performance.now() + 300, milik.buf, lagu.at, b, 8, true); },
+    shift() { half = !half; setLagu(); DO.hear(); },
     lobby() { players.forEach(p => { p.score = 0; }); all({ t: 'lobby', list: pub() }); game = null; go('lobby'); },
     leave() {
       if (role === 'host') players.forEach(p => send({ t: 'leave' }, p.conn)); else send({ t: 'leave' });
@@ -374,6 +436,8 @@
   });
   document.addEventListener('input', e => { if (e.target.id === 'code') typed = e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
   document.addEventListener('change', e => {
+    if (e.target.id === 'file') { const f = e.target.files[0]; if (f && (screen === 'lobby' || screen === 'result')) openFile(f); return; }
+    if (e.target.id === 'part' && role === 'host') { part = +e.target.value; return setLagu(); }
     if (role !== 'host' || !['tempo', 'red'].includes(e.target.id)) return;
     if (e.target.id === 'tempo') tempo = +e.target.value;
     else { red = !!e.target.value; save('joget-merah', red); render(); $('red').focus(); }
