@@ -9,7 +9,7 @@ if (!isMainThread) {
   let seed = id * 7919 + 13; const rnd = () => { seed = seed * 1664525 + 1013904223 >>> 0; return seed / 4294967296; };
   function shoot(x, y, z, dx, dy, dz) {
     const h = M.ray(x, y, z, dx, dy, dz, 90); if (!h) { if (dy > 0) for (let i = 0; i < 3; i++) acc[i] += SKY[i]; return; }
-    const px = x + dx * h.t, py = y + dy * h.t, pz = z + dz * h.t, b = h.b; if (b.k === 'dinding' && h.nz && py > 4.95 && py < 7.6 && Math.abs(px) < M.HX) for (const w of M.WINDOWS) if (px > w[0] && px < w[1]) { for (let i = 0; i < 3; i++) acc[i] += WIN[i]; return; }
+    const px = x + dx * h.t, py = y + dy * h.t, pz = z + dz * h.t, b = h.b; if (b.k === 'dinding' && h.nz && Math.abs(px) < M.HX) for (const w of M.WINDOWS) if (px > w[0] && px < w[1] && py > w[2] && py < w[3] && pz * w[4] > 0) { for (let i = 0; i < 3; i++) acc[i] += WIN[i]; return; }
     const f = b.face[h.nx > 0 ? 0 : h.nx < 0 ? 1 : h.ny > 0 ? 2 : h.ny < 0 ? 3 : h.nz > 0 ? 4 : 5]; if (!f) return; const t = L.uv(f, px, py, pz), k = (Math.floor(t[1] * H) * W + Math.floor(t[0] * W)) * 3, a = ALB[b.k]; for (let i = 0; i < 3; i++) acc[i] += a[i] * (D[k + i] + (G ? G[k + i] : 0));
   }
   FACES.forEach((f, q) => {
@@ -20,7 +20,7 @@ if (!isMainThread) {
       out.push(k, acc[0] / rays, acc[1] / rays, acc[2] / rays);
     }
   });
-  if (last && !id) { const P = L.PROBE; for (let y = 0; y < 2; y++) for (let z = 0; z < P.nz; z++) for (let x = 0; x < P.nx; x++) { const p = [P.x0 + x * P.d, P.ys[y], P.z0 + z * P.d], k = (y * P.nz + z) * P.nx + x; if (L.inside(...p)) { out.push(k, -1, 0, 0); continue; } acc[0] = acc[1] = acc[2] = 0; const N = 500; for (let i = 0; i < N; i++) { const c = 1 - 2 * (i + .5) / N, s = Math.sqrt(1 - c * c), a = i * 2.39996; shoot(...p, Math.cos(a) * s, c, Math.sin(a) * s); } const l = [0, 0, 0]; lamps(...p, null, l); out.push(k, ...acc.map((v, i) => v / N + l[i])); } }
+  if (last && !id) { const P = L.PROBE; for (let y = 0; y < P.ys.length; y++) for (let z = 0; z < P.nz; z++) for (let x = 0; x < P.nx; x++) { const p = [P.x0 + x * P.d, P.ys[y], P.z0 + z * P.d], k = (y * P.nz + z) * P.nx + x; if (L.inside(...p)) { out.push(k, -1, 0, 0); continue; } acc[0] = acc[1] = acc[2] = 0; const N = 500; for (let i = 0; i < N; i++) { const c = 1 - 2 * (i + .5) / N, s = Math.sqrt(1 - c * c), a = i * 2.39996; shoot(...p, Math.cos(a) * s, c, Math.sin(a) * s); } const l = [0, 0, 0]; lamps(...p, null, l); out.push(k, ...acc.map((v, i) => v / N + l[i])); } }
   parentPort.postMessage(out);
 } else (async () => {
   const t0 = Date.now(), N = W * H * 3, D = new Float32Array(new SharedArrayBuffer(N * 4)), lampOnly = new Float32Array(N), of = Math.max(2, Math.min(6, require('os').cpus().length - 2));
@@ -31,7 +31,7 @@ if (!isMainThread) {
     for (const o of res) for (let j = 0; j < o.length; j += 4) { const k = o[j]; if (o[j + 1] < 0) bad[k] = 1; else for (let c = 0; c < 3; c++) G[k * 3 + c] = o[j + 1 + c]; }
     // Titik yang tertutup benda lain meminjam cahaya dari tetangganya
     const grow = (x0, y0, w, h, W2) => { for (let pass = 0; pass < 60; pass++) { const fix = []; for (let v = 0; v < h; v++) for (let u = 0; u < w; u++) { const k = (y0 + v) * W2 + x0 + u; if (!bad[k]) continue; let c = 0, s = [0, 0, 0, 0, 0, 0]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { if (u + a < 0 || u + a >= w || v + b < 0 || v + b >= h) continue; const m = k + a + b * W2; if (bad[m]) continue; c++; for (let i = 0; i < 3; i++) { s[i] += G[m * 3 + i]; s[i + 3] += lampOnly[m * 3 + i]; } } if (c) fix.push([k, s.map(v => v / c)]); } if (!fix.length) return; for (const [k, s] of fix) { bad[k] = 0; for (let i = 0; i < 3; i++) { G[k * 3 + i] = s[i]; lampOnly[k * 3 + i] = s[i + 3]; } } } };
-    for (const f of FACES) grow(f.x, f.y, f.w, f.h, W); if (i === 2) for (const y of [0, 1]) grow(0, y * L.PROBE.nz, L.PROBE.nx, L.PROBE.nz, L.PROBE.nx); map = G; console.log('putaran', i + 1, ((Date.now() - t0) / 1000).toFixed(1) + ' dtk');
+    for (const f of FACES) grow(f.x, f.y, f.w, f.h, W); if (i === 2) for (const y of [0, 1, 2]) grow(0, y * L.PROBE.nz, L.PROBE.nx, L.PROBE.nz, L.PROBE.nx); map = G; console.log('putaran', i + 1, ((Date.now() - t0) / 1000).toFixed(1) + ' dtk');
   }
   const zlib = require('zlib'), raw = Buffer.alloc(H * (W * 3 + 1)); let peak = 0;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) for (let i = 0; i < 3; i++) { const k = (y * W + x) * 3 + i, v = map[k] + (y < L.HEAD ? 0 : lampOnly[k]); peak = Math.max(peak, v); raw[y * (W * 3 + 1) + 1 + x * 3 + i] = Math.min(255, Math.round(Math.sqrt(Math.min(1, v / L.RANGE)) * 255)); }

@@ -1,4 +1,6 @@
-/* Aturan pertandingan: gerak, tembakan, nyawa, skor, dan bot. Tidak menyentuh layar, jadi bisa diuji di Node. */
+/* Aturan pertandingan: gerak, tembakan, nyawa, skor, dan bot. Tidak menyentuh layar, jadi bisa diuji di Node.
+   Main bareng: tiap pemain menghitung gerak dan tembakannya sendiri, pembuat room menghitung bot, nyawa, skor, dan waktu.
+   Yang dihitung orang lain bertanda `far` dan digerakkan dari kabar yang datang. */
 const RULES = (() => {
   'use strict';
   const M = typeof MAP !== 'undefined' ? MAP : require('./map.js'), HZ = 60, DT = 1 / HZ, TAU = Math.PI * 2;
@@ -9,46 +11,53 @@ const RULES = (() => {
     { name: 'Pistol P-9', short: 'P-9', auto: false, rate: .15, mag: 12, spare: 48, reload: 1.5, dmg: 32, hip: .014, ads: .004, move: .014, kick: [.02, .007], zoom: .8, near: [4, 12], punch: 1, spd: 1.05 },
     { name: 'SMG MX-4', short: 'MX-4', auto: true, rate: 60 / 880, mag: 32, spare: 160, reload: 1.9, dmg: 21, hip: .017, ads: .006, move: .01, kick: [.0085, .0065], zoom: .74, near: [3, 9], punch: .7, spd: 1.08, drop: [11, 26, .55] },
     { name: 'Shotgun SG-12', short: 'SG-12', auto: false, rate: .85, mag: 7, spare: 28, reload: .52, dmg: 17, pellets: 8, hip: .052, ads: .036, move: .008, kick: [.045, .012], zoom: .82, near: [2, 5], punch: 1.9, spd: 1, drop: [7, 18, .2], shell: true, cycle: true, reach: 13 },
-    { name: 'Sniper LR-50', short: 'LR-50', auto: false, rate: 1.3, mag: 5, spare: 25, reload: 2.8, dmg: 105, hip: .075, ads: .0004, move: .03, kick: [.05, .012], zoom: .2, near: [9, 40], punch: 2, spd: .94, scope: true, cycle: true }
-  ], MAIN = [0, 2, 3, 4], FUSE = 2.3, BLAST = 6.2;
+    { name: 'Sniper LR-50', short: 'LR-50', auto: false, rate: 1.3, mag: 5, spare: 25, reload: 2.8, dmg: 105, hip: .075, ads: .0004, move: .03, kick: [.05, .012], zoom: .2, near: [9, 40], punch: 2, spd: .94, scope: true, cycle: true },
+    { name: 'Pisau', short: 'Pisau', auto: true, rate: .55, mag: 1, spare: 0, reload: 1, dmg: 60, hip: .004, ads: .004, move: 0, kick: [0, 0], zoom: 1, near: [1, 2], punch: 0, spd: 1.14, melee: 2.2 },
+    { name: 'Granat', short: 'Granat', auto: false, rate: .5, mag: 1, spare: 0, reload: 1, dmg: 0, hip: .004, ads: .004, move: 0, kick: [0, 0], zoom: 1, near: [1, 2], punch: 0, spd: 1.04, bom: true }
+  ], MAIN = [0, 2, 3, 4], KNIFE = 5, NADE = 6, FUSE = 2.3, BLAST = 6.2;
   // react: jeda sebelum menembak, aim: melesetnya bidikan, turn: kecepatan menoleh, hurt: kekuatan peluru bot
   const LEVELS = { mudah: { react: .85, aim: .085, turn: 3.6, hurt: .5 }, sedang: { react: .5, aim: .052, turn: 5.5, hurt: .75 }, sulit: { react: .27, aim: .03, turn: 8, hurt: 1 } };
   const NAMES = ['Elang', 'Garda', 'Rajawali', 'Bima', 'Topan', 'Satria', 'Badak', 'Kobra', 'Guntur'], GOAL = 30, FREE = 15, TIME = 300, BACK = 4, IDLE = { mx: 0, mz: 0 };
-  const eye = k => k.y + (1.62 - k.duck * .5), tall = k => 1.75 - k.duck * .5;
+  const int = (n, hi) => Number.isInteger(n) && n >= 0 && n <= hi, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, nums = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(Number.isFinite), eye = k => k.y + (1.62 - k.duck * .5), tall = k => 1.75 - k.duck * .5;
 
   class Match {
-    constructor({ name = 'Anda', level = 'sedang', size = 3, solo = true, mode = 'regu', main = 0, rand = Math.random } = {}) {
+    constructor({ name = 'Anda', level = 'sedang', size = 3, solo = true, mode = 'regu', main = 0, rand = Math.random, list = null, mine = -1, host = true } = {}) {
+      this.net = !!list; this.host = host; this.mine = mine; this.out = []; this.beat = 0;
       // Mode bebas: tiap orang adalah regu sendiri, jadi skor dan lawan memakai aturan yang sama
       this.mode = mode; this.free = mode === 'bebas'; this.goal = this.free ? FREE : GOAL; this.nades = [];
       this.r = rand; this.level = LEVELS[level]; this.time = 0; this.left = TIME; this.score = Array(this.free ? size * 2 : 2).fill(0); this.over = null; this.ev = []; this.men = [];
-      const pool = NAMES.slice().sort(() => rand() - .5); let id = 0;
-      for (const side of [0, 1]) for (let i = 0; i < size; i++) { const me = solo && !side && !i, team = this.free ? id : side, w = rand(); this.men.push({ id: id++, name: me ? name : pool.pop(), team, bot: !me, main: me ? main : w < .45 ? 0 : w < .7 ? 2 : w < .86 ? 3 : 4, kills: 0, deaths: 0, ai: { path: [], at: 0, aware: 0, burst: 0, rest: 0, side: 1, err: [0, 0], next: 0, still: 0, seen: null, skill: .85 + rand() * .3 } }); }
+      const pool = NAMES.filter(n => !list || !list.some(p => p.name === n)).sort(() => rand() - .5); let id = 0;
+      for (const side of [0, 1]) for (let i = 0; i < size; i++) { const p = list && list[id], me = p ? !p.bot : solo && !side && !i, team = this.free ? id : side, w = rand(); this.men.push({ id: id++, name: p && p.name ? p.name : me ? name : pool.pop(), team, bot: !me, far: !!p && id - 1 !== mine && !(host && p.bot), n: 0, fired: [], main: p && MAIN.includes(p.main) ? p.main : me ? main : w < .45 ? 0 : w < .7 ? 2 : w < .86 ? 3 : 4, kills: 0, deaths: 0, assists: 0, hits: {}, ai: { path: [], at: 0, aware: 0, burst: 0, rest: 0, side: 1, err: [0, 0], next: 0, still: 0, seen: null, skill: .85 + rand() * .3 } }); }
       M.build(); this.men.forEach(k => this.spawn(k));
     }
-    get me() { return this.men.find(k => !k.bot); }
+    get me() { return this.net ? this.men[this.mine] : this.men.find(k => !k.bot); }
     spawn(k) {
       let best = null, far = -1; if (k.next !== undefined) { k.main = k.next; delete k.next; } const list = this.free ? M.build().filter(n => n.ok && (n.y < .1 || Math.abs(n.y - M.G) < .1)) : null;
       if (list) for (let i = 0; i < 30; i++) { const n = list[Math.floor(this.r() * list.length)]; let d = 20; for (const o of this.men) if (o !== k && o.hp > 0) d = Math.min(d, Math.hypot(o.x - n.x, o.z - n.z, (o.y - n.y) * 2) - (M.clear(n, n.y + 1.5, o, eye(o)) ? 9 : 0)); if (!best || d > far) { far = d; best = [n.x, n.z, n.y]; } }
       else for (const s of M.SPAWN[k.team]) { const d = Math.min(9, ...this.men.filter(o => o !== k && o.hp > 0).map(o => Math.hypot(o.x - s[0], o.z - s[1]))) + this.r(); if (d > far) { far = d; best = s; } }
-      Object.assign(k, { x: best[0], y: best[2] || 0, z: best[1], vx: 0, vy: 0, vz: 0, yaw: this.free ? Math.atan2(best[0], best[1]) : k.team ? Math.PI / 2 : -Math.PI / 2, pitch: 0, hp: 100, duck: 0, air: false, gun: k.main, nade: 1, toss: 0, ammo: GUNS.map(g => g.mag), spare: GUNS.map(g => g.spare), reload: 0, cool: 0, swap: 0, heat: 0, ads: 0, dead: 0, hurtAt: -9, shotAt: -9, safe: 2, trig: false, walk: 0, foot: 0, speed: 0 });
+      this.place(k, [best[0], best[2] || 0, best[1], this.free ? Math.atan2(best[0], best[1]) : k.team ? Math.PI / 2 : -Math.PI / 2]); if (this.net) this.out.push({ k: 'lahir', id: k.id, n: k.n, p: [k.x, k.y, k.z, k.yaw].map(r3), main: k.main });
+    }
+    place(k, p) {
+      k.n++; k.fired = []; k.hits = {}; if (k.q) k.q.s = [], k.q.f = [];
+      Object.assign(k, { x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, yaw: p[3], pitch: 0, hp: 100, duck: 0, air: false, gun: k.main, nade: 1, toss: 0, ammo: GUNS.map(g => g.mag), spare: GUNS.map(g => g.spare), reload: 0, cool: 0, swap: 0, heat: 0, ads: 0, dead: 0, hurtAt: -9, shotAt: -9, safe: 2, trig: false, walk: 0, foot: 0, speed: 0 });
       k.px = k.x; k.py = k.y; k.pz = k.z; Object.assign(k.ai, { path: [], at: 0, seen: null, foe: null, aware: 0 }); this.ev.push({ k: 'lahir', id: k.id });
     }
     step(inputs = {}) {
       if (this.over) return; const dt = DT; this.time += dt; this.left -= dt;
       for (const k of this.men) {
         k.px = k.x; k.py = k.y; k.pz = k.z;
-        if (k.hp <= 0) { k.dead -= dt; if (k.dead <= 0) this.spawn(k); continue; }
-        this.act(k, k.bot ? this.think(k, dt) : inputs[k.id] || IDLE, dt);
+        if (k.hp <= 0) { k.dead = Math.max(0, k.dead - dt); if (k.dead <= 0 && this.host) this.spawn(k); continue; }
+        if (this.time - k.hurtAt > 5 && k.hp < 100) k.hp = Math.min(100, k.hp + 25 * dt);
+        if (k.far) this.follow(k, dt); else this.act(k, k.bot ? this.think(k, dt) : inputs[k.id] || IDLE, dt);
       }
-      this.fly(dt); const top = Math.max(...this.score); if (this.left <= 0 || top >= this.goal) { this.over = { win: this.score.filter(v => v === top).length > 1 ? -1 : this.score.indexOf(top) }; this.ev.push({ k: 'selesai' }); }
+      this.fly(dt); if (!this.host) { this.left = Math.max(0, this.left); return; } if (this.net && (this.beat += dt) >= 1) { this.beat = 0; this.out.push({ k: 'sync', ...this.full() }); } const top = Math.max(...this.score); if (this.left <= 0 || top >= this.goal) { this.over = { win: this.score.filter(v => v === top).length > 1 ? -1 : this.score.indexOf(top) }; this.ev.push({ k: 'selesai' }); }
     }
     act(k, i, dt) {
       if (i.yaw !== undefined) { k.yaw = i.yaw; k.pitch = clamp(i.pitch, -1.5, 1.5); }
       const g = GUNS[k.gun]; k.safe = Math.max(0, k.safe - dt); k.cool -= dt; k.swap = Math.max(0, k.swap - dt); k.heat = Math.max(0, k.heat - dt * 3.2);
-      if (this.time - k.hurtAt > 5 && k.hp < 100) k.hp = Math.min(100, k.hp + 25 * dt);
       // Jongkok, dan hanya berdiri kalau ada ruang
       const down = i.duck || (k.duck > .1 && M.roof(k.x, k.z, k.y, 1.25) < k.y + 1.76); k.duck = clamp(k.duck + (down ? dt : -dt) * 7, 0, 1);
-      k.ads = clamp(k.ads + (i.ads && !k.reload && !k.swap ? dt : -dt) * 6.5, 0, 1);
+      k.ads = clamp(k.ads + (i.ads && !k.reload && !k.swap && !g.melee && !g.bom ? dt : -dt) * 6.5, 0, 1);
       let mx = i.mx || 0, mz = i.mz || 0; const l = Math.hypot(mx, mz); if (l > 1) { mx /= l; mz /= l; } const run = i.run && mz > .4 && !k.duck && !i.ads && !i.fire, v = (run ? 6.1 : 4.5) * g.spd * (1 - k.duck * .5) * (1 - k.ads * .42);
       const sn = Math.sin(k.yaw), cs = Math.cos(k.yaw), wx = (cs * mx - sn * mz) * v, wz = (-sn * mx - cs * mz) * v, a = Math.min(1, dt * (k.air ? 2.5 : 13)); k.vx += (wx - k.vx) * a; k.vz += (wz - k.vz) * a; k.run = run && l > .1;
       const ox = k.x, oz = k.z; M.slide(k, k.vx * dt, k.vz * dt, tall(k)); const got = Math.hypot(k.x - ox, k.z - oz) / dt; k.speed = got; if (got < Math.hypot(k.vx, k.vz) * .5) { k.vx = (k.x - ox) / dt; k.vz = (k.z - oz) / dt; }
@@ -58,39 +67,120 @@ const RULES = (() => {
       else if (f < k.y - .5) { k.air = true; k.vy = 0; } else k.y = f;
       if (!k.air && got > .6) { k.walk += got * dt; if (k.walk - k.foot > (k.run ? 2.5 : 1.9)) { k.foot = k.walk; if (!k.duck) this.ev.push({ k: 'langkah', id: k.id, run: k.run }); } }
       // Senjata
-      if (i.gun !== undefined && i.gun !== k.gun) { k.gun = i.gun; k.swap = .45; k.reload = 0; k.cool = 0; this.ev.push({ k: 'ganti', id: k.id }); return; }
-      k.toss = Math.max(0, k.toss - dt); if (i.nade && k.nade > 0 && !k.toss && !k.swap) { k.nade--; k.toss = .5; k.reload = 0; k.safe = 0; const p = i.arc === undefined ? k.pitch + .14 : i.arc, y = k.yaw, c = Math.cos(p); this.nades.push({ x: k.x - Math.sin(y) * .3, y: eye(k) - .05, z: k.z - Math.cos(y) * .3, vx: -Math.sin(y) * c * 13.5 + k.vx * .4, vy: Math.sin(p) * 13.5, vz: -Math.cos(y) * c * 13.5 + k.vz * .4, t: FUSE, by: k.id }); this.ev.push({ k: 'lempar', id: k.id }); }
+      if (g.bom && !k.nade && !k.toss) i.gun = k.main;
+      if (i.gun !== undefined && i.gun !== k.gun && !(i.gun === NADE && !k.nade)) { k.gun = i.gun; k.swap = .45; k.reload = 0; k.cool = 0; this.ev.push({ k: 'ganti', id: k.id }); return; }
+      k.toss = Math.max(0, k.toss - dt); if ((i.nade || (g.bom && i.fire && !k.trig)) && k.nade > 0 && !k.toss && !k.swap) { k.nade--; k.toss = .5; k.reload = 0; k.safe = 0; const p = i.arc === undefined ? k.pitch + .14 : i.arc, y = k.yaw, c = Math.cos(p), b = { x: k.x - Math.sin(y) * .3, y: eye(k) - .05, z: k.z - Math.cos(y) * .3, vx: -Math.sin(y) * c * 13.5 + k.vx * .4, vy: Math.sin(p) * 13.5, vz: -Math.cos(y) * c * 13.5 + k.vz * .4, t: FUSE, by: k.id }; this.nades.push(b); this.ev.push({ k: 'lempar', id: k.id }); if (this.net) this.out.push({ k: 'lempar', id: k.id, b: [b.x, b.y, b.z, b.vx, b.vy, b.vz].map(r3) }); }
       if (g.shell && k.reload > 0 && i.fire && !k.trig && k.ammo[k.gun]) k.reload = 0;
       if (k.reload > 0) { k.reload -= dt; if (k.reload <= 0 && g.shell) { k.ammo[k.gun]++; if (!k.bot) k.spare[k.gun]--; k.reload = k.ammo[k.gun] < g.mag && k.spare[k.gun] > 0 ? g.reload : 0; if (k.reload) this.ev.push({ k: 'isi', id: k.id, gun: k.gun }); } else if (k.reload <= 0) { const n = Math.min(g.mag - k.ammo[k.gun], k.spare[k.gun]); k.ammo[k.gun] += n; if (!k.bot) k.spare[k.gun] -= n; k.reload = 0; } }
       else if ((i.reload && k.ammo[k.gun] < g.mag || !k.ammo[k.gun]) && k.spare[k.gun] > 0 && !k.swap && k.cool <= 0) { k.reload = g.reload; this.ev.push({ k: 'isi', id: k.id, gun: k.gun }); }
-      if (i.fire && !k.reload && !k.swap && !k.toss && k.cool <= 0 && (g.auto || !k.trig)) { if (k.ammo[k.gun]) this.shoot(k, g); else { if (!k.trig) this.ev.push({ k: 'kosong', id: k.id }); } }
+      if (i.fire && !k.reload && !k.swap && !k.toss && k.cool <= 0 && !g.bom && (g.auto || !k.trig)) { if (k.ammo[k.gun]) this.shoot(k, g); else { if (!k.trig) this.ev.push({ k: 'kosong', id: k.id }); } }
       k.trig = !!i.fire;
     }
     shoot(k, g) {
+      if (g.melee) return this.slash(k, g);
       k.ammo[k.gun]--; k.cool = g.rate; k.shotAt = this.time; k.safe = 0;
       const s = (g.hip + (g.ads - g.hip) * k.ads) * (1 - k.duck * .3) + g.move * Math.min(1, k.speed / 4.5) * (1 - k.ads * .75) + (k.air ? .05 : 0) + k.heat * .007, a = this.r() * TAU, q = Math.sqrt(this.r()) * s, yaw = k.yaw, pit = k.pitch; k.heat = Math.min(3, k.heat + .38); const got = new Map();
       for (let n = 0; n < (g.pellets || 1); n++) { const a2 = n ? this.r() * TAU : a, q2 = n ? Math.sqrt(this.r()) * s : q, h = this.pellet(k, g, yaw + Math.cos(a2) * q2, pit + Math.sin(a2) * q2, n); if (!h) continue; const o = got.get(h.foe) || { dmg: 0, part: h.part }; o.dmg += h.dmg; if (h.part === 'kepala') o.part = h.part; got.set(h.foe, o); }
-      for (const [foe, h] of got) this.hurt(foe, k, h.dmg * (k.bot ? this.level.hurt : 1), h.part);
+      for (const [foe, h] of got) this.strike(k, foe, h);
+    }
+    strike(k, foe, h) {
+      if (!this.host) { this.out.push({ k: 'klaim', foe: foe.id, n: foe.n, dmg: r2(h.dmg), part: h.part, gun: k.gun }); this.ev.push({ k: 'kena', id: foe.id, by: k.id, part: h.part, dmg: h.dmg, x: k.x, z: k.z, guess: true }); } else this.hurt(foe, k, h.dmg * (k.bot ? this.level.hurt : 1), h.part);
+    }
+    // Pisau: jangkauan pendek dan lebar, dari belakang langsung menjatuhkan
+    slash(k, g) {
+      k.cool = g.rate; k.shotAt = this.time; k.safe = 0; const oy = eye(k); let foe = null, wall = null, best = 9;
+      for (const a of [0, .16, -.16, .34, -.34]) for (const b of a ? [0] : [0, -.3]) { const y = k.yaw + a, p = k.pitch * .8 + b, dx = -Math.sin(y) * Math.cos(p), dy = Math.sin(p), dz = -Math.cos(y) * Math.cos(p), w = M.ray(k.x, oy, k.z, dx, dy, dz, g.melee), t = w ? w.t : g.melee; if (w && !a && !b) wall = { mat: w.b.k, x: k.x + dx * t, y: oy + dy * t, z: k.z + dz * t }; for (const o of this.men) { if (o.team === k.team || o.hp <= 0 || o.safe) continue; const h = body(o, k.x, oy, k.z, dx, dy, dz, t); if (h && h.t + Math.abs(a) < best) { best = h.t + Math.abs(a); foe = o; } } }
+      this.ev.push({ k: 'tebas', id: k.id, mat: foe ? 'orang' : wall ? wall.mat : '', x: wall ? wall.x : k.x, y: wall ? wall.y : oy, z: wall ? wall.z : k.z }); if (this.net) k.fired.push([r3(this.time), KNIFE, 0, r2(k.x), r2(oy), r2(k.z), r3(k.yaw), r3(k.pitch), foe ? 1 : -1]);
+      if (foe) this.strike(k, foe, { dmg: g.dmg * (Math.cos(k.yaw - foe.yaw) > .45 ? 2 : 1), part: 'badan' });
     }
     pellet(k, g, yaw, pit, sub) {
       const dx = -Math.sin(yaw) * Math.cos(pit), dy = Math.sin(pit), dz = -Math.cos(yaw) * Math.cos(pit), oy = eye(k), w = M.ray(k.x, oy, k.z, dx, dy, dz, 90); let t = w ? w.t : 90, foe = null, part = null; const n = w && [w.nx, w.ny, w.nz], mat = w && w.b.k;
       for (const o of this.men) { if (o.team === k.team || o.hp <= 0) continue; const h = body(o, k.x, oy, k.z, dx, dy, dz, t); if (h) { t = h.t; foe = o; part = h.part; } }
-      const e = { k: 'tembak', id: k.id, gun: k.gun, ox: k.x, oy, oz: k.z, x: k.x + dx * t, y: oy + dy * t, z: k.z + dz * t, dx, dy, dz, n: foe ? null : n, mat: foe ? 'orang' : mat, sub }; this.ev.push(e);
+      const e = { k: 'tembak', id: k.id, gun: k.gun, ox: k.x, oy, oz: k.z, x: k.x + dx * t, y: oy + dy * t, z: k.z + dz * t, dx, dy, dz, n: foe ? null : n, mat: foe ? 'orang' : mat, sub }; this.ev.push(e); if (this.net) k.fired.push([r3(this.time), k.gun, sub, r2(k.x), r2(oy), r2(k.z), r3(yaw), r3(pit), foe ? r2(t) : -1]);
       if (!foe || foe.safe) return null; const d = g.drop, f = d ? 1 - (1 - d[2]) * clamp((t - d[0]) / (d[1] - d[0]), 0, 1) : 1; return { foe, part, dmg: g.dmg * f * (part === 'kepala' ? (g.pellets ? 1.6 : 3) : part === 'kaki' ? .75 : 1) };
     }
     // Granat: terbang, memantul, lalu meledak. Dinding menahan ledakannya.
     fly(dt) {
       for (const b of this.nades) {
         b.t -= dt; b.vy -= 13 * dt; const v = Math.hypot(b.vx, b.vy, b.vz), l = v * dt; if (v > .05) { const h = M.ray(b.x, b.y, b.z, b.vx / v, b.vy / v, b.vz / v, l + .06); if (h) { const t = Math.max(0, h.t - .06); b.x += b.vx / v * t; b.y += b.vy / v * t; b.z += b.vz / v * t; const c = b.vx * h.nx + b.vy * h.ny + b.vz * h.nz; if (c < -1.2) this.ev.push({ k: 'pantul', x: b.x, y: b.y, z: b.z, v: -c }); b.vx = (b.vx - 1.42 * c * h.nx) * .72; b.vy = (b.vy - 1.42 * c * h.ny) * (h.ny ? 1 : .72); b.vz = (b.vz - 1.42 * c * h.nz) * .72; if (h.ny > 0 && Math.abs(b.vy) < .6) b.vy = 0; } else { b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; } }
-        if (b.t > 0) continue; const by = this.men[b.by]; this.ev.push({ k: 'ledak', x: b.x, y: b.y, z: b.z });
+        if (b.t > 0) continue; const by = this.men[b.by]; this.ev.push({ k: 'ledak', x: b.x, y: b.y, z: b.z }); if (!this.host) continue;
         for (const o of this.men) { if (o.hp <= 0 || o.safe || (o.team === by.team && o !== by)) continue; const d = Math.hypot(o.x - b.x, o.y + .9 - b.y, o.z - b.z); if (d < BLAST && (M.clear(b, b.y + .15, o, o.y + .9) || M.clear(b, b.y + .15, o, eye(o)))) this.hurt(o, by, Math.min(140, 165 * (1 - d / BLAST)) * (by.bot ? this.level.hurt : 1), 'badan', b); }
       }
       this.nades = this.nades.filter(b => b.t > 0);
     }
     hurt(o, by, dmg, part, bom) {
-      const src = bom || by; o.hp -= dmg; o.hurtAt = this.time; if (o.bot && !o.ai.foe && o !== by) { o.ai.seen = { x: by.x, y: by.y, z: by.z, t: this.time }; o.ai.turnTo = Math.atan2(-(by.x - o.x), -(by.z - o.z)); }
-      this.ev.push({ k: 'kena', id: o.id, by: by.id, part, dmg, x: src.x, z: src.z });
-      if (o.hp <= 0) { o.hp = 0; o.dead = BACK; o.deaths++; if (o !== by) { by.kills++; this.score[by.team]++; } o.killer = by.id; this.ev.push({ k: 'mati', id: o.id, by: by.id, head: part === 'kepala', gun: bom ? -1 : by.gun, dx: o.x - src.x + .001, dz: o.z - src.z }); }
+      const src = bom || by; this.land(o, by, { dmg, part, gun: bom ? -1 : by.gun, x: src.x, z: src.z, hp: o.hp - dmg <= 0 ? 0 : Math.max(.1, o.hp - dmg) });
+    }
+    // Pembuat room memutuskan nyawa, pemain lain menerima keputusannya lewat sini juga
+    land(o, by, h) {
+      if (this.net && this.host) this.out.push({ k: 'kena', id: o.id, n: o.n, by: by.id, part: h.part, gun: h.gun, dmg: r2(h.dmg), x: r2(h.x), z: r2(h.z), hp: r2(h.hp) });
+      const { part, dmg } = h; o.hp = h.hp; if (by !== o) o.hits[by.id] = this.time; o.hurtAt = this.time; if (o.bot && !o.ai.foe && o !== by) { o.ai.seen = { x: by.x, y: by.y, z: by.z, t: this.time }; o.ai.turnTo = Math.atan2(-(by.x - o.x), -(by.z - o.z)); }
+      this.ev.push({ k: 'kena', id: o.id, by: by.id, part, dmg, x: h.x, z: h.z, late: !this.host && by.id === this.mine && h.gun >= 0 });
+      if (o.hp <= 0) { o.hp = 0; o.dead = BACK; o.deaths++; if (o !== by) { by.kills++; this.score[by.team]++; } for (const i in o.hits) { const a = this.men[i]; if (a !== by && a !== o && (this.free || a.team === by.team) && this.time - o.hits[i] < 10) a.assists++; } o.killer = by.id; o.diedAt = this.time; this.ev.push({ k: 'mati', id: o.id, by: by.id, head: part === 'kepala', gun: h.gun, dx: o.x - h.x + .001, dz: o.z - h.z }); }
+    }
+
+    /* ---------- Main bareng ---------- */
+    full() { return { left: r2(this.left), score: this.score, men: this.men.map(k => ({ name: k.name, bot: k.bot, main: k.main, kills: k.kills, deaths: k.deaths, assists: k.assists, n: k.n, hp: r2(k.hp), dead: r2(k.dead), p: [k.x, k.y, k.z, k.yaw].map(r3) })) }; }
+    // Keadaan lengkap dari pembuat room. Dikirim tiap detik, jadi kabar yang hilang di jalan ikut terbetulkan.
+    adopt(f) {
+      if (!f || !Array.isArray(f.men) || f.men.length !== this.men.length || !nums(f.score, this.score.length) || !Number.isFinite(f.left)) return;
+      this.left = f.left; this.score = f.score.slice(0, this.score.length);
+      this.men.forEach((k, i) => {
+        const s = f.men[i]; if (!s || !nums(s.p, 4) || !nums([s.n, s.hp, s.dead, s.kills, s.deaths], 5)) return;
+        if (typeof s.name === 'string') k.name = s.name.slice(0, 14); k.bot = !!s.bot; k.kills = s.kills; k.deaths = s.deaths; k.assists = s.assists | 0; if (!MAIN.includes(s.main)) return;
+        if (s.n > k.n) { k.main = s.main; this.place(k, s.p); k.n = s.n; }
+        if (s.n < k.n) return; if (s.hp <= 0 && k.hp > 0) { k.killer = k.id; k.ddx = k.ddz = 0; this.nades = this.nades.filter(b => b.by !== k.id || k.far); } k.hp = s.hp; k.dead = s.dead;
+      });
+    }
+    // Pembuat room: slot diambil alih orang atau dikembalikan ke bot
+    role(id, name, bot, main) {
+      const k = this.men[id]; k.bot = bot; k.far = !bot && id !== this.mine; k.q = null; k.fired = []; delete k.next; Object.assign(k.ai, { path: [], at: 0, foe: null, seen: null });
+      if (bot) { k.spare = GUNS.map(g => g.spare); if (MAIN.includes(k.gun)) k.main = k.gun; else k.gun = k.main; } else { k.name = name; if (MAIN.includes(main)) k.main = main; this.spawn(k); }
+    }
+    reset(id) { const k = this.men[id]; k.kills = k.deaths = k.assists = 0; if (this.free) this.score[k.team] = 0; }
+    // Gerak orang yang dihitung di sini, ditambah titipan untuk diteruskan pembuat room
+    pack() {
+      const a = this.pass || []; this.pass = [];
+      for (const k of this.men) if (!k.far && k.hp > 0) { a.push([k.id, k.n, r3(this.time), r2(k.x), r2(k.y), r2(k.z), r3(k.yaw), r3(k.pitch), r2(k.duck), r2(k.ads), k.gun, (k.run ? 1 : 0) + (k.air ? 2 : 0) + (k.reload > 0 ? 4 : 0), k.fired]); k.fired = []; }
+      return a;
+    }
+    take(list, who) {
+      if (!Array.isArray(list)) return;
+      for (const s of list.slice(0, 40)) {
+        if (!nums(s, 12) || !int(s[0], this.men.length - 1) || !int(s[10], GUNS.length - 1) || !Array.isArray(s[12]) || (who !== undefined && s[0] !== who)) continue;
+        const k = this.men[s[0]]; if (!k.far || s[1] !== k.n || k.hp <= 0 || Math.abs(s[3]) > 30 || Math.abs(s[5]) > 14 || Math.abs(s[4]) > 12) continue;
+        const f = s[12].slice(0, 80).filter(x => nums(x, 9) && int(x[1], GUNS.length - 1)); s[12] = f; if (this.host) (this.pass = this.pass || []).push(s);
+        const d = this.time - s[2], q = k.q = k.q || { off: d, lag: .13, want: .13, s: [], f: [] }; let late = d - q.off;
+        // Jam tiap pemain berbeda: selisih terkecil dipakai sebagai patokan, sisanya adalah gangguan jaringan
+        if (late > 1) { q.off = d; late = 0; q.s = []; } else if (late < 0) { q.off = d; late = 0; } else q.off += late * .01;
+        q.want = Math.max(clamp(late + .11, .13, .45), q.want - .004); const l = q.s[q.s.length - 1]; if (l && s[2] <= l[2]) { if (l[2] - s[2] < 1) continue; q.s = []; }
+        q.s.push(s); q.f.push(...f); if (q.s.length > 30) q.s.shift();
+      }
+    }
+    follow(k, dt) {
+      k.toss = Math.max(0, k.toss - dt); k.swap = Math.max(0, k.swap - dt); k.safe = Math.max(0, k.safe - dt); const q = k.q; if (!q || !q.s.length) { k.speed = 0; return; }
+      q.lag += clamp(q.want - q.lag, -dt * .1, dt * .5); const T = this.time - q.off - q.lag, S = q.s; while (S.length > 1 && S[1][2] <= T) S.shift();
+      const a = S[0], b = S[1] || a, f = b === a ? 0 : clamp((T - a[2]) / (b[2] - a[2]), 0, 1), mix = i => a[i] + (b[i] - a[i]) * f, ox = k.x, oz = k.z;
+      k.x = mix(3); k.y = mix(4); k.z = mix(5); k.yaw = wrap(a[6] + wrap(b[6] - a[6]) * f); k.pitch = clamp(mix(7), -1.5, 1.5); k.duck = clamp(mix(8), 0, 1); k.ads = clamp(mix(9), 0, 1);
+      const got = Math.hypot(k.x - ox, k.z - oz); if (got > 2.5) { k.px = k.x; k.py = k.y; k.pz = k.z; } const v = got > 2.5 ? 0 : got / dt, e = Math.min(1, dt * 12); k.vx += ((v ? (k.x - ox) / dt : 0) - k.vx) * e; k.vz += ((v ? (k.z - oz) / dt : 0) - k.vz) * e; k.speed += (v - k.speed) * e;
+      const run = !!(a[11] & 1), g = GUNS[k.gun]; k.run = run; k.air = !!(a[11] & 2); if (a[10] !== k.gun) { k.gun = a[10]; k.swap = .45; }
+      if (a[11] & 4) { if (!(k.reload > 0)) { k.reload = g.reload; this.ev.push({ k: 'isi', id: k.id, gun: k.gun }); } k.reload = Math.max(.02, k.reload - dt); } else k.reload = 0;
+      if (!k.air && v > .6) { k.walk += got; if (k.walk - k.foot > (run ? 2.5 : 1.9)) { k.foot = k.walk; if (k.duck < .5) this.ev.push({ k: 'langkah', id: k.id, run }); } }
+      while (q.f.length && q.f[0][0] <= T) { const [, gun, sub, x, y, z, yaw, pit, hit] = q.f.shift(), c = Math.cos(pit), dx = -Math.sin(yaw) * c, dy = Math.sin(pit), dz = -Math.cos(yaw) * c, w = hit < 0 && M.ray(x, y, z, dx, dy, dz, 90), t = hit >= 0 ? hit : w ? w.t : 90; k.shotAt = this.time; k.safe = 0; if (GUNS[gun].melee) { this.ev.push({ k: 'tebas', id: k.id, mat: hit > 0 ? 'orang' : '', x, y, z }); continue; } this.ev.push({ k: 'tembak', id: k.id, gun, ox: x, oy: y, oz: z, x: x + dx * t, y: y + dy * t, z: z + dz * t, dx, dy, dz, n: w ? [w.nx, w.ny, w.nz] : null, mat: w ? w.b.k : 'orang', sub }); }
+    }
+    // Kejadian dari jaringan. who: slot pengirim, hanya di pembuat room.
+    recv(e, who) {
+      if (!e || typeof e !== 'object') return; const k = this.men[this.host ? who : e.id];
+      if (e.k === 'lempar') { if (!k || !k.far || k.nade <= 0 || !nums(e.b, 6) || Math.hypot(e.b[3], e.b[4], e.b[5]) > 20 || (this.host && Math.hypot(e.b[0] - k.x, e.b[2] - k.z) > 6)) return; const [x, y, z, vx, vy, vz] = e.b; k.nade--; k.toss = .5; k.safe = 0; this.nades.push({ x, y, z, vx, vy, vz, t: FUSE, by: k.id }); this.ev.push({ k: 'lempar', id: k.id }); if (this.host) this.out.push({ k: 'lempar', id: k.id, b: e.b.slice(0, 6) }); return; }
+      if (this.host) {
+        if (!k || !k.far) return; if (e.k === 'senjata') { if (MAIN.includes(e.main)) k.next = e.main; return; }
+        if (e.k !== 'klaim' || !int(e.gun, GUNS.length - 1) || !int(e.foe, this.men.length - 1) || !(e.dmg > 0)) return;
+        const o = this.men[e.foe], g = GUNS[e.gun]; if (o.team === k.team || o.hp <= 0 || o.n !== e.n || o.safe > 0 || (k.hp <= 0 && this.time - k.diedAt > .6) || (g.melee && Math.hypot(o.x - k.x, o.z - k.z) > 5)) return;
+        const dmg = Math.min(e.dmg, g.dmg * (g.pellets ? g.pellets * 1.6 : 3)), hp = o.hp - dmg; k.safe = 0; this.land(o, k, { dmg, part: ['kepala', 'badan', 'kaki'].includes(e.part) ? e.part : 'badan', gun: e.gun, x: k.x, z: k.z, hp: hp <= 0 ? 0 : Math.max(.1, hp) }); return;
+      }
+      if (e.k === 'sync') return this.adopt(e); if (!k) return;
+      if (e.k === 'lahir') { if (nums(e.p, 4) && int(e.n, 1e6) && e.n > k.n) { if (MAIN.includes(e.main)) k.main = e.main; delete k.next; this.place(k, e.p); k.n = e.n; } }
+      else if (e.k === 'kena') { const by = this.men[e.by]; if (by && e.n === k.n && k.hp > 0 && int(e.gun + 1, GUNS.length) && nums([e.hp, e.dmg, e.x, e.z], 4)) this.land(k, by, e); }
     }
 
     /* ---------- Bot ---------- */
@@ -131,7 +221,7 @@ const RULES = (() => {
       const dy = wrap(want - k.yaw), s = L.turn * dt * (o ? 1 : .8); out.yaw = wrap(k.yaw + clamp(dy * Math.min(1, dt * 11), -s, s)); out.pitch = k.pitch + (up - k.pitch) * Math.min(1, dt * 9); return out;
     }
     route(k) {
-      const ai = k.ai, list = M.build().filter(n => n.ok); let to; if (ai.seen && this.time - ai.seen.t < 9 && Math.hypot(ai.seen.x - k.x, ai.seen.z - k.z) > 2) { to = ai.seen; ai.seen = { ...ai.seen, t: ai.seen.t - 5 }; }
+      const ai = k.ai, all = M.build().filter(n => n.ok), high = GUNS[k.main].scope && this.r() < .65, list = high ? all.filter(n => n.y > 6 && Math.abs(n.x) < 14) : all; let to; if (ai.seen && this.time - ai.seen.t < 9 && Math.hypot(ai.seen.x - k.x, ai.seen.z - k.z) > 2) { to = ai.seen; ai.seen = { ...ai.seen, t: ai.seen.t - 5 }; }
       else for (let i = 0; i < 12; i++) { to = list[Math.floor(this.r() * list.length)]; if (Math.abs(to.x) < 16.5 && Math.hypot(to.x - k.x, to.z - k.z) > 8) break; }
       const a = this.r() * 9, b = this.r() * 9; ai.path = M.path(k, to, n => .9 * (Math.sin(n.x * .5 + a) * Math.cos(n.z * .6 + b + n.y) + 1)); ai.at = Math.min(1, ai.path.length);
     }
@@ -143,6 +233,6 @@ const RULES = (() => {
     let n = -1e9, f = 1e9; for (const [c, d, a, e] of [[ox, dx, o.x - .27, o.x + .27], [oy, dy, o.y, h - .13], [oz, dz, o.z - .27, o.z + .27]]) { const i = 1 / (d || 1e-12), p = (a - c) * i, r = (e - c) * i; n = Math.max(n, Math.min(p, r)); f = Math.min(f, Math.max(p, r)); }
     return n <= f && f > 0 && n < max ? { t: Math.max(0, n), part: oy + dy * Math.max(0, n) < o.y + .75 - o.duck * .35 ? 'kaki' : 'badan' } : null;
   }
-  return { Match, GUNS, MAIN, LEVELS, GOAL, FREE, FUSE, BLAST, TIME, BACK, DT, eye, clamp, wrap };
+  return { Match, GUNS, MAIN, KNIFE, NADE, LEVELS, GOAL, FREE, FUSE, BLAST, TIME, BACK, DT, eye, clamp, wrap };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
