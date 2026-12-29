@@ -16,21 +16,21 @@ body{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr
 header{padding:16px 20px}
 h1,h2{font-family:"Bowlby One","Nunito Sans",sans-serif;font-weight:400;line-height:1;margin:0}
 h1{font-size:26px}
-main{display:grid;grid-template-columns:repeat(5,1fr)}
+main{display:grid;grid-template-columns:repeat(3,1fr)}
 a{position:relative;display:grid;grid-template-rows:1fr auto;gap:16px;padding:20px;color:inherit;text-decoration:none;overflow:hidden;min-height:300px}
 a:focus-visible{outline:5px solid #fff;outline-offset:-8px}
-.mj{background:#0f5a4b}.kr{background:#d9412c}.sn{background:#1d7f98}.jg{background:#5b2a7a}.cc{background:#f2b32e;color:#1b2340}.cc .go{background:#1b2340;color:#fff}.cc:focus-visible{outline-color:#1b2340}
+.mj{background:#0f5a4b}.kr{background:#d9412c}.sn{background:#1d7f98}.jg{background:#5b2a7a}.cc{background:#f2b32e;color:#1b2340}.cc .go{background:#1b2340;color:#fff}.bl{background:#8fd0f5;color:#1b2340}.bl .go{background:#c41e63;color:#fff}.cc:focus-visible,.bl:focus-visible{outline-color:#1b2340}
 .art{display:grid;place-items:center;transition:transform .25s}
 a:hover .art{transform:translateY(-10px) rotate(-2deg)}
 .tiles{display:flex;gap:2.5%;justify-content:center;width:min(86%,420px)}
 .tiles span{flex:1;aspect-ratio:3/4;display:grid;place-items:center;background:#fbf6e6;border-radius:12%/9%;box-shadow:0 8px 0 #c9b98f,0 12px 0 #0b3d33;font:700 clamp(38px,5.6vw,84px)/1 "Noto Serif TC","PMingLiU",serif}
 .tiles span:nth-child(1){color:#c8321f;transform:rotate(-7deg)}.tiles span:nth-child(2){color:#177a5b;transform:translateY(-8%)}.tiles span:nth-child(3){color:#23539a;transform:rotate(7deg)}
-a svg{height:min(46vh,420px);max-width:100%}
+a svg{height:min(27vh,300px);max-width:100%}
 h2{font-size:clamp(28px,2.8vw,50px)}
 p{margin:8px 0 0;max-width:36ch}
 .go{display:inline-block;margin-top:14px;padding:12px 24px;border-radius:12px;background:#ffc93c;color:#2a1510;font-weight:800}
-@media(max-width:1100px){main{grid-template-columns:1fr 1fr}a svg{height:240px}a:last-child{grid-column:1/-1}}
-@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:repeat(5,1fr)}a{grid-template-rows:none;grid-template-columns:1fr 38%;align-items:center;min-height:270px}.art{order:2}.tiles{width:100%}.tiles span{font-size:30px;box-shadow:0 5px 0 #c9b98f}a svg{height:220px;width:100%}}
+@media(max-width:1100px){main{grid-template-columns:1fr 1fr}a svg{height:240px}}
+@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:repeat(6,1fr)}a{grid-template-rows:none;grid-template-columns:1fr 38%;align-items:center;min-height:270px}.art{order:2}.tiles{width:100%}.tiles span{font-size:30px;box-shadow:0 5px 0 #c9b98f}a svg{height:220px;width:100%}}
 @media(prefers-reduced-motion:reduce){.art{transition:none}}
 </style>
 </head>
@@ -84,6 +84,19 @@ p{margin:8px 0 0;max-width:36ch}
       <path d="M78 166q22 10 46-3-6 23-24 23-16 0-22-20z" fill="#5a1712"/><path d="M82 168q20 7 37-2l-3 7q-16 6-31 1z" fill="#fff"/>
       <path d="M16 262h168v46H16z" fill="#2358a6"/><path d="M120 262a28 28 0 0 1 56 0z" fill="#c8321f"/><path d="M130 252q5-12 16-13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="148" cy="232" r="6" fill="#1b2340"/><path d="M46 250q26 14 62 6l22-20" fill="none" stroke="#cf9163" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 298v-22l-12 8" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div><h2>Adu Cerdas</h2><p>Kuis pilihan ganda sampai 6 orang. Benar, cepat, dan berani soal sulit.</p><span class="go">Main Adu Cerdas</span></div>
+  </a>
+  <a class="bl" href="balap/">
+    <div class="art" aria-hidden="true"><svg viewBox="0 0 300 300">
+      <g stroke="#fff" stroke-width="9" stroke-linecap="round"><path d="M6 196h30M-4 226h34M12 166h18"/></g>
+      <g fill="#fff"><ellipse cx="66" cy="112" rx="13" ry="46" transform="rotate(-14 66 112)"/><ellipse cx="100" cy="108" rx="13" ry="46" transform="rotate(6 100 108)"/></g><g fill="#ff8fc0"><ellipse cx="67" cy="114" rx="6" ry="33" transform="rotate(-14 67 114)"/><ellipse cx="100" cy="110" rx="6" ry="33" transform="rotate(6 100 110)"/></g>
+      <path d="M134 178q4-26 30-26t30 26v26h-60z" fill="#ffb9d2"/><circle cx="126" cy="74" r="17" fill="#e39c4e"/><circle cx="196" cy="74" r="17" fill="#e39c4e"/><circle cx="126" cy="76" r="9" fill="#ff9dbb"/><circle cx="196" cy="76" r="9" fill="#ff9dbb"/>
+      <ellipse cx="162" cy="112" rx="55" ry="48" fill="#f2b56b"/><ellipse cx="146" cy="130" rx="29" ry="25" fill="#fff4e2"/><ellipse cx="184" cy="130" rx="29" ry="25" fill="#fff4e2"/><path d="M158 66q8 22 6 40-10-12-6-40z" fill="#fff4e2"/>
+      <circle cx="144" cy="108" r="10" fill="#22161c"/><circle cx="190" cy="108" r="10" fill="#22161c"/><circle cx="148" cy="104" r="3.6" fill="#fff"/><circle cx="194" cy="104" r="3.6" fill="#fff"/><ellipse cx="168" cy="122" rx="7" ry="5" fill="#ff7fa5"/><path d="M158 131q10 9 20 0" fill="none" stroke="#7a4a2a" stroke-width="4" stroke-linecap="round"/><circle cx="126" cy="128" r="9" fill="#ff9dbb"/><circle cx="206" cy="128" r="9" fill="#ff9dbb"/>
+      <path d="M36 214q0-40 46-40h112q18 0 34 12 52 4 56 34 2 18-20 18H54q-18 0-18-24z" fill="#ff8fc0"/><path d="M42 200q80 14 176-6" fill="none" stroke="#ffd3e6" stroke-width="9"/><circle cx="36" cy="204" r="14" fill="#fff"/>
+      <ellipse cx="256" cy="194" rx="16" ry="20" fill="#fff"/><ellipse cx="260" cy="197" rx="8" ry="11" fill="#3a1d33"/><circle cx="263" cy="192" r="3.4" fill="#fff"/><path d="M246 174l-6-9M256 171l-1-11M266 174l5-9" stroke="#3a1d33" stroke-width="4" stroke-linecap="round"/><path d="M262 224q12 4 20-5" fill="none" stroke="#c41e63" stroke-width="5" stroke-linecap="round"/>
+      <path d="M150 228l-18-17q-6-12 5-16 9-2 13 7 4-9 13-7 11 4 5 16z" fill="#e8306f"/>
+      <g fill="#22242c"><circle cx="88" cy="238" r="29"/><circle cx="222" cy="238" r="27"/></g><g fill="#fff"><circle cx="88" cy="238" r="14"/><circle cx="222" cy="238" r="13"/></g></svg></div>
+    <div><h2>Balap Kampung</h2><p>Balap mobil lucu dengan item kejutan. 8 hewan, 5 map, sampai 6 orang.</p><span class="go">Main Balap Kampung</span></div>
   </a>
 </main>
 </body>
