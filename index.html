@@ -16,20 +16,21 @@ body{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr
 header{padding:16px 20px}
 h1,h2{font-family:"Bowlby One","Nunito Sans",sans-serif;font-weight:400;line-height:1;margin:0}
 h1{font-size:26px}
-main{display:grid;grid-template-columns:repeat(3,1fr)}
+main{display:grid;grid-template-columns:repeat(4,1fr)}
 a{position:relative;display:grid;grid-template-rows:1fr auto;gap:16px;padding:20px;color:inherit;text-decoration:none;overflow:hidden;min-height:300px}
 a:focus-visible{outline:5px solid #fff;outline-offset:-8px}
-.mj{background:#0f5a4b}.kr{background:#d9412c}.sn{background:#1d7f98}
+.mj{background:#0f5a4b}.kr{background:#d9412c}.sn{background:#1d7f98}.cc{background:#f2b32e;color:#1b2340}.cc .go{background:#1b2340;color:#fff}.cc:focus-visible{outline-color:#1b2340}
 .art{display:grid;place-items:center;transition:transform .25s}
 a:hover .art{transform:translateY(-10px) rotate(-2deg)}
 .tiles{display:flex;gap:2.5%;justify-content:center;width:min(86%,420px)}
-.tiles span{flex:1;aspect-ratio:3/4;display:grid;place-items:center;background:#fbf6e6;border-radius:12%/9%;box-shadow:0 8px 0 #c9b98f,0 12px 0 #0b3d33;font:700 clamp(38px,7.5vw,84px)/1 "Noto Serif TC","PMingLiU",serif}
+.tiles span{flex:1;aspect-ratio:3/4;display:grid;place-items:center;background:#fbf6e6;border-radius:12%/9%;box-shadow:0 8px 0 #c9b98f,0 12px 0 #0b3d33;font:700 clamp(38px,5.6vw,84px)/1 "Noto Serif TC","PMingLiU",serif}
 .tiles span:nth-child(1){color:#c8321f;transform:rotate(-7deg)}.tiles span:nth-child(2){color:#177a5b;transform:translateY(-8%)}.tiles span:nth-child(3){color:#23539a;transform:rotate(7deg)}
 a svg{height:min(46vh,420px);max-width:100%}
-h2{font-size:clamp(30px,3.7vw,56px)}
+h2{font-size:clamp(28px,2.8vw,50px)}
 p{margin:8px 0 0;max-width:36ch}
 .go{display:inline-block;margin-top:14px;padding:12px 24px;border-radius:12px;background:#ffc93c;color:#2a1510;font-weight:800}
-@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:repeat(3,1fr)}a{grid-template-rows:none;grid-template-columns:1fr 38%;align-items:center;min-height:270px}.art{order:2}.tiles{width:100%}.tiles span{font-size:30px;box-shadow:0 5px 0 #c9b98f}a svg{height:220px;width:100%}}
+@media(max-width:1100px){main{grid-template-columns:1fr 1fr}a svg{height:240px}}
+@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:repeat(4,1fr)}a{grid-template-rows:none;grid-template-columns:1fr 38%;align-items:center;min-height:270px}.art{order:2}.tiles{width:100%}.tiles span{font-size:30px;box-shadow:0 5px 0 #c9b98f}a svg{height:220px;width:100%}}
 @media(prefers-reduced-motion:reduce){.art{transition:none}}
 </style>
 </head>
@@ -62,6 +63,17 @@ p{margin:8px 0 0;max-width:36ch}
       <circle cx="66" cy="162" r="8" fill="#e58a72"/><circle cx="134" cy="162" r="8" fill="#e58a72"/><path d="M84 218l12 32 14-32" fill="none" stroke="#2a1510" stroke-width="3"/>
       <rect x="96" y="166" width="36" height="17" rx="7" fill="#ffc93c"/><circle cx="102" cy="175" r="12" fill="#ffc93c"/><circle cx="102" cy="175" r="4.5" fill="#2a1510"/><path d="M144 160l16-8M148 175h18M144 190l16 8" stroke="#fff1c9" stroke-width="6" stroke-linecap="round"/></svg></div>
     <div><h2>Senam Kribo</h2><p>Tirukan gerakan dan tempo Bu Yayuk. Benar semua, baru kribonya membesar.</p><span class="go">Main Senam Kribo</span></div>
+  </a>
+  <a class="cc" href="cerdas/">
+    <div class="art" aria-hidden="true"><svg viewBox="0 0 200 308">
+      <path d="M46 262q0-52 54-52t54 52z" fill="#fff"/><path d="M92 214h16l8 40-16 12-16-12z" fill="#c8321f"/><path d="M84 186h32v24l-16 12-16-12z" fill="#b97849"/>
+      <circle cx="51" cy="138" r="11" fill="#a9683f"/><circle cx="149" cy="138" r="11" fill="#a9683f"/><ellipse cx="100" cy="138" rx="49" ry="56" fill="#cf9163"/>
+      <path d="M49 126q-6-62 56-60 54 2 47 60-10-26-34-32-34 22-69 32z" fill="#1b2340"/>
+      <path d="M64 116q12-10 26-3M110 112q14-8 26 4" fill="none" stroke="#1b2340" stroke-width="7" stroke-linecap="round"/>
+      <g fill="#fff" stroke="#1b2340" stroke-width="5"><circle cx="78" cy="139" r="17"/><circle cx="122" cy="139" r="17"/></g><path d="M95 139h10" stroke="#1b2340" stroke-width="5"/><circle cx="83" cy="141" r="6" fill="#1b2340"/><circle cx="117" cy="141" r="6" fill="#1b2340"/>
+      <path d="M78 166q22 10 46-3-6 23-24 23-16 0-22-20z" fill="#5a1712"/><path d="M82 168q20 7 37-2l-3 7q-16 6-31 1z" fill="#fff"/>
+      <path d="M16 262h168v46H16z" fill="#2358a6"/><path d="M120 262a28 28 0 0 1 56 0z" fill="#c8321f"/><path d="M130 252q5-12 16-13" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="148" cy="232" r="6" fill="#1b2340"/><path d="M46 250q26 14 62 6l22-20" fill="none" stroke="#cf9163" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><path d="M100 298v-22l-12 8" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div><h2>Adu Cerdas</h2><p>Kuis pilihan ganda sampai 6 orang. Benar, cepat, dan berani soal sulit.</p><span class="go">Main Adu Cerdas</span></div>
   </a>
 </main>
 </body>
