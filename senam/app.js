@@ -17,6 +17,8 @@
   let net = null, link = null, tries = [], heard = 0, session = 0;
   let game = null;
 
+  const BOARD = PAPAN.create('senam-history', 'Puff');
+
   let toastTimer;
   function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200); }
 
@@ -49,7 +51,7 @@
             const old = link; link = c; heard = Date.now();
             if (old && old !== c) old.close();
             rival = { name: cleanName(m.name) || 'Teman', token: tok };
-            send({ t: 'hi', name: myName });
+            send({ t: 'hi', name: myName }); BOARD.share(x => send(x));
             if (screen === 'lobby') render();
             toast(rival.name + ' masuk');
           } else if (c === link) got(m);
@@ -86,7 +88,8 @@
   }
   function got(m) {
     heard = Date.now();
-    if (m.t === 'hi') { rival = { name: cleanName(m.name) || 'Teman' }; go('lobby'); }
+    if (m.t === 'hi') { rival = { name: cleanName(m.name) || 'Teman' }; go('lobby'); BOARD.share(x => send(x)); }
+    else if (m.t === 'hist') BOARD.merge(m.recs);
     else if (m.t === 'full') { hangUp(); go('home', 'Room itu sudah berisi 2 orang.'); }
     else if (m.t === 'leave') { if (role === 'host') lost(); else { hangUp(); go('home', 'Pembuat room keluar.'); } }
     else if (m.t === 'start' && role === 'guest') begin(m.seed >>> 0);
@@ -114,7 +117,7 @@
     begin(seed);
   }
   function begin(seed) {
-    SOUND.open();
+    SOUND.open(); BOARD.hide();
     const course = SENAM.course(seed), meLook = role === 'guest' ? 1 : 0, b0 = course.rounds[0].beat;
     game = {
       course, p: new SENAM.Player(course), bot: role ? null : new SENAM.Bot(course), rivalLv: 0, rivalMiss: 0,
@@ -214,6 +217,7 @@
     if (game.record) save('senam-best', a);
     SOUND.play(game.outcome >= 0 ? 'menang' : 'kalah');
     if (role && !link) { if (role === 'host') rival = null; game.gone = true; }
+    if (role === 'host' && link && rival && !game.gone) send({ t: 'hist', recs: [BOARD.record([{ name: myName, score: a, win: game.outcome > 0 }, { name: rival.name, score: b, win: game.outcome < 0 }])] });
     go('result');
   }
 
@@ -233,11 +237,12 @@
     document.body.style.setProperty('--pad', el ? Math.min(el.offsetHeight + (screen === 'play' ? 0 : 16), innerHeight * .72) + 'px' : '0px');
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
+  const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
   const home = () => `<h1>Senam Kribo</h1><p>Tirukan gerakan dan tempo Bu Yayuk. Benar semua, kribo membesar satu kali.</p>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room duel</button><button class="btn" data-do="solo">Lawan bot</button></div>
-    <div class="row"><a class="btn line" href="../">Game lain</a>${soundBtn()}</div><p role="status">${esc(status)}</p>`;
+    <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p>`;
   const wait = () => `<h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button>`;
   const how = '<p class="soft">Bu Yayuk mencontohkan 4 ketukan, lalu giliran Anda 4 ketukan. Jeda antar gerakan harus sama. Gerakan yang tidak berbunyi itu tipuan.</p>';
   const lobby = () => `<p>Kode room</p><div class="code">${esc(code)}</div>
@@ -248,7 +253,7 @@
     return `<h2>${w > 0 ? 'Anda murid teladan!' : w < 0 ? `${esc(name)} menang!` : 'Seri, sama kribonya!'}</h2>
       <div class="versus"><div><b>${esc(myName)}</b><strong>${a}</strong> puff</div><div><small>Menang</small><br><b>${wins[0]} : ${wins[1]}</b></div><div><b>${esc(name)}</b><strong>${b}</strong> puff</div></div>
       <p>${a ? `Tempo Anda rata-rata meleset ${p.miss} milidetik.` : 'Dengarkan jarak antar bunyinya, lalu tirukan.'}${game.byTempo ? ' Seri, jadi ditentukan oleh tempo.' : ''}${game.record ? ' <b>Rekor baru Anda!</b>' : ''}</p>
-      <div class="row">${role && game.gone && !link ? '' : `<button class="btn main" data-do="again">Senam lagi</button>`}<button class="btn line" data-do="leave">Keluar</button></div>`;
+      <div class="row">${role && game.gone && !link ? '' : `<button class="btn main" data-do="again">Senam lagi</button>`}${boardBtn}<button class="btn line" data-do="leave">Keluar</button></div>`;
   };
   function readName() {
     myName = cleanName($('name').value);
@@ -264,6 +269,7 @@
     },
     solo() { if (!readName()) return; hangUp(); role = null; rival = null; wins = [0, 0]; startDuel(); },
     start: startDuel,
+    board: BOARD.show,
     again() { if (role === 'guest') { send({ t: 'again' }); toast('Mengajak tanding lagi…'); } else startDuel(); },
     leave() { send({ t: 'leave' }); const my = session; SOUND.stop(); game = null; role = null; rival = null; const n = net, l = link, tr = tries; net = link = null; tries = []; session = my + 1; setTimeout(() => { if (n) n.end(); tr.forEach(c => c.end()); if (l && l.end) l.end(); }, 700); go('home'); },
     copy() { const url = `${location.href.split('#')[0]}#${code}`; navigator.clipboard.writeText(`Ayo senam kribo! Kode room: ${code}\n${url}`).then(() => toast('Undangan disalin'), () => toast(url)); },

@@ -18,6 +18,9 @@ for (let seed = 1; seed <= 300; seed++) for (let tempo = 0; tempo < TEMPO.length
   assert.strictEqual(p.score, s.max); assert.strictEqual(p.best, ROUNDS);
   assert(s.rounds.slice(0, 12).every(R => R.arrows.every(a => !a.red)) && s.rounds[13].arrows.some(a => a.red));
 }
+{ // Pilihan tanpa panah merah: deretannya bersih dan nilai maksimumnya tetap sama.
+  const x = song(7, 1, false); assert(x.rounds.every(R => R.arrows.every(a => !a.red))); assert.strictEqual(x.max, song(7, 1).max);
+}
 const s = song(7, 1), R = s.rounds[0], one = (d, skip) => play(new Player(s), R, d, skip);
 assert.deepStrictEqual([0, .09, -.15, .24, -.4].map(d => one(d).g), [0, 1, 2, 3, 4]);
 assert.strictEqual(one(-.4).why, 'cepat'); assert.strictEqual(one(0, 1).why, 'kurang');

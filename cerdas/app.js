@@ -25,6 +25,9 @@
   let players = [], nextId = 1, quiz = null, timers = [];
   const set = { n: 15, cat: '' };
 
+  const BOARD = PAPAN.create('cerdas-history', 'Poin');
+  let lastRec = null; // catatan kuis terakhir, untuk pemain yang melewatkan pengumuman hasil
+
   let toastTimer;
   function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2400); }
   const remember = id => { used.add(id); save('cerdas-used', [...used]); };
@@ -68,6 +71,7 @@
           if (!p.on) { p.on = true; all(roomMsg()); }
           if (m.t === 'a') answer(p, m);
           else if (m.t === 'sync') catchUp(p);
+          else if (m.t === 'hist') { const recs = BOARD.merge(m.recs); if (recs.length) for (const x of players) if (x !== p) send({ t: 'hist', recs }, x.conn); }
           else if (m.t === 'leave') drop(p, true);
         });
         c.on('close', () => { const p = alive() && mine(); if (p) drop(p, false); });
@@ -86,14 +90,14 @@
     }
     const old = p.conn; p.conn = c; p.on = true; p.heard = Date.now(); p.used = cleanIds(m.used);
     if (old && old !== c) old.close();
-    send({ t: 'hi', id: p.id }, c);
+    send({ t: 'hi', id: p.id }, c); BOARD.share(x => send(x, c));
     all(roomMsg()); catchUp(p);
     toast(p.name + ' masuk');
   }
   function catchUp(p) {
     send(roomMsg(), p.conn);
     if (screen === 'play') send({ t: 'busy' }, p.conn);
-    else if (screen === 'result') send({ t: 'final', list: pub() }, p.conn);
+    else if (screen === 'result') send({ t: 'final', list: pub(), rec: lastRec }, p.conn);
     else send({ t: 'lobby' }, p.conn);
   }
   // Saat kuis berjalan, tempat pemain yang terputus tetap disimpan.
@@ -154,7 +158,11 @@
   }
   function nextQuestion() {
     const z = quiz; z.i++;
-    if (z.i >= z.qs.length) return all({ t: 'final', list: pub() });
+    if (z.i >= z.qs.length) {
+      const human = players.filter(p => !p.bot), top = KUIS.rank(human)[0];
+      lastRec = solo ? null : BOARD.record(human.map(p => ({ name: p.name, score: p.score, win: p === top && p.score > 0 })));
+      return all({ t: 'final', list: pub(), rec: lastRec });
+    }
     const q = z.qs[z.i], o = BANK.options(q);
     z.q = q; z.right = o.indexOf(q.a); z.ans = new Map(); z.open = true;
     all({ t: 'q', i: z.i, n: z.qs.length, id: q.id, c: q.c, l: q.l, q: q.q, o });
@@ -189,7 +197,8 @@
   function got(m) {
     if (Array.isArray(m.list)) list = m.list.slice(0, MAX).map(p => ({ id: +p.id, name: cleanName(p.name), score: +p.score || 0, right: +p.right || 0, time: +p.time || 0, on: !!p.on }));
     switch (m.t) {
-      case 'hi': me = +m.id; break;
+      case 'hi': me = +m.id; BOARD.share(x => send(x)); break;
+      case 'hist': BOARD.merge(m.recs); break;
       case 'full': hangUp(); return go('home', `Room itu sudah penuh. Maksimal ${MAX} pemain.`);
       case 'leave': hangUp(); return go('home', 'Pembuat room keluar, jadi room ditutup.');
       case 'room':
@@ -198,11 +207,11 @@
         break;
       case 'lobby': if (role === 'guest') go('lobby'); break;
       case 'busy': if (!cur || screen !== 'play') { cur = null; go('play'); } break;
-      case 'start': SOUND.open(); forget(cleanIds(m.reset)); cur = null; go('play'); break;
+      case 'start': SOUND.open(); BOARD.hide(); forget(cleanIds(m.reset)); cur = null; go('play'); break;
       case 'q': showIntro(m); break;
       case 'done': if (cur && m.i === cur.i) { answered = new Set(m.ids); chips(); } break;
       case 'rev': reveal(m); break;
-      case 'final': cur = null; go('result'); SOUND.play('menang'); break;
+      case 'final': if (m.rec) BOARD.merge([m.rec]); cur = null; go('result'); SOUND.play('menang'); break;
       case 'ping': // ada pesan yang terlewat saat jaringan putus sebentar
         if (role === 'guest' && m.s && screen !== 'wait' && (m.s === 'play') !== (screen === 'play')) send({ t: 'sync' });
     }
@@ -275,12 +284,13 @@
     scrollTo(0, 0);
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
+  const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
   const home = () => `<div><h1>Adu Cerdas</h1><p>Kuis cepat tepat untuk 1 sampai ${MAX} orang, dengan ${num(BANK.all.length)} soal.</p></div>
     <div class="card">
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="solo">Lawan bot</button></div>
-    <div class="row"><a class="btn line" href="../">Game lain</a>${soundBtn()}</div><p role="status">${esc(status)}</p></div>`;
+    <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p></div>`;
   const wait = () => `<div class="card"><h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button></div>`;
   const setup = () => `<div class="row"><label>Jumlah soal<select id="n">${[10, 15, 20].map(n => `<option ${n === set.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Kategori<select id="cat"><option value="">Campur semua</option>${BANK.cats.map(c => `<option ${c === set.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>`;
@@ -305,7 +315,7 @@
     return `<div class="card"><h2>${top && top.score ? (top.id === me ? 'Anda juaranya!' : `${esc(top.name)} juara!`) : 'Belum ada yang dapat poin'}</h2>
       <ol class="board">${r.map((p, i) => `<li class="${p.id === me ? 'me' : ''}"><b class="num">${i + 1}</b><span>${esc(p.name)}<small>${p.right} benar${p.right ? `, rata-rata ${(p.time / p.right / 1000).toFixed(1).replace('.', ',')} detik` : ''}</small></span><b class="num">${num(p.score)}</b></li>`).join('')}</ol>
       ${role === 'host' ? '' : '<p>Tunggu pembuat room untuk main lagi.</p>'}
-      <div class="row">${role === 'host' ? '<button class="btn main" data-do="start">Main lagi</button><button class="btn" data-do="lobby">Ganti pengaturan</button>' : ''}<button class="btn line" data-do="leave">Keluar</button></div></div>`;
+      <div class="row">${role === 'host' ? '<button class="btn main" data-do="start">Main lagi</button><button class="btn" data-do="lobby">Ganti pengaturan</button>' : ''}${boardBtn}<button class="btn line" data-do="leave">Keluar</button></div></div>`;
   };
 
   function readName() {
@@ -329,6 +339,7 @@
       me = players[0].id; list = pub(); go('lobby');
     },
     start: startQuiz,
+    board: BOARD.show,
     lobby() { all({ t: 'lobby' }); go('lobby'); },
     quit() { if (!solo && Date.now() - sure > 3000) { sure = Date.now(); return toast('Tekan Keluar sekali lagi'); } DO.leave(); },
     leave() {

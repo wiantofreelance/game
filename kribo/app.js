@@ -18,9 +18,12 @@
   let role = null, solo = false;   // host | guest
   let code = '', me = 0, session = 0, net = null, link = null, tries = [], heard = 0;
   let list = [];                   // { id, name, look, score, count, best, on }
-  let game = null, tempo = 1, record = false;
+  let game = null, tempo = 1, red = load('joget-merah') !== false, record = false;
   let players = [], nextId = 1, ended = new Set(); // hanya di pembuat room
   const dancers = new Map();
+
+  const BOARD = PAPAN.create('joget-history', 'Nilai');
+  let lastRec = null; // catatan lagu terakhir, untuk pemain yang melewatkan pengumuman hasil
 
   let toastTimer;
   function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200); }
@@ -35,7 +38,7 @@
   }
   function all(m) { for (const p of players) send(m, p.conn); got(m); } // pembuat room menjalankan pesannya juga
   const pub = () => players.map(p => ({ id: p.id, name: p.name, look: p.look, score: p.score, count: p.count, best: p.best, on: p.on }));
-  const roomMsg = () => ({ t: 'room', list: pub(), tempo });
+  const roomMsg = () => ({ t: 'room', list: pub(), tempo, red });
   function newPlayer(name, extra) {
     const look = [0, 1, 2, 3].find(l => !players.some(p => p.look === l));
     return { id: nextId++, name, look, score: 0, count: [0, 0, 0, 0, 0], best: 0, on: true, ...extra };
@@ -62,6 +65,7 @@
           if (m.t === 'r') scored(p, m);
           else if (m.t === 'end') { ended.add(p.id); checkEnd(); }
           else if (m.t === 'sync') catchUp(p);
+          else if (m.t === 'hist') { const recs = BOARD.merge(m.recs); if (recs.length) for (const x of players) if (x !== p) send({ t: 'hist', recs }, x.conn); }
           else if (m.t === 'leave') drop(p, true);
         });
         c.on('close', () => { const p = alive() && mine(); if (p) drop(p, false); });
@@ -80,13 +84,13 @@
     }
     const old = p.conn; p.conn = c; p.on = true; p.heard = Date.now();
     if (old && old !== c) old.close();
-    send({ t: 'hi', id: p.id }, c);
+    send({ t: 'hi', id: p.id }, c); BOARD.share(x => send(x, c));
     all(roomMsg()); catchUp(p);
     toast(p.name + ' masuk');
   }
   function catchUp(p) {
     send(roomMsg(), p.conn);
-    send(screen === 'play' ? { t: 'busy' } : screen === 'result' ? { t: 'final', list: pub() } : { t: 'lobby' }, p.conn);
+    send(screen === 'play' ? { t: 'busy' } : screen === 'result' ? { t: 'final', list: pub(), rec: lastRec } : { t: 'lobby' }, p.conn);
   }
   // Saat lagu berjalan, tempat pemain yang terputus tetap disimpan.
   function drop(p, left) {
@@ -142,7 +146,7 @@
     if (!solo && players.length < 2) return toast('Tunggu minimal satu teman masuk');
     players.forEach(p => { p.score = p.best = 0; p.count = [0, 0, 0, 0, 0]; p.late = false; });
     ended = new Set();
-    all({ t: 'start', seed: crypto.getRandomValues(new Uint32Array(1))[0], tempo, list: pub() });
+    all({ t: 'start', seed: crypto.getRandomValues(new Uint32Array(1))[0], tempo, red, list: pub() });
     players.forEach(p => { if (p.skill) p.bot = new JOGET.Bot(game.song, p.skill); });
   }
   function scored(p, m) {
@@ -151,35 +155,41 @@
     if (Array.isArray(m.count)) p.count = [0, 1, 2, 3, 4].map(i => int(m.count[i], ROUNDS));
     all({ t: 'r', id: p.id, g: m.g === null ? null : int(m.g, 4), r: int(m.r, ROUNDS - 1), list: pub() });
   }
+  function endSong() {
+    const human = players.filter(p => !p.skill && !p.late), top = order(human)[0];
+    lastRec = solo ? null : BOARD.record(human.map(p => ({ name: p.name, score: p.score, win: p === top && p.score > 0 })));
+    all({ t: 'final', list: pub(), rec: lastRec });
+  }
   function checkEnd() {
-    if (role === 'host' && screen === 'play' && ended.has(me) && players.every(p => !p.on || p.late || p.skill || ended.has(p.id))) all({ t: 'final', list: pub() });
+    if (role === 'host' && screen === 'play' && ended.has(me) && players.every(p => !p.on || p.late || p.skill || ended.has(p.id))) endSong();
   }
 
   /* ---------- Pesan, dijalankan di semua layar ---------- */
   function got(m) {
     if (Array.isArray(m.list)) list = m.list.slice(0, MAX).map(p => ({ id: +p.id, name: cleanName(p.name), look: int(p.look, 3), score: +p.score || 0, best: +p.best || 0, count: [0, 1, 2, 3, 4].map(i => int((p.count || [])[i], ROUNDS)), on: !!p.on }));
     switch (m.t) {
-      case 'hi': me = +m.id; break;
+      case 'hi': me = +m.id; BOARD.share(x => send(x)); break;
+      case 'hist': BOARD.merge(m.recs); break;
       case 'full': hangUp(); return go('home', `Room itu sudah penuh. Maksimal ${MAX} pemain.`);
       case 'leave': hangUp(); SOUND.stop(); game = role = null; list = []; dancers.clear(); return go('home', 'Pembuat room keluar, jadi room ditutup.');
       case 'room':
-        if (role === 'guest') tempo = int(m.tempo, TEMPO.length - 1);
+        if (role === 'guest') { tempo = int(m.tempo, TEMPO.length - 1); red = m.red !== false; }
         if (screen === 'play') chips(); else if (screen === 'lobby' || screen === 'result') render();
         break;
       case 'lobby': if (role === 'guest' && screen !== 'play') { game = null; go('lobby'); } break;
       case 'busy': if (screen !== 'play') go('busy'); break;
-      case 'start': begin(m.seed >>> 0, int(m.tempo, TEMPO.length - 1)); break;
+      case 'start': begin(m.seed >>> 0, int(m.tempo, TEMPO.length - 1), m.red !== false); break;
       case 'r': if (screen === 'play') { if (m.id !== me && m.g !== null) perform(m.id, m.r, m.g); chips(); } break;
-      case 'final': if (screen !== 'play' || game.waiting) finish(); break;
+      case 'final': if (m.rec) BOARD.merge([m.rec]); if (screen !== 'play' || game.waiting) finish(); break;
       case 'ping': // ada pesan yang terlewat saat jaringan putus sebentar
         if (role === 'guest' && m.s && screen !== 'wait' && (m.s === 'play' ? !['play', 'busy'].includes(screen) : screen === 'busy' || (screen === 'play' && game.waiting))) send({ t: 'sync' });
     }
   }
 
   /* ---------- Permainan ---------- */
-  function begin(seed, tp) {
-    SOUND.open();
-    const s = JOGET.song(seed, tp);
+  function begin(seed, tp, merah) {
+    SOUND.open(); BOARD.hide();
+    const s = JOGET.song(seed, tp, merah);
     dancers.clear();
     game = { song: s, p: new JOGET.Player(s), t0: performance.now() + (4 * s.beat + 1) * 1000, last: new Map(), plan: [], shown: -1 };
     SOUND.music(game.t0, s.beat, ROUNDS * 2, tp);
@@ -256,7 +266,7 @@
       if (role === 'host') for (const p of players) if (p.bot) { const r = p.bot.tick(t); if (r) scored(p, { ...r, score: p.bot.p.score, best: p.bot.p.best, count: p.bot.p.count }); }
       if (t > s.len && !g.waiting) {
         g.waiting = true; $('arrows').innerHTML = ''; $('hint').textContent = 'Menunggu pemain lain…';
-        if (role === 'host') { ended.add(me); setTimeout(() => { if (game === g && screen === 'play') all({ t: 'final', list: pub() }); }, 8000); checkEnd(); }
+        if (role === 'host') { ended.add(me); setTimeout(() => { if (game === g && screen === 'play') endSong(); }, 8000); checkEnd(); }
         else { send({ t: 'end' }); setTimeout(() => { if (game === g && screen === 'play') { finish(); if (!link) toast('Terputus dari room. Ini skor terakhir yang diterima.'); } }, 14000); }
       }
     } else if (now > (g.next || 0)) { // joget santai di menu
@@ -300,25 +310,27 @@
     document.body.style.setProperty('--pad', el ? Math.min(el.offsetHeight + (screen === 'play' ? 0 : 16), innerHeight * .72) + 'px' : '0px');
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
+  const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
   const home = () => `<h1>Joget Kribo</h1><p>Ketik panahnya, lalu joget tepat di ketukan ke-4. Untuk 1 sampai ${MAX} orang.</p>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="solo">Lawan bot</button></div>
-    <div class="row"><a class="btn line" href="../">Game lain</a>${soundBtn()}</div><p role="status">${esc(status)}</p>`;
+    <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p>`;
   const wait = () => `<h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button>`;
   const busy = () => `<h2>Lagu sedang berjalan</h2><p>Anda ikut di lagu berikutnya.</p><button class="btn line" data-do="leave">Keluar</button>`;
-  const tempos = () => `<label>Tempo lagu<select id="tempo">${TEMPO.map((t, i) => `<option value="${i}" ${i === tempo ? 'selected' : ''}>${t.name} (${t.bpm} BPM)</option>`).join('')}</select></label>`;
+  const tempos = () => `<div class="row"><label>Tempo lagu<select id="tempo">${TEMPO.map((t, i) => `<option value="${i}" ${i === tempo ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>
+    <label>Panah merah<select id="red"><option value="1">Pakai</option><option value="" ${red ? '' : 'selected'}>Tanpa</option></select></label></div>`;
   const lobby = () => `${solo ? '<h2>Lawan bot</h2>' : `<div><p>Kode room</p><div class="code">${esc(code)}</div></div>`}
     <ul class="seats">${list.map(p => `<li>${esc(p.name)}${p.id === me ? ' (Anda)' : ''}</li>`).join('')}${'<li class="empty">Kosong</li>'.repeat(Math.max(0, MAX - list.length))}</ul>
-    ${role === 'host' ? tempos() : `<p><b>Tempo ${TEMPO[tempo].name.toLowerCase()}.</b> Tunggu pembuat room memulai.</p>`}
-    <p class="soft">Ketik semua panah, lalu tekan JOGET (spasi) saat bola di garis kuning. Panah merah ditekan kebalikannya. Perfect beruntun menambah nilai.</p>
+    ${role === 'host' ? tempos() : `<p><b>Tempo ${TEMPO[tempo].name.toLowerCase()}, ${red ? 'pakai' : 'tanpa'} panah merah.</b> Tunggu pembuat room memulai.</p>`}
+    <p class="soft">Ketik semua panah, lalu tekan JOGET (spasi) saat bola di garis kuning. ${red ? 'Panah merah ditekan kebalikannya. ' : ''}Perfect beruntun menambah nilai.</p>
     <div class="row">${role === 'host' ? `<button class="btn main" data-do="start">Mulai joget</button>${solo ? '' : '<button class="btn" data-do="copy">Salin undangan</button>'}` : ''}<button class="btn line" data-do="leave">Keluar</button>${soundBtn()}</div>`;
   const result = () => {
     const r = order(list), top = r[0];
     return `<h2>${!top || !top.score ? 'Belum ada yang dapat nilai' : top.id === me ? 'Anda raja joget!' : `${esc(top.name)} juara!`}</h2>
       <ol class="board">${r.map((p, i) => `<li class="${p.id === me ? 'me' : ''}"><strong>${i + 1}</strong><b>${esc(p.name)}<small>${p.count[0]} Perfect, ${p.count[1]} Great, ${p.count[4]} Miss</small></b><strong>${num(p.score)}</strong></li>`).join('')}</ol>
       ${record ? '<p><b>Rekor baru Anda!</b></p>' : ''}${role === 'host' ? '' : '<p>Tunggu pembuat room untuk joget lagi.</p>'}
-      <div class="row">${role === 'host' ? '<button class="btn main" data-do="start">Joget lagi</button><button class="btn" data-do="lobby">Ganti tempo</button>' : ''}<button class="btn line" data-do="leave">Keluar</button></div>`;
+      <div class="row">${role === 'host' ? '<button class="btn main" data-do="start">Joget lagi</button><button class="btn" data-do="lobby">Ganti pengaturan</button>' : ''}${boardBtn}<button class="btn line" data-do="leave">Keluar</button></div>`;
   };
   function readName() {
     myName = cleanName($('name').value);
@@ -327,7 +339,7 @@
   }
   let sure = 0;
   const DO = {
-    create() { if (readName()) { dancers.clear(); openRoom(); } },
+    create() { if (readName()) { dancers.clear(); red = load('joget-merah') !== false; openRoom(); } },
     join() {
       if (!readName()) return;
       if (!/^\d{5}$/.test(typed)) { status = 'Kode room terdiri dari 5 angka.'; render(); return $('code').focus(); }
@@ -335,12 +347,13 @@
     },
     solo() {
       if (!readName()) return;
-      hangUp(); role = 'host'; solo = true; nextId = 1; players = [];
+      hangUp(); role = 'host'; solo = true; nextId = 1; players = []; red = load('joget-merah') !== false;
       players.push(newPlayer(myName));
       for (const [n, skill] of [['Kang Bot', .95], ['Mbak Bot', .7], ['Bang Bot', .45]]) players.push(newPlayer(n, { skill }));
       me = players[0].id; list = pub(); game = null; dancers.clear(); go('lobby');
     },
     start,
+    board: BOARD.show,
     lobby() { players.forEach(p => { p.score = 0; }); all({ t: 'lobby', list: pub() }); game = null; go('lobby'); },
     leave() {
       if (role === 'host') players.forEach(p => send({ t: 'leave' }, p.conn)); else send({ t: 'leave' });
@@ -360,7 +373,12 @@
     DO.leave();
   });
   document.addEventListener('input', e => { if (e.target.id === 'code') typed = e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
-  document.addEventListener('change', e => { if (e.target.id === 'tempo' && role === 'host') { tempo = +e.target.value; for (const p of players) send(roomMsg(), p.conn); } });
+  document.addEventListener('change', e => {
+    if (role !== 'host' || !['tempo', 'red'].includes(e.target.id)) return;
+    if (e.target.id === 'tempo') tempo = +e.target.value;
+    else { red = !!e.target.value; save('joget-merah', red); render(); $('red').focus(); }
+    for (const p of players) send(roomMsg(), p.conn);
+  });
   const dirOf = b => b.dataset.dir === 'joget' ? 'joget' : +b.dataset.dir;
   for (const b of $('keys').children) {
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); press(dirOf(b)); });

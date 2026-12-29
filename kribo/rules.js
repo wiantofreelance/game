@@ -17,7 +17,7 @@
   }
   const chainBonus = n => 1 + Math.min(5, Math.max(0, n - 1)) * .2; // Perfect beruntun, sampai dua kali lipat
   // Seed yang sama menghasilkan deretan yang sama untuk semua pemain.
-  function song(seed, tempo) {
+  function song(seed, tempo, red = true) {
     const rnd = random(seed), beat = 60 / TEMPO[tempo].bpm, big = beat * 2, rounds = [];
     for (let r = 0; r < ROUNDS; r++) {
       const last = r === ROUNDS - 1, n = last ? 9 : r < 3 ? 4 : r < 6 ? 5 : r < 9 ? 6 : r < 12 ? 7 : r < 15 ? 6 : 8;
@@ -28,7 +28,7 @@
         arrows.push({ d, red: false });
       }
       // Panah merah: tekan arah kebalikannya.
-      if (r >= 12 && !last) for (let k = r < 15 ? 1 : 2; k > 0;) { const a = arrows[Math.floor(rnd() * n)]; if (!a.red) { a.red = true; k--; } }
+      if (red && r >= 12 && !last) for (let k = r < 15 ? 1 : 2; k > 0;) { const a = arrows[Math.floor(rnd() * n)]; if (!a.red) { a.red = true; k--; } }
       const start = r * big * 4;
       rounds.push({ r, arrows, start, hit: start + big * 3, end: start + big * 4, pay: n * 100 * (last ? 2 : 1), last });
     }
