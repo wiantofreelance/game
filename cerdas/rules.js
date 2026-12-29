@@ -1,4 +1,5 @@
 /* Penilaian Adu Cerdas. Salah atau tidak menjawab = 0.
+   Jurus Dobel (x2) menggandakan nilai soal itu.
    Benar = setengah nilai soal + sampai setengah lagi sesuai kecepatan + bonus 20% untuk yang benar paling cepat. */
 (function (root) {
   'use strict';
@@ -10,7 +11,7 @@
     const ok = answers.filter(a => a.k === right), best = Math.min(...ok.map(a => a.ms));
     return answers.map(a => {
       const good = a.k === right, fast = good && a.ms === best;
-      return { ...a, ok: good, fast, pts: good ? points(l, a.ms) + (fast ? BASE[l] * .2 : 0) : 0 };
+      return { ...a, ok: good, fast, pts: good ? (points(l, a.ms) + (fast ? BASE[l] * .2 : 0)) * (a.x2 ? 2 : 1) : 0 };
     });
   }
   // Urutan akhir: poin, lalu jumlah benar, lalu total waktu jawaban benar.

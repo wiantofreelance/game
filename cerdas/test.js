@@ -36,6 +36,7 @@ assert.deepStrictEqual([1, 2, 3].map(l => KUIS.points(l, 1e9)), [50, 100, 150]);
   const r = KUIS.score(3, 2, [{ id: 1, k: 2, ms: 10000 }, { id: 2, k: 2, ms: 5000 }, { id: 3, k: 0, ms: 100 }]);
   assert.deepStrictEqual(r.map(x => x.pts), [225, 323, 0]); // salah tetap 0 walau paling cepat
   assert.deepStrictEqual(r.map(x => x.fast), [false, true, false]);
+  assert.deepStrictEqual(KUIS.score(3, 2, [{ id: 1, k: 2, ms: 10000, x2: true }, { id: 2, k: 0, ms: 5, x2: true }]).map(x => x.pts), [570, 0]); // dobel: 2 x (225 + 60)
   assert(KUIS.score(1, 0, [{ id: 1, k: 1, ms: 5 }]).every(x => x.pts === 0));
 }
 const by = k => all.reduce((m, q) => (m[q[k]] = (m[q[k]] || 0) + 1, m), {});
