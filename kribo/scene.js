@@ -3,26 +3,30 @@ const SCENE = (() => {
   const TAU = Math.PI * 2;
   const LOOK = [
     { skin: '#c98a5b', dark: '#9a6038', hair: '#c8321f', shine: '#ef6a45', shirt: '#f08a24', dots: '#fff1c9', pants: '#2b4c8c', shoe: '#fff1c9' },
-    { skin: '#e0a878', dark: '#b27545', hair: '#177a5b', shine: '#3fb88a', shirt: '#fff1c9', dots: '#d9412c', pants: '#8c2f39', shoe: '#ffc93c' }
+    { skin: '#e0a878', dark: '#b27545', hair: '#177a5b', shine: '#3fb88a', shirt: '#fff1c9', dots: '#d9412c', pants: '#8c2f39', shoe: '#ffc93c' },
+    { skin: '#8d5a3b', dark: '#653c25', hair: '#8a3a6b', shine: '#c46aa0', shirt: '#ffc93c', dots: '#8a3a6b', pants: '#177a5b', shoe: '#fff1c9' },
+    { skin: '#d59a6e', dark: '#a66d44', hair: '#2358a6', shine: '#5b8fdc', shirt: '#d9412c', dots: '#fff1c9', pants: '#2a1510', shoe: '#2fb7c4' }
   ];
   const width = h => 34 + h * .15;             // setengah lebar rambut
   const mix = (a, b, k) => a + (b - a) * k;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Gaya: [miring, lompat, tangan kiri x,y, tangan kanan x,y, pinggul]
+  // Gaya: [miring, lompat, tangan kiri x,y, tangan kanan x,y, pinggul, jongkok]
   const POSE = {
-    diam: [0, 0, -36, -52, 36, -52, 0],
-    0: [-.2, 0, -62, -128, 22, -44, 12],
-    1: [0, 34, -48, -150, 48, -150, 0],
-    2: [.2, 0, -22, -44, 62, -128, -12],
-    gagal: [.05, 0, -20, -120, 20, -120, 0]
+    diam: [0, 0, -36, -52, 36, -52, 0, 0],
+    0: [-.2, 0, -62, -128, 22, -44, 12, 0],
+    1: [0, 0, -58, -70, 58, -70, 0, 24],
+    2: [0, 34, -48, -150, 48, -150, 0, 0],
+    3: [.2, 0, -22, -44, 62, -128, -12, 0],
+    gaya: [-.12, 0, -30, -48, 58, -158, 14, 0],
+    gagal: [.05, 0, -20, -120, 20, -120, 0, 6]
   };
   const newDancer = look => ({ look, h: 10, show: 10, pose: POSE.diam.slice(), move: 'diam', until: 0, sway: 0, vel: 0, sad: 0 });
-  function dance(d, move, now) { d.move = move; d.until = now + (move === 'gagal' ? 420 : 300); if (move === 'gagal') d.sad = now + 700; d.vel += move === 0 ? -.05 : move === 2 ? .05 : 0; }
+  function dance(d, move, now, hold = 300) { d.move = move; d.until = now + (move === 'gagal' ? 700 : hold); if (move === 'gagal') d.sad = now + 900; d.vel += move === 0 ? -.05 : move === 3 ? .05 : 0; }
 
   function step(d, now, dt, beat) {
     const target = POSE[now < d.until ? d.move : 'diam'], k = 1 - Math.exp(-dt * 22);
-    for (let i = 0; i < 7; i++) d.pose[i] = mix(d.pose[i], target[i], k);
+    for (let i = 0; i < 8; i++) d.pose[i] = mix(d.pose[i], target[i], k);
     d.show = mix(d.show, d.h, 1 - Math.exp(-dt * 9));
     // Rambut tertinggal di belakang badan, seperti per.
     d.vel += (d.pose[0] * -.6 - d.sway) * dt * 60 - d.vel * dt * 7;
@@ -58,8 +62,8 @@ const SCENE = (() => {
   }
 
   function person(c, d, x, now) {
-    const L = LOOK[d.look], [lean, jump, lx, ly, rx, ry, hip] = d.pose, sad = now < d.sad;
-    const bob = still ? 0 : Math.abs(Math.sin(d.beat * Math.PI)) * 5;
+    const L = LOOK[d.look], [lean, jump, lx, ly, rx, ry, hip, low] = d.pose, sad = now < d.sad;
+    const bob = low + (still ? 0 : Math.abs(Math.sin(d.beat * Math.PI)) * 5);
     c.save(); c.translate(x, 0);
     c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 3, 44 - jump * .4, 7, 0, 0, TAU); c.fill();
     c.translate(0, -jump);
@@ -79,8 +83,9 @@ const SCENE = (() => {
       ball(c, hx, hy, 8, L.skin);
     }
     c.fillStyle = L.shirt; c.beginPath(); c.roundRect(-23, -98, 46, 48, 12); c.fill();
-    c.fillStyle = L.skin; c.beginPath(); c.moveTo(-9, -99); c.lineTo(9, -99); c.lineTo(0, d.look ? -78 : -62); c.closePath(); c.fill();
-    if (d.look) { c.fillStyle = L.dots; c.fillRect(-23, -72, 46, 6); c.fillRect(-23, -61, 46, 6); }
+    c.fillStyle = L.skin; c.beginPath(); c.moveTo(-9, -99); c.lineTo(9, -99); c.lineTo(0, d.look === 0 ? -62 : -78); c.closePath(); c.fill();
+    if (d.look === 2) for (let i = 0; i < 4; i++) { c.fillStyle = L.dots; c.fillRect(-19 + i * 11, -74, 5, 24); }
+    else if (d.look) { c.fillStyle = L.dots; c.fillRect(-23, -72, 46, 6); c.fillRect(-23, -61, 46, 6); }
     else for (const [a, b] of [[-15, -86], [15, -84], [-14, -66], [14, -62], [-3, -55]]) {
       for (let i = 0; i < 5; i++) ball(c, a + Math.cos(i * 1.257) * 3, b + Math.sin(i * 1.257) * 3, 2, L.dots);
     }
@@ -91,7 +96,7 @@ const SCENE = (() => {
     // garis rambut depan
     c.fillStyle = L.hair; c.beginPath(); c.ellipse(0, -21, 25, 9, 0, 0, TAU); c.fill();
     for (let i = -2; i <= 2; i++) ball(c, i * 10, -17 + Math.abs(i) * 2.4, 6, L.hair);
-    if (d.look) { c.fillStyle = '#ffc93c'; c.beginPath(); c.roundRect(-28, -14, 56, 6, 3); c.fill(); }
+    if (d.look === 1) { c.fillStyle = '#ffc93c'; c.beginPath(); c.roundRect(-28, -14, 56, 6, 3); c.fill(); }
     // alis naik turun bergantian
     const up = still ? 0 : Math.sin(d.beat * Math.PI) * 3;
     c.lineWidth = 4.5; c.lineCap = 'round'; c.strokeStyle = '#3a1d12';
@@ -105,13 +110,19 @@ const SCENE = (() => {
       ball(c, s * 11 + lean * 12, sad ? 2 : 1.5, 3.2, '#2a1510');
       if (!sad) { c.fillStyle = L.dark; c.beginPath(); c.arc(s * 11, 1, 6.9, Math.PI, TAU); c.fill(); }
     }
+    if (d.look === 2) for (const s of [-1, 1]) { c.strokeStyle = '#ffc93c'; c.lineWidth = 3; c.beginPath(); c.arc(s * 31, 15, 8, 0, TAU); c.stroke(); }
+    if (d.look === 3 && !sad) { // kacamata hitam
+      c.fillStyle = '#1b1420'; for (const s of [-1, 1]) { c.beginPath(); c.roundRect(s * 12 - 10, -6, 20, 14, 6); c.fill(); }
+      c.fillRect(-4, -3, 8, 3); c.fillStyle = '#fff9'; for (const s of [-1, 1]) c.fillRect(s * 12 - 7, -3, 6, 3);
+    }
     c.fillStyle = L.dark; c.beginPath(); c.ellipse(0, 7, 4.5, 3.4, 0, 0, TAU); c.fill();
     if (sad) { c.fillStyle = '#5a1712'; c.beginPath(); c.ellipse(0, 18, 6, 7, 0, 0, TAU); c.fill(); }
     else {
       c.fillStyle = '#5a1712'; c.beginPath(); c.moveTo(-15, 12); c.quadraticCurveTo(0, 16, 16, 10); c.quadraticCurveTo(8, 27, -4, 25); c.quadraticCurveTo(-13, 23, -15, 12); c.fill();
       c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-13, 13.2); c.quadraticCurveTo(0, 17, 14.5, 11.6); c.lineTo(12, 17); c.quadraticCurveTo(0, 21, -11.5, 18); c.closePath(); c.fill();
-      if (d.look) { c.fillStyle = '#ffb700'; c.fillRect(2, 14.4, 5.5, 4.6); }
+      if (d.look === 1) { c.fillStyle = '#ffb700'; c.fillRect(2, 14.4, 5.5, 4.6); }
     }
+    if (d.look === 3) { c.fillStyle = '#3a1d12'; c.beginPath(); c.moveTo(-6, 25); c.quadraticCurveTo(0, 23, 7, 24); c.lineTo(1, 33); c.closePath(); c.fill(); }
     if (!d.look) { c.fillStyle = '#3a1d12'; c.beginPath(); c.moveTo(0, 9); c.quadraticCurveTo(12, 8, 19, 14); c.quadraticCurveTo(8, 15, 0, 12.5); c.quadraticCurveTo(-8, 15, -19, 14); c.quadraticCurveTo(-12, 8, 0, 9); c.fill(); }
     c.restore(); c.restore();
   }
@@ -156,29 +167,49 @@ const SCENE = (() => {
     c.fillStyle = '#5f2f20'; for (let x = Math.floor(left / 60) * 60; x < right; x += 60) c.fillRect(x, 16, 3, 200);
   }
 
-  let zoom = 0;
-  function draw(cv, dancers, now, sec, gust) {
-    const c = cv.getContext('2d'), W = cv.width, H = cv.height;
-    const [a, b] = dancers, wa = width(a.show) * 1.3, wb = b ? width(b.show) * 1.3 : 0;
-    const gap = b ? Math.max(130, wa + wb + 6) : 0;
-    const tall = Math.max(a.show, b ? b.show : 0) + 214, wide = Math.max(290, b ? gap + Math.max(70, wa) + Math.max(70, wb) + 16 : 2 * wa + 60);
-    const want = Math.min(H / (tall + 34), W / wide);
-    zoom = zoom ? mix(zoom, want, .08) : want;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    const mid = b ? (Math.max(70, wb) - Math.max(70, wa)) / 2 : 0;
-    c.setTransform(zoom, 0, 0, zoom, W / 2 - mid * zoom, H - 34 * zoom);
-    const left = -W / 2 / zoom + mid, right = left + W / zoom, top = -(H - 34 * zoom) / zoom;
-    backdrop(c, left, right, top, sec);
-    if (gust && !still) {
-      c.strokeStyle = '#fff9'; c.lineWidth = 4; c.lineCap = 'round';
-      for (let i = 0; i < 9; i++) { const x = left + ((sec * 700 + i * 173) % (right - left + 160)) - 120, y = -30 - i * tall / 10; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 40, y - 12, x + 100, y); c.stroke(); }
+  // Bola disko dan lampu sorot di atas panggung.
+  function disco(c, left, right, sec, beat) {
+    const y = -350, spin = still ? 0 : sec * .8, tint = ['#ffc93c', '#2fb7c4', '#ff7a59', '#fff1c9'];
+    for (let i = 0; i < 4; i++) {
+      const x = Math.sin((still ? 1 : sec * .5) + i * 1.6) * 260;
+      c.globalAlpha = .13; c.fillStyle = tint[(i + Math.floor(beat || 0) + 4000) % 4];
+      c.beginPath(); c.moveTo(0, y); c.lineTo(x - 55, 0); c.lineTo(x + 55, 0); c.closePath(); c.fill();
     }
-    if (b) person(c, b, gap / 2, now);
-    person(c, a, b ? -gap / 2 : 0, now);
+    c.globalAlpha = 1; c.strokeStyle = '#3a1d2a'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, y - 700); c.lineTo(0, y); c.stroke();
+    ball(c, 0, y, 34, '#b9c7d6');
+    c.save(); c.beginPath(); c.arc(0, y, 34, 0, TAU); c.clip();
+    for (let r = -3; r < 4; r++) for (let k = -4; k < 5; k++) { c.fillStyle = (Math.floor(spin * 3) + r * 3 + k * 5 + 900) % 4 ? '#7f93a8' : '#fff'; c.fillRect(k * 10 + (spin * 10 % 10) - 5, y + r * 10 - 4, 8, 8); }
+    c.restore();
+  }
+  let zoom = 0;
+  // list: [{ d, name, me }], berjajar dari kiri ke kanan.
+  function draw(cv, list, now, sec, beat) {
+    const c = cv.getContext('2d'), W = cv.width, H = cv.height, n = list.length;
+    const half = list.map(p => Math.max(50, width(p.d.show) * 1.14)), xs = [0];
+    for (let i = 1; i < n; i++) xs[i] = xs[i - 1] + half[i - 1] + half[i];
+    const span = half[0] + xs[n - 1] + half[n - 1], tall = Math.max(...list.map(p => p.d.show)) + 226;
+    const want = Math.min(H / (tall + 40), W / Math.max(300, span + 12), 1.9 * (W / cv.clientWidth || 1));
+    zoom = zoom ? mix(zoom, want, .08) : want;
+    const mid = (xs[n - 1] + half[n - 1] - half[0]) / 2;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.setTransform(zoom, 0, 0, zoom, W / 2, H - 40 * zoom);
+    const left = -W / 2 / zoom, right = W / 2 / zoom, top = -(H - 40 * zoom) / zoom;
+    backdrop(c, left, right, top, sec); disco(c, left, right, sec, beat);
+    list.forEach((p, i) => {
+      const x = xs[i] - mid;
+      if (p.off) c.globalAlpha = .45;
+      person(c, p.d, x, now);
+      c.globalAlpha = 1;
+      if (!p.name) return;
+      c.font = '800 15px "Nunito Sans",sans-serif'; c.textAlign = 'center';
+      const w = Math.min(half[i] * 2 - 8, c.measureText(p.name).width + 16);
+      c.fillStyle = p.me ? '#ffc93c' : '#0b2033cc'; c.beginPath(); c.roundRect(x - w / 2, 14, w, 21, 7); c.fill();
+      c.fillStyle = p.me ? '#2a1510' : '#fff1c9'; c.fillText(p.name, x, 30, w - 10);
+    });
   }
   function fit(cv) {
     const r = cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * k), h = Math.round(r.height * k);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; zoom = 0; }
   }
-  return { newDancer, dance, step, draw, fit, mix };
+  return { newDancer, dance, step, draw, fit };
 })();

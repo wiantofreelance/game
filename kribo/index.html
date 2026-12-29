@@ -3,37 +3,40 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Duel Kribo</title>
+<title>Joget Kribo</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#123048">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='26' r='25' fill='%23c8321f'/%3E%3Cellipse cx='32' cy='44' rx='15' ry='16' fill='%23c98a5b'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Nunito+Sans:wght@400;600;800&display=swap">
-<link rel="stylesheet" href="style.css?v=1">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
 <main id="menu"></main>
 <section id="play" hidden aria-label="Permainan">
-  <div id="hud"><div class="me"><b id="nameA"></b><strong id="hA">10</strong><span>cm</span></div><button id="quit" class="btn small">Keluar</button><div class="rival"><b id="nameB"></b><strong id="hB">10</strong><span>cm</span></div></div>
+  <div id="hud"><ul id="chips"></ul><button id="quit" class="btn small">Keluar</button></div>
   <div id="shout" aria-live="polite"></div>
   <div id="pad">
-    <p id="combo"></p>
-    <canvas id="track" aria-hidden="true"></canvas>
+    <div id="info"><span id="round"></span><span id="hint"></span><span id="chain"></span></div>
+    <div id="arrows" aria-hidden="true"></div>
+    <div id="bar" aria-hidden="true"><i></i><i></i><i></i><b></b><em></em></div>
     <div id="keys">
-      <button data-lane="0" aria-label="Goyang kiri"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg><span>Kiri</span></button>
-      <button data-lane="1" aria-label="Lompat"><svg viewBox="0 0 24 24"><path d="m4 15 8-8 8 8"/></svg><span>Lompat</span></button>
-      <button data-lane="2" aria-label="Goyang kanan"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg><span>Kanan</span></button>
+      <button data-dir="0" aria-label="Kiri"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+      <button data-dir="1" aria-label="Bawah"><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
+      <button data-dir="2" aria-label="Atas"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+      <button data-dir="3" aria-label="Kanan"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+      <button data-dir="joget" id="go">JOGET</button>
     </div>
   </div>
 </section>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="relay.js?v=1"></script>
-<script src="rules.js?v=1"></script>
-<script src="sound.js?v=1"></script>
-<script src="scene.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="rules.js?v=2"></script>
+<script src="sound.js?v=2"></script>
+<script src="scene.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

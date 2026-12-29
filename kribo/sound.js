@@ -31,26 +31,30 @@ const SOUND = (() => {
   }
   const hz = n => 440 * 2 ** ((n - 69) / 12);
 
-  // Irama joget pasar malam: bas, ketipung, dan petikan. Satu langkah = seperempat ketukan.
-  const ROOT = [45, 45, 50, 48, 45, 45, 52, 48];
-  const BASS = [0, -1, -1, 0, -1, -1, 7, -1, 0, -1, 12, -1, 7, -1, 10, -1];
-  const LEAD = [[76, 0, 0, 79, 0, 0, 81, 0, 0, 79, 0, 76, 0, 0, 74, 0], [0, 0, 72, 0, 74, 0, 76, 0, 0, 0, 81, 0, 79, 0, 76, 0]];
+  // Tiga lagu buatan sendiri, satu untuk tiap tempo. Satu langkah = seperempat ketukan.
+  const ROOTS = [[41, 41, 46, 48, 38, 38, 46, 48], [45, 45, 50, 48, 45, 45, 52, 48], [40, 40, 43, 45, 40, 40, 47, 45]];
+  const BASSES = [[0, -1, -1, -1, 7, -1, 12, -1, 0, -1, -1, 7, -1, -1, 10, -1], [0, -1, -1, 0, -1, -1, 7, -1, 0, -1, 12, -1, 7, -1, 10, -1], [0, -1, 12, -1, 0, -1, 12, -1, 0, -1, 12, -1, 0, 7, 10, 12]];
+  const LEADS = [[[72, 0, 0, 0, 77, 0, 76, 0, 72, 0, 0, 0, 0, 0, 0, 0], [74, 0, 0, 72, 0, 0, 69, 0, 0, 0, 0, 0, 72, 0, 74, 0]],
+    [[76, 0, 0, 79, 0, 0, 81, 0, 0, 79, 0, 76, 0, 0, 74, 0], [0, 0, 72, 0, 74, 0, 76, 0, 0, 0, 0, 0, 79, 0, 76, 0]],
+    [[71, 0, 74, 0, 76, 0, 0, 74, 0, 71, 0, 0, 76, 0, 79, 0], [83, 0, 81, 0, 79, 0, 76, 0, 0, 0, 0, 0, 74, 0, 76, 0]]];
+  let ROOT, BASS, LEAD;
   function note(s, t, beat) {
     if (s < 0) { if (s % 4 === 0) { tone(880, t, .09, .16, 'square'); } return; }
-    const bar = Math.floor(s / 16), k = s % 16, root = ROOT[bar % 8], mash = [9, 10, 18, 19].includes(bar);
+    const bar = Math.floor(s / 16), k = s % 16, root = ROOT[bar % 8], joget = bar % 2 === 1;
     if (k % 4 === 0) { tone(130, t, .22, .55, 'sine', 45); }
-    if (k === 4 || k === 12) { hiss(1800, t, .12, .28); }
+    if (k === 4 || (k === 12 && !joget)) hiss(1800, t, .12, .28);
+    if (joget && k === 8) { hiss(1500, t, .3, .5, .7); tone(hz(root + 36), t, .3, .12, 'square'); tone(hz(root + 43), t, .3, .09, 'square'); } // saatnya JOGET
+    if (joget && k >= 4 && k < 8) hiss(2600, t, .05, .06 + (k - 4) * .035);
     if (k % 2 === 0) hiss(8000, t, .035, k % 4 === 2 ? .14 : .06);
     if ([3, 6, 11, 14, 15].includes(k)) tone(k % 2 ? 330 : 250, t, .11, .2, 'sine', k % 2 ? 250 : 150);
     if (BASS[k] >= 0) tone(hz(root + BASS[k]), t, beat * .42, .2, 'sawtooth');
     if (k % 8 === 4) for (const i of [12, 15, 19]) tone(hz(root + i), t, .1, .05, 'square');
     const l = LEAD[bar % 2][k];
-    if (l && bar % 8 > 1) tone(hz(l + (mash ? 12 : 0)), t, .17, .085, 'square');
-    if (mash) hiss(3000 + k * 250, t, .05, .1);
+    if (l && bar % 8 > 1) tone(hz(l), t, .17, .085, 'square');
   }
   // t0: performance.now() saat ketukan pertama.
-  function music(t0, beat, bars) {
-    stop();
+  function music(t0, beat, bars, song) {
+    stop(); ROOT = ROOTS[song]; BASS = BASSES[song]; LEAD = LEADS[song];
     let s = -16;
     const q = beat / 4;
     timer = setInterval(() => {
@@ -63,13 +67,13 @@ const SOUND = (() => {
   }
   function stop() { clearInterval(timer); }
   const FX = {
-    pas: t => { tone(1175, t, .09, .13); tone(1568, t + .04, .12, .12); },
-    oke: t => tone(880, t, .09, .11),
-    salah: t => tone(190, t, .22, .16, 'sawtooth', 90),
-    sasak: t => hiss(2400 + Math.random() * 1500, t, .05, .22),
-    kipas: t => { hiss(700, t, 1.2, .4, .6); tone(300, t, .5, .1, 'sine', 700); },
-    kirim: t => { [659, 880, 1175].forEach((f, i) => tone(f, t + i * .06, .12, .13, 'square')); },
-    naik: t => { [523, 659, 784, 1047].forEach((f, i) => tone(f, t + i * .05, .16, .1)); },
+    p0: t => tone(587, t, .07, .1), p1: t => tone(494, t, .07, .1), p2: t => tone(880, t, .07, .1), p3: t => tone(698, t, .07, .1),
+    ulang: t => tone(190, t, .14, .13, 'sawtooth', 110),
+    n0: t => { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, t + i * .04, .2, .12)); },
+    n1: t => { tone(1047, t, .12, .13); tone(1319, t + .06, .16, .12); },
+    n2: t => tone(880, t, .14, .12),
+    n3: t => tone(440, t, .16, .12),
+    n4: t => tone(190, t, .3, .16, 'sawtooth', 80),
     menang: t => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, t + i * .12, i === 5 ? .7 : .16, .17, 'square')); },
     kalah: t => { [392, 349, 311, 262].forEach((f, i) => tone(f, t + i * .2, .3, .14, 'sawtooth')); }
   };

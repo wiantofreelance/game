@@ -1,43 +1,40 @@
 // Jalankan: node test.js
 require('./rules.js');
 const assert = require('assert');
-const { chart, Player, Bot, LEN, OKE } = KRIBO;
-const run = (c, fn) => { const p = new Player(c); fn(p); p.tick(LEN + 1); return p; };
-const avg = {};
-const add = (k, v) => (avg[k] = (avg[k] || 0) + v / 200);
-
-for (let seed = 1; seed <= 200; seed++) {
-  const c = chart(seed), again = chart(seed);
-  assert.deepStrictEqual(c, again, 'kedua pemain harus mendapat gerakan yang sama');
-  c.notes.forEach((n, i) => {
-    assert(n.t >= 0 && n.t < LEN && [0, 1, 2].includes(n.lane));
-    assert(!c.zones.some(z => n.t >= z.from && n.t < z.to), 'tidak ada gerakan di bagian sasak');
-    if (i) assert(n.t > c.notes[i - 1].t);
-  });
-
-  const perfect = run(c, p => c.notes.forEach(n => assert.strictEqual(p.press(n.lane, n.t).k, 'pas')));
-  assert.strictEqual(perfect.best, c.notes.length);
-  assert.strictEqual(perfect.salah, 0);
-
-  const late = run(c, p => c.notes.forEach(n => assert.strictEqual(p.press(n.lane, n.t + .1).k, 'oke')));
-  const wrong = run(c, p => c.notes.forEach(n => assert.strictEqual(p.press((n.lane + 1) % 3, n.t).k === 'pas', false)));
-  const idle = run(c, () => {});
-  assert.strictEqual(idle.salah, c.notes.length);
-  assert.strictEqual(idle.h, 10);
-
-  // Menekan semua tombol tanpa melihat tidak boleh menang.
-  const spam = run(c, p => { for (let t = 0, i = 0; t < LEN; t += .08) p.press(i++ % 3, t); });
-  const bot = new Bot(c);
-  for (let t = -2; t < LEN + 1; t += 1 / 60) bot.tick(t);
-  assert(spam.h < bot.p.h, `spam ${spam.h} mengalahkan bot ${bot.p.h}`);
-  assert(perfect.h > bot.p.h && perfect.h > late.h);
-
-  // Batas waktu
-  const n = c.notes[0], p = new Player(c);
-  assert.strictEqual(p.tick(n.t + OKE - .001), 0);
-  assert.strictEqual(p.tick(n.t + OKE + .001), 1);
-
-  add('gerakan', c.notes.length); add('sempurna', perfect.h); add('telat', late.h); add('bot', bot.p.h); add('spam', spam.h); add('salah', wrong.h);
+const { song, Player, Bot, ROUNDS, flip, WINDOW, TEMPO } = JOGET;
+const want = a => a.red ? flip(a.d) : a.d;
+// Memainkan satu ronde: semua panah lalu JOGET dengan selisih d detik.
+function play(p, R, d = 0, skip = 0) {
+  p.tick(R.start + .01);
+  R.arrows.slice(0, R.arrows.length - skip).forEach((a, i) => assert.strictEqual(p.press(want(a), R.start + .1 + i * .1).k, 'panah'));
+  return p.hit(R.hit + d);
 }
-for (const k in avg) avg[k] = Math.round(avg[k]);
-console.log('Semua tes lulus. Rata-rata tinggi (cm):', avg);
+for (let seed = 1; seed <= 300; seed++) for (let tempo = 0; tempo < TEMPO.length; tempo++) {
+  const s = song(seed, tempo);
+  assert.deepStrictEqual(s, song(seed, tempo));
+  assert.strictEqual(s.rounds.length, ROUNDS);
+  const p = new Player(s);
+  for (const R of s.rounds) assert.strictEqual(play(p, R).g, 0);
+  assert.strictEqual(p.score, s.max); assert.strictEqual(p.best, ROUNDS);
+  assert(s.rounds.slice(0, 12).every(R => R.arrows.every(a => !a.red)) && s.rounds[13].arrows.some(a => a.red));
+}
+const s = song(7, 1), R = s.rounds[0], one = (d, skip) => play(new Player(s), R, d, skip);
+assert.deepStrictEqual([0, .09, -.15, .24, -.4].map(d => one(d).g), [0, 1, 2, 3, 4]);
+assert.strictEqual(one(-.4).why, 'cepat'); assert.strictEqual(one(0, 1).why, 'kurang');
+assert.strictEqual(new Player(s).hit(R.start + .1).k, 'diam'); // tertekan jauh sebelum waktunya
+{ // Salah panah mengulang deretan dari awal, lalu masih bisa diselesaikan.
+  const p = new Player(s); p.press(want(R.arrows[0]), .1);
+  assert.strictEqual(p.press((want(R.arrows[1]) + 1) % 4, .2).k, 'ulang'); assert.strictEqual(p.typed, 0);
+  assert.strictEqual(play(p, R).g, 0);
+}
+{ // Panah merah harus dibalik.
+  const M = s.rounds[13], p = new Player(s); p.tick(M.start + .01); let i = M.arrows.findIndex(a => a.red);
+  M.arrows.slice(0, i).forEach(a => p.press(want(a), M.start + .1));
+  assert.strictEqual(p.press(M.arrows[i].d, M.start + .2).k, 'ulang');
+}
+{ // Diam saja: semua Miss dan skor 0. Setelah dinilai, tekan lagi tidak dihitung.
+  const p = new Player(s); p.tick(s.len); assert.strictEqual(p.count[4], ROUNDS); assert.strictEqual(p.score, 0);
+  const q = new Player(s); play(q, R); assert.strictEqual(q.hit(R.hit + WINDOW[0] + .01).k, 'diam'); assert.strictEqual(q.now, 1);
+}
+const avg = skill => { let x = 0; for (let i = 0; i < 300; i++) { const b = new Bot(s, skill); for (let t = 0; t < s.len; t += .1) b.tick(t); assert.strictEqual(b.p.now, ROUNDS); x += b.p.score / s.max; } return +(x / 300).toFixed(2); };
+console.log('Semua tes lulus.', { detik: TEMPO.map((_, i) => Math.round(song(1, i).len)), bot: [.95, .7, .45].map(avg) });

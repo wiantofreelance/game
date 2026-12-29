@@ -1,9 +1,10 @@
-/* Aturan Ayam Kribo: urutan gerakan, penilaian ketukan, dan tinggi rambut. Tidak menyentuh layar atau suara. */
+/* Aturan Joget Kribo: deretan panah, penilaian ketukan, dan skor. Tidak menyentuh layar atau suara.
+   Satu ronde = 4 ketukan besar (8 ketukan musik). Panah muncul di ketukan 1, JOGET ditekan tepat di ketukan 4. */
 (function (root) {
   'use strict';
-  const BPM = 116, BEAT = 60 / BPM, BARS = 20, LEN = BARS * 4 * BEAT;
-  const PAS = .07, OKE = .15;          // selisih waktu yang masih diterima, dalam detik
-  const MASH = [[9, 11], [18, 20]];    // bar "Sasak!": tekan tombol apa saja secepatnya
+  const ROUNDS = 20, MAX = 4, TEMPO = [{ name: 'Santai', bpm: 100 }, { name: 'Sedang', bpm: 116 }, { name: 'Cepat', bpm: 132 }];
+  const GRADE = ['Perfect', 'Great', 'Cool', 'Bad', 'Miss'], PAY = [1, .7, .4, .15, 0], WINDOW = [.055, .105, .165, .25];
+  const LEFT = 0, DOWN = 1, UP = 2, RIGHT = 3, flip = d => 3 - d; // kiri<->kanan, bawah<->atas
 
   function random(seed) {
     let a = seed >>> 0;
@@ -14,94 +15,70 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  // Seed yang sama menghasilkan urutan yang sama, jadi kedua pemain mendapat gerakan yang persis sama.
-  function chart(seed) {
-    const rnd = random(seed), notes = [];
-    const zones = MASH.map(([a, b]) => ({ from: a * 4 * BEAT, to: b * 4 * BEAT }));
-    for (let bar = 0; bar < BARS; bar++) {
-      if (MASH.some(([a, b]) => bar >= a && bar < b)) continue;
-      const level = bar < 4 ? 0 : bar < 9 ? 1 : 2;
-      for (let half = 0; half < 8; half++) {
-        const on = half % 2 === 0, strong = half % 4 === 0;
-        const p = on ? (strong ? 1 : [.4, .85, .95][level]) : [0, .16, .4][level];
-        if (rnd() >= p) continue;
-        let lane = Math.floor(rnd() * 3);
-        const n = notes.length;
-        if (n > 1 && notes[n - 1].lane === lane && notes[n - 2].lane === lane) lane = (lane + 1) % 3;
-        notes.push({ t: (bar * 4 + half / 2) * BEAT, lane });
+  const chainBonus = n => 1 + Math.min(5, Math.max(0, n - 1)) * .2; // Perfect beruntun, sampai dua kali lipat
+  // Seed yang sama menghasilkan deretan yang sama untuk semua pemain.
+  function song(seed, tempo) {
+    const rnd = random(seed), beat = 60 / TEMPO[tempo].bpm, big = beat * 2, rounds = [];
+    for (let r = 0; r < ROUNDS; r++) {
+      const last = r === ROUNDS - 1, n = last ? 9 : r < 3 ? 4 : r < 6 ? 5 : r < 9 ? 6 : r < 12 ? 7 : r < 15 ? 6 : 8;
+      const arrows = [];
+      while (arrows.length < n) {
+        const d = Math.floor(rnd() * 4), k = arrows.length;
+        if (k > 1 && arrows[k - 1].d === d && arrows[k - 2].d === d) continue;
+        arrows.push({ d, red: false });
       }
+      // Panah merah: tekan arah kebalikannya.
+      if (r >= 12 && !last) for (let k = r < 15 ? 1 : 2; k > 0;) { const a = arrows[Math.floor(rnd() * n)]; if (!a.red) { a.red = true; k--; } }
+      const start = r * big * 4;
+      rounds.push({ r, arrows, start, hit: start + big * 3, end: start + big * 4, pay: n * 100 * (last ? 2 : 1), last });
     }
-    return { notes, zones };
+    const max = rounds.reduce((s, R, i) => s + Math.round(R.pay * chainBonus(i + 1)), 0);
+    return { beat, big, rounds, len: rounds[ROUNDS - 1].end, max, tempo };
   }
+  const grade = d => { const i = WINDOW.findIndex(w => Math.abs(d) <= w); return i < 0 ? 4 : i; };
 
   class Player {
-    constructor(c) {
-      this.chart = c;
-      this.done = new Array(c.notes.length).fill(null);
-      this.first = 0; // gerakan pertama yang belum dinilai
-      Object.assign(this, { h: 10, combo: 0, best: 0, pas: 0, oke: 0, salah: 0, lastMash: -1 });
-    }
-    get mult() { return 1 + Math.min(4, Math.floor(this.combo / 8)) * .5; }
-    zone(t) { return this.chart.zones.find(z => t >= z.from && t < z.to) || null; }
-    fail(i) {
-      if (i >= 0) this.done[i] = 'salah';
-      this.salah++; this.combo = 0;
-      this.h = Math.max(10, this.h - 4 - this.h * .02);
-    }
-    // Gerakan yang terlewat. Mengembalikan jumlahnya.
+    constructor(s) { this.song = s; this.now = 0; this.typed = 0; this.score = 0; this.chain = 0; this.best = 0; this.count = [0, 0, 0, 0, 0]; }
+    // Memindahkan ke ronde yang sedang berjalan. Ronde yang tidak dijawab menjadi Miss.
     tick(t) {
-      let n = 0;
-      while (this.first < this.done.length && (this.done[this.first] || this.chart.notes[this.first].t < t - OKE)) {
-        if (!this.done[this.first]) { this.fail(this.first); n++; }
-        this.first++;
-      }
-      return n;
+      const out = [];
+      while (this.now < ROUNDS && t > this.song.rounds[this.now].hit + WINDOW[3]) out.push(this.settle(4, 'lewat', 0));
+      return out;
     }
-    press(lane, t) {
-      this.tick(t);
-      let same = -1, any = -1;
-      const { notes } = this.chart, gap = i => Math.abs(notes[i].t - t);
-      for (let i = this.first; i < notes.length && notes[i].t <= t + OKE; i++) {
-        if (this.done[i]) continue;
-        if (any < 0 || gap(i) < gap(any)) any = i;
-        if (notes[i].lane === lane && (same < 0 || gap(i) < gap(same))) same = i;
-      }
-      if (same >= 0) {
-        const k = gap(same) <= PAS ? 'pas' : 'oke';
-        this.done[same] = k; this[k]++;
-        this.combo++; this.best = Math.max(this.best, this.combo);
-        this.h += (k === 'pas' ? 3 : 1.6) * this.mult;
-        return { k, i: same, attack: this.combo % 15 === 0 };
-      }
-      if (any >= 0) { this.fail(any); return { k: 'salah', i: any }; }
-      if (this.zone(t)) {
-        if (t - this.lastMash < .07) return { k: 'diam' };
-        this.lastMash = t; this.h += 1.3;
-        return { k: 'sasak' };
-      }
-      if (t < 0 || t > LEN) return { k: 'diam' };
-      this.combo = 0; this.h = Math.max(10, this.h - 2);
-      return { k: 'kosong' };
+    settle(g, why, d) {
+      const R = this.song.rounds[this.now++];
+      this.chain = g === 0 ? this.chain + 1 : 0; this.best = Math.max(this.best, this.chain); this.count[g]++;
+      const pts = Math.round(R.pay * PAY[g] * chainBonus(this.chain));
+      this.score += pts; this.typed = 0;
+      return { k: 'nilai', r: R.r, g, why, d, pts, chain: this.chain };
+    }
+    // Ronde yang sudah tampil. Setelah dinilai, menunggu ronde berikutnya mulai.
+    active(t) { const R = this.song.rounds[this.now]; return R && t >= R.start ? R : null; }
+    press(dir, t) {
+      const R = this.active(t);
+      if (!R || this.typed >= R.arrows.length || t > R.hit + WINDOW[3]) return { k: 'diam' };
+      const a = R.arrows[this.typed];
+      if ((a.red ? flip(a.d) : a.d) === dir) { this.typed++; return { k: 'panah', full: this.typed === R.arrows.length }; }
+      this.typed = 0; // salah satu, ulang dari awal
+      return { k: 'ulang' };
+    }
+    hit(t) {
+      const R = this.active(t);
+      if (!R || t > R.hit + WINDOW[3] || t < R.hit - this.song.big) return { k: 'diam' }; // terlalu awal diabaikan
+      if (this.typed < R.arrows.length) return this.settle(4, 'kurang', 0);
+      const d = t - R.hit, g = grade(d);
+      return this.settle(g, g === 4 || g === 3 ? (d < 0 ? 'cepat' : 'lambat') : '', d);
     }
   }
-  // Lawan latihan. Menekan lewat aturan yang sama dengan pemain.
+  // Lawan latihan. Nilainya diacak sesuai kemampuan, lewat hitungan skor yang sama.
   class Bot {
-    constructor(c, skill = .88) {
-      this.p = new Player(c);
-      this.plan = c.notes.map(n => ({ t: n.t + (Math.random() - .5) * .2, lane: Math.random() < skill ? n.lane : -1 }));
-      this.n = 0; this.mash = 0;
-    }
+    constructor(s, skill) { this.p = new Player(s); this.skill = skill; }
     tick(t) {
-      let move = -1, attack = false;
-      while (this.n < this.plan.length && this.plan[this.n].t <= t) {
-        const a = this.plan[this.n++];
-        if (a.lane < 0) continue;
-        attack = !!this.p.press(a.lane, a.t).attack || attack; move = a.lane;
-      }
-      if (this.p.zone(t) && t - this.mash > .17) { this.mash = t; this.p.press(0, t); move = Math.floor(Math.random() * 3); }
-      this.p.tick(t);
-      return { move, attack };
+      const p = this.p, R = this.p.song.rounds[p.now];
+      if (!R || t < R.hit + .05) return null;
+      const x = Math.random() + (R.arrows.length - 4) * .03 + (1 - this.skill) * .6;
+      return p.settle(x < .3 ? 0 : x < .62 ? 1 : x < .85 ? 2 : x < 1 ? 3 : 4, '', 0);
     }
   }
-  root.KRIBO = { BPM, BEAT, BARS, LEN, OKE, chart, Player, Bot, random };
+  root.JOGET = { ROUNDS, MAX, TEMPO, GRADE, WINDOW, LEFT, DOWN, UP, RIGHT, flip, song, grade, chainBonus, Player, Bot };
 })(globalThis);

@@ -1,22 +1,26 @@
-/* Menu, room, dan jalannya permainan. Tiap HP menjalankan jogetnya sendiri dengan urutan gerakan yang sama,
-   lalu hanya tinggi rambut yang dikirim. Jadi koneksi lambat tidak mengganggu ketepatan tekanan. */
+/* Menu, room, dan jalannya permainan. Tiap HP memainkan lagunya sendiri dengan deretan panah yang sama,
+   lalu hanya nilai tiap ronde yang dikirim. Jadi koneksi lambat tidak mengganggu ketukan. */
 {
-  const PREFIX = 'duel-kribo-w4n8rt53-';
+  const PREFIX = 'joget-kribo-q5v9rm31-';
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  const { BEAT, BARS, LEN } = KRIBO, LEAD = 4 * BEAT + .8;
-  const COLORS = ['#2fb7c4', '#ffc93c', '#ff7a59'];
+  const { ROUNDS, MAX, TEMPO, GRADE } = JOGET;
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan tidak tersedia */ } };
+  const num = n => Math.round(n).toLocaleString('id-ID');
   const token = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
   const cleanName = s => String(s || '').trim().slice(0, 14);
+  const int = (x, top) => Math.max(0, Math.min(top, Math.floor(Number(x)) || 0));
+  const ICON = [0, 1, 2, 3].map(d => $('keys').children[d].innerHTML);
 
   let myName = cleanName(load('kribo-name') || load('mj-name'));
   let typed = /^#\d{5}$/.test(location.hash) ? location.hash.slice(1) : '', status = '';
-  let screen = 'home';        // home | wait | lobby | play | result
-  let role = null;            // null = lawan bot | host | guest
-  let code = '', rival = null, wins = [0, 0];
-  let net = null, link = null, tries = [], heard = 0, session = 0;
-  let game = null;
+  let screen = 'home';             // home | wait | lobby | busy | play | result
+  let role = null, solo = false;   // host | guest
+  let code = '', me = 0, session = 0, net = null, link = null, tries = [], heard = 0;
+  let list = [];                   // { id, name, look, score, count, best, on }
+  let game = null, tempo = 1, record = false;
+  let players = [], nextId = 1, ended = new Set(); // hanya di pembuat room
+  const dancers = new Map();
 
   let toastTimer;
   function toast(m) { const el = $('toast'); el.textContent = m; el.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 2200); }
@@ -29,43 +33,74 @@
     tries.forEach(c => c.end());
     net = link = null; tries = [];
   }
+  function all(m) { for (const p of players) send(m, p.conn); got(m); } // pembuat room menjalankan pesannya juga
+  const pub = () => players.map(p => ({ id: p.id, name: p.name, look: p.look, score: p.score, count: p.count, best: p.best, on: p.on }));
+  const roomMsg = () => ({ t: 'room', list: pub(), tempo });
+  function newPlayer(name, extra) {
+    const look = [0, 1, 2, 3].find(l => !players.some(p => p.look === l));
+    return { id: nextId++, name, look, score: 0, count: [0, 0, 0, 0, 0], best: 0, on: true, ...extra };
+  }
   function openRoom() {
     if (!RELAY.available()) return go('home', 'Bagian koneksi gagal dimuat. Periksa internet, lalu muat ulang.');
     hangUp();
     const my = session, alive = () => my === session;
-    role = 'host'; rival = null; wins = [0, 0];
+    role = 'host'; solo = false; nextId = 1; players = []; players.push(newPlayer(myName)); me = players[0].id; list = pub();
     code = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000);
     go('wait', 'Membuat room…');
     let up = false;
     net = RELAY.host(PREFIX + code, {
-      accept: alive,
+      accept: alive, onBack() {},
       onReady() { if (alive() && !up) { up = true; go('lobby'); } },
-      onBack() {},
       onConn(c) {
+        const mine = () => players.find(p => p.conn === c);
         c.on('data', m => {
           if (!alive() || !m) return;
-          if (m.t === 'join') {
-            const tok = String(m.token || '');
-            if (rival && rival.token !== tok) { c.send({ t: 'full' }); return void setTimeout(() => c.close(), 500); }
-            const old = link; link = c; heard = Date.now();
-            if (old && old !== c) old.close();
-            rival = { name: cleanName(m.name) || 'Teman', token: tok };
-            send({ t: 'hi', name: myName });
-            if (screen === 'lobby') render();
-            toast(rival.name + ' masuk');
-          } else if (c === link) got(m);
+          if (m.t === 'join') return enter(c, m);
+          const p = mine(); if (!p) return;
+          p.heard = Date.now();
+          if (!p.on) { p.on = true; all(roomMsg()); }
+          if (m.t === 'r') scored(p, m);
+          else if (m.t === 'end') { ended.add(p.id); checkEnd(); }
+          else if (m.t === 'sync') catchUp(p);
+          else if (m.t === 'leave') drop(p, true);
         });
-        c.on('close', () => { if (alive() && c === link) lost(); });
+        c.on('close', () => { const p = alive() && mine(); if (p) drop(p, false); });
       }
     });
     setTimeout(() => { if (alive() && !up) { hangUp(); go('home', 'Room belum bisa dibuat. Periksa internet, lalu coba lagi.'); } }, 20000);
+  }
+  function enter(c, m) {
+    const tok = String(m.token || '').slice(0, 60);
+    let p = players.find(x => x.token && x.token === tok);
+    if (!p) {
+      if (players.length >= MAX) { send({ t: 'full' }, c); return void setTimeout(() => c.close(), 800); }
+      const base = cleanName(m.name) || 'Teman'; let name = base; // nama kembar diberi nomor
+      for (let i = 2; players.some(x => x.name.toLowerCase() === name.toLowerCase()); i++) name = `${base.slice(0, 12)} ${i}`;
+      p = newPlayer(name, { token: tok, late: screen === 'play' }); players.push(p);
+    }
+    const old = p.conn; p.conn = c; p.on = true; p.heard = Date.now();
+    if (old && old !== c) old.close();
+    send({ t: 'hi', id: p.id }, c);
+    all(roomMsg()); catchUp(p);
+    toast(p.name + ' masuk');
+  }
+  function catchUp(p) {
+    send(roomMsg(), p.conn);
+    send(screen === 'play' ? { t: 'busy' } : screen === 'result' ? { t: 'final', list: pub() } : { t: 'lobby' }, p.conn);
+  }
+  // Saat lagu berjalan, tempat pemain yang terputus tetap disimpan.
+  function drop(p, left) {
+    toast(p.name + (left ? ' keluar' : ' terputus'));
+    if (left || screen !== 'play') players = players.filter(x => x !== p); else { p.on = false; p.conn = null; }
+    all(roomMsg()); checkEnd();
   }
   function joinRoom(again) {
     if (!RELAY.available()) return go('home', 'Bagian koneksi gagal dimuat. Periksa internet, lalu muat ulang.');
     hangUp();
     const my = session, alive = () => my === session;
-    role = 'guest'; if (!again) wins = [0, 0];
-    go('wait', again ? 'Terputus, menyambung lagi…' : `Masuk ke room ${code}…`);
+    role = 'guest'; solo = false;
+    if (screen === 'play') toast('Terputus, lanjutkan jogetnya. Menyambung lagi…');
+    else go('wait', again ? 'Terputus, menyambung lagi…' : `Masuk ke room ${code}…`);
     for (let i = 0; i < RELAY.routes; i++) {
       const c = RELAY.guest(PREFIX + code, i, () => {});
       tries.push(c);
@@ -73,168 +108,180 @@
         if (!alive() || link) return c.end();
         link = c; heard = Date.now();
         tries.forEach(x => { if (x !== c) x.end(); });
-        c.on('data', m => { if (alive() && m) got(m); });
-        c.on('close', () => { if (alive()) lost(); });
+        c.on('data', m => { if (alive() && m) { heard = Date.now(); got(m); } });
+        c.on('close', () => { if (alive()) { link = null; joinRoom(true); } });
         send({ t: 'join', name: myName, token });
+        if (screen === 'play' && game && game.p) { report(null); if (game.waiting) send({ t: 'end' }); }
       });
     }
-    setTimeout(() => { if (alive() && !link) { hangUp(); go('home', `Room ${code} tidak ditemukan. Periksa kodenya, dan pastikan pembuat room masih membuka halamannya.`); } }, 15000);
-  }
-  function lost() {
-    link = null;
-    if (screen === 'play' && game) { game.gone = true; return toast('Lawan terputus, lanjutkan jogetnya'); }
-    if (role === 'host') { rival = null; go('lobby'); toast('Lawan keluar'); } else joinRoom(true);
-  }
-  function got(m) {
-    heard = Date.now();
-    if (m.t === 'hi') { rival = { name: cleanName(m.name) || 'Teman' }; go('lobby'); }
-    else if (m.t === 'full') { hangUp(); go('home', 'Room itu sudah berisi 2 orang.'); }
-    else if (m.t === 'leave') { if (role === 'host') lost(); else { hangUp(); go('home', 'Pembuat room keluar.'); } }
-    else if (m.t === 'start' && role === 'guest') begin(m.seed >>> 0);
-    else if (m.t === 'again' && role === 'host' && screen !== 'play') startDuel();
-    else if (game && rival) {
-      if (m.t === 's' || m.t === 'end') {
-        const h = Number(m.h);
-        if (Number.isFinite(h)) game.b.h = Math.max(10, Math.min(2000, h));
-        if ([0, 1, 2].includes(m.m)) SCENE.dance(game.b, m.m, performance.now()); else if (m.m === -1) SCENE.dance(game.b, 'gagal', performance.now());
-        if (m.t === 'end') { game.rivalEnd = true; if (game.waiting) finish(); }
-      } else if (m.t === 'atk') blow();
-    }
+    setTimeout(() => {
+      if (!alive() || link) return;
+      hangUp();
+      if (screen !== 'play') go('home', `Room ${code} tidak ditemukan. Periksa kodenya, dan pastikan pembuat room masih membuka halamannya.`);
+    }, 15000);
   }
   setInterval(() => {
-    if (!link) return;
-    send({ t: 'ping' });
-    // Longgar di ruang tunggu, karena orang berpindah aplikasi untuk membagikan kode.
-    if (Date.now() - heard > (screen === 'play' ? 15000 : 90000)) { const c = link; if (c.end && role === 'guest') c.end(); else c.close(); if (link) lost(); }
+    if (role === 'guest' && link) {
+      send({ t: 'ping' });
+      if (Date.now() - heard > (screen === 'play' ? 20000 : 90000)) { link = null; joinRoom(true); }
+    } else if (role === 'host' && !solo) {
+      const now = Date.now();
+      for (const p of players.slice()) {
+        if (!p.conn) continue;
+        send({ t: 'ping', s: screen }, p.conn);
+        const quiet = now - p.heard;
+        if (screen === 'play') { if (p.on && quiet > 14000) { p.on = false; all(roomMsg()); checkEnd(); } }
+        else if (quiet > 90000) p.conn.close();
+      }
+    }
   }, 4000);
 
-  /* ---------- Permainan ---------- */
-  function startDuel() {
-    const seed = crypto.getRandomValues(new Uint32Array(1))[0];
-    if (role === 'host') { if (!link) return toast('Tunggu lawan masuk dulu'); send({ t: 'start', seed }); }
-    begin(seed);
+  /* ---------- Pembuat room ---------- */
+  function start() {
+    if (role !== 'host') return;
+    if (!solo && players.length < 2) return toast('Tunggu minimal satu teman masuk');
+    players.forEach(p => { p.score = p.best = 0; p.count = [0, 0, 0, 0, 0]; p.late = false; });
+    ended = new Set();
+    all({ t: 'start', seed: crypto.getRandomValues(new Uint32Array(1))[0], tempo, list: pub() });
+    players.forEach(p => { if (p.skill) p.bot = new JOGET.Bot(game.song, p.skill); });
   }
-  function begin(seed) {
+  function scored(p, m) {
+    if (screen !== 'play' || p.late) return;
+    p.score = int(m.score, game.song.max); p.best = int(m.best, ROUNDS);
+    if (Array.isArray(m.count)) p.count = [0, 1, 2, 3, 4].map(i => int(m.count[i], ROUNDS));
+    all({ t: 'r', id: p.id, g: m.g === null ? null : int(m.g, 4), r: int(m.r, ROUNDS - 1), list: pub() });
+  }
+  function checkEnd() {
+    if (role === 'host' && screen === 'play' && ended.has(me) && players.every(p => !p.on || p.late || p.skill || ended.has(p.id))) all({ t: 'final', list: pub() });
+  }
+
+  /* ---------- Pesan, dijalankan di semua layar ---------- */
+  function got(m) {
+    if (Array.isArray(m.list)) list = m.list.slice(0, MAX).map(p => ({ id: +p.id, name: cleanName(p.name), look: int(p.look, 3), score: +p.score || 0, best: +p.best || 0, count: [0, 1, 2, 3, 4].map(i => int((p.count || [])[i], ROUNDS)), on: !!p.on }));
+    switch (m.t) {
+      case 'hi': me = +m.id; break;
+      case 'full': hangUp(); return go('home', `Room itu sudah penuh. Maksimal ${MAX} pemain.`);
+      case 'leave': hangUp(); SOUND.stop(); game = role = null; list = []; dancers.clear(); return go('home', 'Pembuat room keluar, jadi room ditutup.');
+      case 'room':
+        if (role === 'guest') tempo = int(m.tempo, TEMPO.length - 1);
+        if (screen === 'play') chips(); else if (screen === 'lobby' || screen === 'result') render();
+        break;
+      case 'lobby': if (role === 'guest' && screen !== 'play') { game = null; go('lobby'); } break;
+      case 'busy': if (screen !== 'play') go('busy'); break;
+      case 'start': begin(m.seed >>> 0, int(m.tempo, TEMPO.length - 1)); break;
+      case 'r': if (screen === 'play') { if (m.id !== me && m.g !== null) perform(m.id, m.r, m.g); chips(); } break;
+      case 'final': if (screen !== 'play' || game.waiting) finish(); break;
+      case 'ping': // ada pesan yang terlewat saat jaringan putus sebentar
+        if (role === 'guest' && m.s && screen !== 'wait' && (m.s === 'play' ? !['play', 'busy'].includes(screen) : screen === 'busy' || (screen === 'play' && game.waiting))) send({ t: 'sync' });
+    }
+  }
+
+  /* ---------- Permainan ---------- */
+  function begin(seed, tp) {
     SOUND.open();
-    const chart = KRIBO.chart(seed), meLook = role === 'guest' ? 1 : 0;
-    game = {
-      chart, p: new KRIBO.Player(chart), bot: role ? null : new KRIBO.Bot(chart, .9),
-      a: SCENE.newDancer(meLook), b: SCENE.newDancer(1 - meLook),
-      t0: performance.now() + LEAD * 1000, gust: 0, sent: 0, move: null, mark: 0, last: '', flash: 0, seenZone: null, count: 9
-    };
-    $('nameA').textContent = myName; $('nameB').textContent = role ? rival.name : 'Kang Bot';
-    SOUND.music(game.t0, BEAT, BARS);
+    const s = JOGET.song(seed, tp);
+    dancers.clear();
+    game = { song: s, p: new JOGET.Player(s), t0: performance.now() + (4 * s.beat + 1) * 1000, last: new Map(), plan: [], shown: -1 };
+    SOUND.music(game.t0, s.beat, ROUNDS * 2, tp);
     go('play');
-    shout('Siap-siap…');
+    shout('Siap-siap!', '', 'Ketik panahnya, lalu JOGET di ketukan ke-4');
   }
   const songTime = () => (performance.now() - game.t0) / 1000;
-  function shout(text) { const el = $('shout'); el.textContent = text; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(shout.t); shout.t = setTimeout(() => (el.textContent = ''), 1100); }
-  function blow() { if (screen !== 'play') return; game.gust = performance.now() + 3200; SOUND.play('kipas'); shout('Kena kipas angin!'); }
-  const WORD = { pas: 'PAS!', oke: 'Oke', salah: 'Salah!', kosong: 'Kecepetan!', lewat: 'Lewat!' };
-
-  function press(lane) {
-    if (screen !== 'play' || !game || game.waiting) return;
-    const t = songTime(), r = game.p.press(lane, t), now = performance.now();
-    if (r.k === 'diam') return;
-    const bad = r.k === 'salah' || r.k === 'kosong';
-    SCENE.dance(game.a, bad ? 'gagal' : lane, now);
-    SOUND.play(bad ? 'salah' : r.k);
-    game.last = WORD[r.k] || ''; game.flash = now; game.flashColor = bad ? '#d9412c' : COLORS[lane];
-    game.move = bad ? -1 : lane;
-    if (r.attack) { SOUND.play('kirim'); shout('Kipas angin dikirim!'); if (role) send({ t: 'atk' }); else game.botGust = now + 3200; }
+  function shout(text, cls = '', small = '') { const el = $('shout'); el.innerHTML = esc(text) + (small ? `<small>${esc(small)}</small>` : ''); el.className = cls; void el.offsetWidth; el.classList.add('go'); clearTimeout(shout.t); shout.t = setTimeout(() => (el.textContent = ''), 1300); }
+  const dancer = p => { if (!dancers.has(p.id)) dancers.set(p.id, SCENE.newDancer(p.look)); return dancers.get(p.id); };
+  // Setelah JOGET, penari memperagakan panah terakhirnya mengikuti ketukan.
+  function perform(id, r, g) {
+    const who = list.find(p => p.id === id); if (!who) return;
+    const d = dancer(who), now = performance.now(), R = game.song.rounds[r], step = game.song.beat * 500;
+    game.last.set(id, g);
+    game.plan = game.plan.filter(x => x.d !== d);
+    if (g === 4) return SCENE.dance(d, 'gagal', now);
+    const n = [5, 4, 3, 2][g];
+    R.arrows.slice(-n).forEach((a, i) => game.plan.push({ d, m: a.d, at: now + i * step, hold: step * .9 }));
+    if (g === 0) game.plan.push({ d, m: 'gaya', at: now + Math.min(n, R.arrows.length) * step, hold: 500 });
   }
-  const MARKS = [[60, 'Kribo pemula!'], [120, 'Lewat tenda sate!'], [220, 'Lebih tinggi dari bianglala!'], [320, 'Nyangkut di awan!'], [450, 'Halo, bulan!']];
+  function report(r) {
+    const p = game.p, m = { t: 'r', g: r ? r.g : null, r: r ? r.r : 0, score: p.score, best: p.best, count: p.count };
+    if (role === 'host') scored(players.find(x => x.id === me), m); else send(m);
+  }
+  const WHY = { cepat: 'Kecepetan!', lambat: 'Kelambatan!', kurang: 'Panahnya belum selesai', lewat: 'JOGET-nya terlewat' };
+  function settled(r) {
+    shout(GRADE[r.g] + (r.chain > 1 ? ' x' + r.chain : ''), 'g' + r.g, WHY[r.why] || (r.pts ? '+' + num(r.pts) : ''));
+    SOUND.play('n' + r.g);
+    const mine = list.find(p => p.id === me); if (mine) { mine.score = game.p.score; mine.count = game.p.count.slice(); }
+    perform(me, r.r, r.g); report(r); chips(); arrows();
+  }
+  function press(dir) {
+    if (screen !== 'play' || game.waiting) return;
+    const t = songTime();
+    game.p.tick(t).forEach(settled);
+    if (game.p.active(t) && game.shown !== game.p.now) arrows();
+    const r = dir === 'joget' ? game.p.hit(t) : game.p.press(dir, t);
+    if (r.k === 'nilai') return settled(r);
+    if (r.k === 'panah') { SOUND.play('p' + dir); marks(); if (r.full) $('hint').textContent = 'JOGET di garis kuning!'; }
+    else if (r.k === 'ulang') { SOUND.play('ulang'); marks(); const el = $('arrows'); el.classList.remove('oops'); void el.offsetWidth; el.classList.add('oops'); $('hint').textContent = 'Salah, ulang dari awal'; }
+  }
+  function arrows() {
+    const R = game.p.active(songTime());
+    game.shown = R ? R.r : -1;
+    $('arrows').innerHTML = R ? R.arrows.map(a => `<span class="${a.red ? 'red' : ''}">${ICON[a.d]}</span>`).join('') : '';
+    if (R) { $('round').textContent = `Ronde ${R.r + 1} / ${ROUNDS}`; $('hint').textContent = R.last ? 'Pamungkas, nilai dobel!' : R.arrows.some(a => a.red) ? 'Merah: tekan kebalikannya' : ''; }
+    $('chain').textContent = game.p.chain > 1 ? `Perfect x${game.p.chain}` : '';
+  }
+  const marks = () => [...$('arrows').children].forEach((el, i) => el.classList.toggle('done', i < game.p.typed));
+  const order = l => l.slice().sort((a, b) => b.score - a.score || b.count[0] - a.count[0]);
+  function chips() {
+    const rank = order(list);
+    $('chips').innerHTML = list.map(p => { const g = game.last.get(p.id); return `<li class="${p.id === me ? 'me' : ''} ${p.on ? '' : 'off'}"><span>${esc(p.name)}</span><strong>${num(p.score)}</strong><small class="g${g}">#${rank.indexOf(p) + 1} ${g === undefined ? '' : GRADE[g]}</small></li>`; }).join('');
+  }
 
   let before = performance.now();
   function loop(now) { requestAnimationFrame(loop); frame(now); }
   // Browser menghentikan gambar saat halaman tertutup. Skor dan hasil tetap harus jalan.
   setInterval(() => { if (screen === 'play' && performance.now() - before > 400) frame(performance.now()); }, 250);
+  const EXTRAS = [0, 1, 2, 3].map(look => ({ id: -look - 1, look, name: '', score: [.35, .75, .2, .5][look] }));
   function frame(now) {
-    const dt = Math.min(.05, (now - before) / 1000), sec = now / 1000;
+    const dt = Math.min(.05, Math.max(0, now - before) / 1000), sec = now / 1000;
     before = now;
-    SCENE.fit($('stage'));
-    if (!game) game = idle();
+    if (!game) game = { plan: [], next: 0 };
     const g = game;
+    let beat = sec / .55;
     if (screen === 'play') {
-      const t = songTime(), missed = g.p.tick(t);
-      if (missed) { SCENE.dance(g.a, 'gagal', now); g.last = WORD.lewat; g.flash = now; g.move = -1; }
-      g.a.h = g.p.h;
-      if (g.bot) {
-        const r = g.bot.tick(t);
-        if (r.move >= 0) SCENE.dance(g.b, r.move, now);
-        if (r.attack) blow();
-        g.b.h = g.bot.p.h;
+      const t = songTime(), s = g.song;
+      beat = t / s.beat;
+      g.p.tick(t).forEach(settled);
+      const R = g.p.active(t);
+      if (!g.waiting && (R ? R.r : -1) !== g.shown) arrows();
+      $('bar').lastElementChild.style.left = 3 + (t < 0 ? 0 : (t % (s.big * 4)) / (s.big * 4)) * 96 + '%';
+      if (role === 'host') for (const p of players) if (p.bot) { const r = p.bot.tick(t); if (r) scored(p, { ...r, score: p.bot.p.score, best: p.bot.p.best, count: p.bot.p.count }); }
+      if (t > s.len && !g.waiting) {
+        g.waiting = true; $('arrows').innerHTML = ''; $('hint').textContent = 'Menunggu pemain lain…';
+        if (role === 'host') { ended.add(me); setTimeout(() => { if (game === g && screen === 'play') all({ t: 'final', list: pub() }); }, 8000); checkEnd(); }
+        else { send({ t: 'end' }); setTimeout(() => { if (game === g && screen === 'play') { finish(); if (!link) toast('Terputus dari room. Ini skor terakhir yang diterima.'); } }, 14000); }
       }
-      if (role && now - g.sent > 250) { g.sent = now; send({ t: 's', h: Math.round(g.p.h * 10) / 10, m: g.move }); g.move = null; }
-      const c = Math.ceil(-t / BEAT);
-      if (t < 0 && c <= 3 && c < g.count) { g.count = c; if (c > 0) shout(String(c)); }
-      if (t >= 0 && g.count > 0) { g.count = 0; shout('Joget!'); }
-      const z = g.p.zone(t);
-      if (z && z !== g.seenZone) { g.seenZone = z; shout('Sasak! Tekan terus!'); }
-      if (g.mark < MARKS.length && g.p.h >= MARKS[g.mark][0]) { shout(MARKS[g.mark][1]); SOUND.play('naik'); g.mark++; }
-      $('hA').textContent = Math.round(g.a.show); $('hB').textContent = Math.round(g.b.show);
-      $('combo').textContent = now - g.flash < 600 ? g.last + (g.p.combo > 2 ? ` ${g.p.combo} beruntun` : '') : g.p.combo > 2 ? `${g.p.combo} beruntun` : '';
-      drawTrack(t, now);
-      if (t > LEN + .5 && !g.waiting) {
-        g.waiting = true;
-        if (role) send({ t: 'end', h: Math.round(g.p.h * 10) / 10 });
-        if (!role || g.gone || g.rivalEnd) finish(); else { shout('Menunggu lawan…'); setTimeout(() => { if (game === g && screen === 'play') finish(); }, 6000); }
-      }
-    } else if (now > g.nextMove) { // penari santai di menu
-      g.nextMove = now + BEAT * 2000;
-      SCENE.dance(g.a, Math.floor(Math.random() * 3), now); SCENE.dance(g.b, Math.floor(Math.random() * 3), now);
+    } else if (now > (g.next || 0)) { // joget santai di menu
+      g.next = now + 1100;
+      const m = Math.floor(Math.random() * 4);
+      (list.length ? list : EXTRAS).forEach((p, i) => g.plan.push({ d: dancer(p), m, at: now + i * 90, hold: 420 }));
     }
-    const beat = (screen === 'play' ? songTime() : sec) / BEAT;
-    SCENE.step(g.a, now, dt, beat); SCENE.step(g.b, now, dt, beat);
-    SCENE.draw($('stage'), [g.a, g.b], now, sec, now < g.gust);
-  }
-  function idle() { const g = { a: SCENE.newDancer(0), b: SCENE.newDancer(1), nextMove: 0, gust: 0 }; g.a.h = 90; g.b.h = 60; return g; }
-
-  function drawTrack(t, now) {
-    const cv = $('track'); SCENE.fit(cv);
-    const c = cv.getContext('2d'), k = Math.min(2, devicePixelRatio || 1), W = cv.width / k, H = cv.height / k, y = H / 2, r = Math.min(27, H * .36), x0 = r + 14;
-    const speed = Math.max(150, (W - x0) / (W < 600 ? 1.45 : 2.1)), g = game, X = s => x0 + (s - t) * speed;
-    c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, W, H);
-    for (const z of g.chart.zones) {
-      const a = Math.max(0, X(z.from)), b = Math.min(W, X(z.to));
-      if (b <= a) continue;
-      c.fillStyle = '#ffc93c33'; c.fillRect(a, y - r, b - a, r * 2);
-      c.fillStyle = '#ffc93c'; c.font = '800 20px "Nunito Sans",sans-serif'; c.textAlign = 'left'; c.textBaseline = 'middle';
-      c.save(); c.beginPath(); c.rect(a, 0, b - a, H); c.clip(); c.fillText('SASAK! Tekan tombol apa saja', Math.max(a, x0 + r + 8) + 8, y); c.restore();
-    }
-    c.fillStyle = '#fff1c926'; c.fillRect(0, y - 2, W, 4);
-    const f = Math.max(0, 1 - (now - g.flash) / 260);
-    if (f) { c.globalAlpha = f; c.fillStyle = g.flashColor || '#d9412c'; c.beginPath(); c.arc(x0, y, r + 4 + (1 - f) * 10, 0, 7); c.fill(); c.globalAlpha = 1; }
-    c.lineWidth = 4; c.strokeStyle = '#fff1c9'; c.beginPath(); c.arc(x0, y, r + 3, 0, 7); c.stroke();
-    for (let i = g.p.first; i < g.chart.notes.length; i++) {
-      const n = g.chart.notes[i], x = X(n.t);
-      if (x > W + r) break;
-      if (g.p.done[i]) continue;
-      c.fillStyle = COLORS[n.lane]; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
-      c.strokeStyle = '#2a1510'; c.lineWidth = 5; c.lineCap = c.lineJoin = 'round';
-      const s = r * .42, d = [[-s, 0], [0, -s], [s, 0]][n.lane];
-      c.beginPath();
-      if (n.lane === 1) { c.moveTo(x - s, y + s * .5); c.lineTo(x, y - s * .6); c.lineTo(x + s, y + s * .5); }
-      else { c.moveTo(x - d[0] * .5, y - s); c.lineTo(x + d[0] * .6, y); c.lineTo(x - d[0] * .5, y + s); }
-      c.stroke();
-    }
-    if (now < g.gust) { // kipas angin: sebagian jalur tertutup debu, dekat lingkaran tetap terlihat
-      const a = x0 + r + W * .12, shift = Math.sin(now / 90) * 5;
-      c.fillStyle = '#d8c7a4'; c.fillRect(a, 0, W * .42, H);
-      for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(a + (i % 2) * 0 + shift, i * H / 6, 15, 0, 7); c.arc(a + W * .42 + shift, i * H / 6, 15, 0, 7); c.fill(); }
-    }
+    g.plan = g.plan.filter(x => { if (x.at > now) return true; SCENE.dance(x.d, x.m, now, x.hold); return false; });
+    const full = list.length ? (g.song ? g.song.max : Infinity) : 1;
+    SCENE.fit($('stage'));
+    SCENE.draw($('stage'), (list.length ? list : EXTRAS).map(p => {
+      const d = dancer(p);
+      d.h = 12 + 110 * Math.sqrt(Math.min(1, p.score / full)); // kribo mengembang mengikuti skor
+      SCENE.step(d, now, dt, beat);
+      return { d, name: p.name, me: p.id === me, off: p.on === false };
+    }), now, sec, beat);
   }
   function finish() {
-    if (screen !== 'play') return;
+    if (screen === 'result') return render();
     SOUND.stop();
-    game.nextMove = 0; game.gust = 0;
-    const a = Math.round(game.p.h), b = Math.round(game.b.h);
-    game.score = [a, b]; game.outcome = a === b ? 0 : a > b ? 1 : -1;
-    if (game.outcome > 0) wins[0]++; else if (game.outcome < 0) wins[1]++;
-    const best = load('kribo-best') || 0; game.record = a > best;
-    if (game.record) save('kribo-best', a);
-    SOUND.play(game.outcome >= 0 ? 'menang' : 'kalah');
-    if (role && !link) { if (role === 'host') rival = null; game.gone = true; }
+    const mine = list.find(p => p.id === me), played = screen === 'play';
+    record = !!(played && mine && mine.score > (load('joget-best') || 0));
+    if (record) save('joget-best', mine.score);
+    if (played) SOUND.play(order(list)[0] === mine ? 'menang' : 'kalah');
+    if (game) { game.plan = []; game.next = 0; }
     go('result');
   }
 
@@ -242,10 +289,9 @@
   function go(s, msg = '') { screen = s; status = msg; render(); }
   function render() {
     const playing = screen === 'play';
-    document.body.classList.toggle('playing', playing);
     $('play').hidden = !playing;
-    if (playing) { $('menu').innerHTML = ''; return room(); }
-    $('menu').innerHTML = `<div class="card">${{ home, wait, lobby, result }[screen]()}</div>`;
+    if (playing) { $('menu').innerHTML = ''; for (const k of ['arrows', 'round', 'hint', 'chain', 'shout']) $(k).textContent = ''; chips(); }
+    else $('menu').innerHTML = `<div class="card">${{ home, wait, lobby, busy, result }[screen]()}</div>`;
     room();
   }
   // Panggung berada di atas tombol atau kartu menu, supaya penarinya tidak tertutup.
@@ -254,60 +300,81 @@
     document.body.style.setProperty('--pad', el ? Math.min(el.offsetHeight + (screen === 'play' ? 0 : 16), innerHeight * .72) + 'px' : '0px');
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
-  const home = () => `<h1>Duel Kribo</h1><p>Joget sesuai irama. Makin pas, makin tinggi rambutnya. Kribo tertinggi menang.</p>
+  const home = () => `<h1>Joget Kribo</h1><p>Ketik panahnya, lalu joget tepat di ketukan ke-4. Untuk 1 sampai ${MAX} orang.</p>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
-    <div class="row"><button class="btn" data-do="create">Buat room duel</button><button class="btn" data-do="solo">Lawan bot</button></div>
+    <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="solo">Lawan bot</button></div>
     <div class="row"><a class="btn line" href="../">Game lain</a>${soundBtn()}</div><p role="status">${esc(status)}</p>`;
   const wait = () => `<h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button>`;
-  const how = '<p class="soft">Tekan tombol saat simbolnya masuk lingkaran. 15 kali tepat beruntun mengirim kipas angin ke lawan. Saat muncul Sasak, tekan secepatnya.</p>';
-  const lobby = () => `<p>Kode room</p><div class="code">${esc(code)}</div>
-    <p>${rival ? `<b>${esc(rival.name)}</b> sudah di sini. ${role === 'host' ? 'Siap mulai?' : 'Tunggu dia menekan Mulai.'}` : 'Bagikan kode ini ke lawan Anda, lalu tunggu ia masuk.'}</p>${how}
-    <div class="row">${role === 'host' ? `<button class="btn main" data-do="start" ${rival ? '' : 'hidden'}>Mulai duel</button><button class="btn" data-do="copy">Salin undangan</button>` : ''}<button class="btn line" data-do="leave">Keluar</button>${soundBtn()}</div>`;
+  const busy = () => `<h2>Lagu sedang berjalan</h2><p>Anda ikut di lagu berikutnya.</p><button class="btn line" data-do="leave">Keluar</button>`;
+  const tempos = () => `<label>Tempo lagu<select id="tempo">${TEMPO.map((t, i) => `<option value="${i}" ${i === tempo ? 'selected' : ''}>${t.name} (${t.bpm} BPM)</option>`).join('')}</select></label>`;
+  const lobby = () => `${solo ? '<h2>Lawan bot</h2>' : `<div><p>Kode room</p><div class="code">${esc(code)}</div></div>`}
+    <ul class="seats">${list.map(p => `<li>${esc(p.name)}${p.id === me ? ' (Anda)' : ''}</li>`).join('')}${'<li class="empty">Kosong</li>'.repeat(Math.max(0, MAX - list.length))}</ul>
+    ${role === 'host' ? tempos() : `<p><b>Tempo ${TEMPO[tempo].name.toLowerCase()}.</b> Tunggu pembuat room memulai.</p>`}
+    <p class="soft">Ketik semua panah, lalu tekan JOGET (spasi) saat bola di garis kuning. Panah merah ditekan kebalikannya. Perfect beruntun menambah nilai.</p>
+    <div class="row">${role === 'host' ? `<button class="btn main" data-do="start">Mulai joget</button>${solo ? '' : '<button class="btn" data-do="copy">Salin undangan</button>'}` : ''}<button class="btn line" data-do="leave">Keluar</button>${soundBtn()}</div>`;
   const result = () => {
-    const [a, b] = game.score, w = game.outcome, p = game.p, name = role ? (rival ? rival.name : $('nameB').textContent) : 'Kang Bot';
-    return `<h2>${w > 0 ? 'Anda raja kribo!' : w < 0 ? `${esc(name)} menang!` : 'Seri, sama kribonya!'}</h2>
-      <div class="versus"><div><b>${esc(myName)}</b><strong>${a}</strong> cm</div><div><small>Menang</small><br><b>${wins[0]} : ${wins[1]}</b></div><div><b>${esc(name)}</b><strong>${b}</strong> cm</div></div>
-      <p>${p.pas} pas, ${p.oke} oke, ${p.salah} salah. Beruntun terpanjang ${p.best}.${game.record ? ' <b>Rekor baru Anda!</b>' : ''}</p>
-      <div class="row">${role && game.gone && !link ? '' : `<button class="btn main" data-do="again">Tanding lagi</button>`}<button class="btn line" data-do="leave">Keluar</button></div>`;
+    const r = order(list), top = r[0];
+    return `<h2>${!top || !top.score ? 'Belum ada yang dapat nilai' : top.id === me ? 'Anda raja joget!' : `${esc(top.name)} juara!`}</h2>
+      <ol class="board">${r.map((p, i) => `<li class="${p.id === me ? 'me' : ''}"><strong>${i + 1}</strong><b>${esc(p.name)}<small>${p.count[0]} Perfect, ${p.count[1]} Great, ${p.count[4]} Miss</small></b><strong>${num(p.score)}</strong></li>`).join('')}</ol>
+      ${record ? '<p><b>Rekor baru Anda!</b></p>' : ''}${role === 'host' ? '' : '<p>Tunggu pembuat room untuk joget lagi.</p>'}
+      <div class="row">${role === 'host' ? '<button class="btn main" data-do="start">Joget lagi</button><button class="btn" data-do="lobby">Ganti tempo</button>' : ''}<button class="btn line" data-do="leave">Keluar</button></div>`;
   };
   function readName() {
     myName = cleanName($('name').value);
     if (!myName) { status = 'Isi nama dulu.'; render(); $('name').focus(); return false; }
     save('kribo-name', myName); return true;
   }
+  let sure = 0;
   const DO = {
-    create() { if (readName()) openRoom(); },
+    create() { if (readName()) { dancers.clear(); openRoom(); } },
     join() {
       if (!readName()) return;
       if (!/^\d{5}$/.test(typed)) { status = 'Kode room terdiri dari 5 angka.'; render(); return $('code').focus(); }
       code = typed; joinRoom();
     },
-    solo() { if (!readName()) return; hangUp(); role = null; rival = null; wins = [0, 0]; startDuel(); },
-    start: startDuel,
-    again() { if (role === 'guest') { send({ t: 'again' }); toast('Mengajak tanding lagi…'); } else startDuel(); },
-    leave() { send({ t: 'leave' }); const my = session; SOUND.stop(); game = null; role = null; rival = null; const n = net, l = link, tr = tries; net = link = null; tries = []; session = my + 1; setTimeout(() => { if (n) n.end(); tr.forEach(c => c.end()); if (l && l.end) l.end(); }, 700); go('home'); },
-    copy() { const url = `${location.href.split('#')[0]}#${code}`; navigator.clipboard.writeText(`Berani duel kribo? Kode room: ${code}\n${url}`).then(() => toast('Undangan disalin'), () => toast(url)); },
+    solo() {
+      if (!readName()) return;
+      hangUp(); role = 'host'; solo = true; nextId = 1; players = [];
+      players.push(newPlayer(myName));
+      for (const [n, skill] of [['Kang Bot', .95], ['Mbak Bot', .7], ['Bang Bot', .45]]) players.push(newPlayer(n, { skill }));
+      me = players[0].id; list = pub(); game = null; dancers.clear(); go('lobby');
+    },
+    start,
+    lobby() { players.forEach(p => { p.score = 0; }); all({ t: 'lobby', list: pub() }); game = null; go('lobby'); },
+    leave() {
+      if (role === 'host') players.forEach(p => send({ t: 'leave' }, p.conn)); else send({ t: 'leave' });
+      const n = net, tr = tries;
+      session++; SOUND.stop(); net = link = null; tries = []; players = []; list = []; game = role = null; solo = false; dancers.clear();
+      setTimeout(() => { if (n) n.end(); tr.forEach(c => c.end()); }, 700);
+      go('home');
+    },
+    copy() { const url = `${location.href.split('#')[0]}#${code}`; navigator.clipboard.writeText(`Ayo joget kribo! Kode room: ${code}\n${url}`).then(() => toast('Undangan disalin'), () => toast(url)); },
     sound() { if ($('name')) myName = cleanName($('name').value); SOUND.on = !SOUND.on; save('kribo-sound', SOUND.on); render(); }
   };
   SOUND.on = load('kribo-sound') !== false;
   document.addEventListener('click', e => { const b = e.target.closest('[data-do]'); if (b) DO[b.dataset.do](); });
   $('quit').addEventListener('click', () => {
-    if (role && !DO.sure) { DO.sure = true; setTimeout(() => (DO.sure = false), 3000); return toast('Tekan Keluar sekali lagi'); }
-    DO.sure = false; DO.leave();
+    $('quit').blur();
+    if (!solo && Date.now() - sure > 3000) { sure = Date.now(); return toast('Tekan Keluar sekali lagi'); }
+    DO.leave();
   });
   document.addEventListener('input', e => { if (e.target.id === 'code') typed = e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
+  document.addEventListener('change', e => { if (e.target.id === 'tempo' && role === 'host') { tempo = +e.target.value; for (const p of players) send(roomMsg(), p.conn); } });
+  const dirOf = b => b.dataset.dir === 'joget' ? 'joget' : +b.dataset.dir;
   for (const b of $('keys').children) {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); press(+b.dataset.lane); });
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); press(dirOf(b)); });
     for (const x of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(x, () => b.classList.remove('on'));
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
-  const KEY = { ArrowLeft: 0, ArrowUp: 1, ArrowRight: 2, a: 0, w: 1, s: 1, d: 2 };
+  const KEY = { arrowleft: 0, arrowdown: 1, arrowup: 2, arrowright: 3, a: 0, s: 1, w: 2, d: 3, ' ': 4 };
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.id === 'code') return DO.join();
-    if (screen !== 'play' || e.repeat || !(e.key in KEY)) return;
-    e.preventDefault(); const l = KEY[e.key], b = $('keys').children[l];
-    b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 110); press(l);
+    const k = KEY[e.key.toLowerCase()];
+    if (screen !== 'play' || k === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); if (e.repeat) return;
+    const b = $('keys').children[k];
+    b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 110); press(dirOf(b));
   });
   addEventListener('resize', room);
   render();
