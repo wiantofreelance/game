@@ -2,13 +2,14 @@
    tersambung langsung supaya tombolnya cepat sampai. Kalau tidak bisa, duel tetap jalan lewat server. */
 {
   const PREFIX = 'jagoan-rt-w6d3jx82-';
-  const { CH, KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, COST, WIN } = JAGOAN;
+  const { CH, KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, COST, LEN, WINS } = JAGOAN;
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan tidak tersedia */ } };
   const token = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
-  const cleanName = s => String(s || '').trim().slice(0, 14), asCh = n => [0, 1, 2, 3].includes(n) ? n : 0;
-  const RULES = 2; // dua HP harus memakai aturan yang sama, kalau tidak hasilnya berbeda
+  const cleanName = s => String(s || '').trim().slice(0, 14), asCh = n => Number.isInteger(n) && n >= 0 && n < CH.length ? n : 0;
+  const asOpt = o => ({ len: o && LEN.includes(o.len) ? o.len : 60, win: o && WINS.includes(o.win) ? o.win : 2 });
+  const RULES = 3; // dua HP harus memakai aturan yang sama, kalau tidak hasilnya berbeda
   const LEVEL = ['Mudah', 'Sedang', 'Sulit'];
 
   let myName = cleanName(load('kribo-name') || load('mj-name'));
@@ -16,6 +17,7 @@
   let screen = 'home';                 // home | wait | lobby | play | result
   let role = null;                     // bot | lokal | host | guest
   let picks = [asCh(load('jagoan-pilih')), 1], level = [0, 1, 2].includes(load('jagoan-level')) ? load('jagoan-level') : 0;
+  let mine = asOpt(load('jagoan-aturan')), opt = mine, optN = 0; // durasi dan jumlah ronde, ditentukan pembuat room
   let code = '', rival = null, wins = [0, 0];
   let net = null, link = null, tries = [], heard = 0, session = 0;
   let pc = null, dc = null, rtt = 0;   // sambungan langsung
@@ -63,7 +65,7 @@
     if (!RELAY.available()) return go('home', 'Bagian koneksi gagal dimuat. Periksa internet, lalu muat ulang.');
     hangUp();
     const my = session, alive = () => my === session;
-    role = 'host'; rival = null; wins = [0, 0];
+    role = 'host'; rival = null; wins = [0, 0]; opt = mine;
     code = String(10000 + crypto.getRandomValues(new Uint32Array(1))[0] % 90000);
     go('wait', 'Membuat room…');
     let up = false;
@@ -81,7 +83,7 @@
             if (old && old !== c) old.close();
             if (screen === 'play') { game = null; SOUND.stop(); }
             rival = { name: cleanName(m.name) || 'Teman', token: tok }; picks[1] = asCh(m.ch);
-            send({ t: 'hi', v: RULES, name: myName, ch: picks[0] }); BOARD.share(x => send(x)); offer();
+            send({ t: 'hi', v: RULES, name: myName, ch: picks[0], o: opt, n: optN }); BOARD.share(x => send(x)); offer();
             go('lobby'); toast(rival.name + ' masuk');
           } else if (c === link) got(m);
         });
@@ -129,15 +131,18 @@
       case 'hist': BOARD.merge(m.recs); break;
       case 'hi': if (role !== 'guest') return;
         if (m.v !== RULES) { hangUp(); go('home', 'Versi game Anda dan pembuat room berbeda. Muat ulang halaman di kedua HP, lalu coba lagi.'); break; }
-        rival = { name: cleanName(m.name) || 'Teman' }; picks[0] = asCh(m.ch); go('lobby'); BOARD.share(x => send(x)); break;
+        rival = { name: cleanName(m.name) || 'Teman' }; picks[0] = asCh(m.ch); optN = 0; takeOpt(m); go('lobby'); BOARD.share(x => send(x)); break;
       case 'full': hangUp(); go('home', 'Room itu sudah berisi 2 orang.'); break;
       case 'leave': if (role === 'host') lost(); else { hangUp(); game = null; SOUND.stop(); go('home', 'Pembuat room keluar.'); } break;
       case 'pick': picks[1 - side()] = asCh(m.ch); if (screen === 'lobby') paintRival(); break;
-      case 'start': if (role === 'guest' && !(game && game.id === m.g)) { picks = [asCh(m.a), asCh(m.b)]; begin(m.g, Math.max(1, Math.min(8, m.d | 0))); } break;
+      case 'set': if (role === 'guest' && takeOpt(m) && screen === 'lobby') paintRival(); break;
+      case 'start': if (role === 'guest' && !(game && game.id === m.g)) { picks = [asCh(m.a), asCh(m.b)]; opt = asOpt(m.o); begin(m.g, Math.max(1, Math.min(8, m.d | 0))); } break;
       case 'again': if (role === 'host' && screen === 'result') startDuel(); break;
       case 'lobby': if (screen === 'result') { if (role === 'host') send({ t: 'lobby' }); go('lobby'); } break;
     }
   }
+  // Pesan bisa tiba terbalik urutannya, jadi hanya pengaturan terbaru yang dipakai.
+  function takeOpt(m) { const n = m.n | 0; if (n < optN) return false; optN = n; opt = asOpt(m.o); return true; }
   const ping = () => { if (link) fast({ t: 'pi', n: performance.now() }); };
   setInterval(() => {
     if (!link) return;
@@ -152,15 +157,15 @@
     if (role === 'host') {
       if (!link || !rival) return toast('Tunggu lawan masuk dulu');
       const id = Math.random().toString(36).slice(2, 10), r = rtt || 250, d = !direct() ? 7 : r < 60 ? 2 : r < 150 ? 3 : r < 280 ? 4 : 5;
-      const m = { t: 'start', g: id, a: picks[0], b: picks[1], d }; send(m);
+      const m = { t: 'start', g: id, a: picks[0], b: picks[1], o: opt, d }; send(m);
       begin(id, d);
       const g = game, again = setInterval(() => { if (game !== g || g.heard || screen !== 'play') return clearInterval(again); send(m); }, 1500);
     } else if (role === 'guest') { send({ t: 'again' }); toast('Mengajak tanding lagi…'); }
-    else { if (role === 'bot') picks[1] = Math.floor(Math.random() * 4); begin('', 0); }
+    else { if (role === 'bot') picks[1] = Math.floor(Math.random() * CH.length); begin('', 0); }
   }
   function begin(id, delay) {
     BOARD.hide(); SOUND.open(); SCENE.reset();
-    const s = JAGOAN.newMatch(picks[0], picks[1]);
+    const s = JAGOAN.newMatch(picks[0], picks[1], opt);
     game = { id, s, rb: id ? new NET.Rollback(s, side(), delay) : null, bot: role === 'bot' ? new JAGOAN.Bot(level) : null, seen: [], n: 0, last: 0, wait: 0, acc: 0 };
     held = [0, 0]; latch = [0, 0]; fingers.clear(); letGo(); sheet(false);
     const names = nameOf();
@@ -180,7 +185,7 @@
       g.seen.push({ k: e.k, w: e.w, f }); if (g.seen.length > 60) g.seen.shift();
       SCENE.event(e);
       SOUND.play(e.k === 'kena' && e.n >= 10 ? 'keras' : e.k === 'tamat' ? '' : e.k);
-      if (e.k === 'ronde') shout(e.n > WIN * 2 - 2 ? 'Ronde penentuan' : 'Ronde ' + e.n, 1300);
+      if (e.k === 'ronde') shout(g.s.win === 1 ? 'Satu ronde saja!' : e.n > g.s.win * 2 - 2 ? 'Ronde penentuan' : 'Ronde ' + e.n, 1300);
       if (e.k === 'mulai') shout('Tarung!', 700);
       if (e.k === 'ko') shout('KO!', 1900);
       if (e.k === 'waktu') shout('Waktu habis!', 1900);
@@ -228,7 +233,7 @@
       while (g.acc >= 1 / 60 - 1e-6 && screen === 'play' && game === g) { g.acc -= 1 / 60; tick(); }
       if (screen === 'play') hud();
     } else if (!(screen === 'result' && game)) { // dua bot berlatih di belakang menu
-      if (!demo || demo.s.phase === 'tamat') { demo = { s: JAGOAN.newMatch(Math.floor(Math.random() * 4), Math.floor(Math.random() * 4)), a: new JAGOAN.Bot(1), b: new JAGOAN.Bot(1), acc: 0 }; SCENE.reset(); }
+      if (!demo || demo.s.phase === 'tamat') { demo = { s: JAGOAN.newMatch(Math.floor(Math.random() * CH.length), Math.floor(Math.random() * CH.length)), a: new JAGOAN.Bot(1), b: new JAGOAN.Bot(1), acc: 0 }; SCENE.reset(); }
       demo.acc += dt; while (demo.acc >= 1 / 60) { demo.acc -= 1 / 60; JAGOAN.step(demo.s, demo.a.next(demo.s, 0), demo.b.next(demo.s, 1)); for (const e of demo.s.ev) if (e.k !== 'pamungkas') SCENE.event(e); }
     }
     const show = (screen === 'play' || screen === 'result') && game ? game.s : demo && demo.s;
@@ -237,13 +242,13 @@
   }
   function hud() {
     const s = game.s;
-    $('clock').textContent = Math.ceil(s.time / 60);
+    $('clock').textContent = s.len ? Math.ceil(s.time / 60) : '∞';
     for (const [i, el] of [$('sideA'), $('sideB')].entries()) {
       const p = s.p[i], [hp, guard, meter] = [el.children[1], el.children[2], el.children[3]], h = p.hp / CH[p.ch].hp;
       hp.children[0].style.transform = hp.children[1].style.transform = `scaleX(${h})`; hp.classList.toggle('low', h < .3);
       guard.firstChild.style.transform = `scaleX(${p.guard / 100})`; guard.classList.toggle('low', p.guard < 35);
       meter.firstChild.style.transform = `scaleX(${p.meter / 100})`; meter.className = 'meter' + (p.meter >= 100 ? ' full' : p.meter >= COST ? ' ready' : '');
-      const w = s.wins[i]; if (el.dataset.w !== String(w)) { el.dataset.w = w; el.querySelector('.pips').innerHTML = Array.from({ length: WIN }, (_, k) => `<i class="${k < w ? 'on' : ''}"></i>`).join(''); }
+      const w = s.wins[i]; if (el.dataset.w !== w + '/' + s.win) { el.dataset.w = w + '/' + s.win; el.querySelector('.pips').innerHTML = Array.from({ length: s.win }, (_, k) => `<i class="${k < w ? 'on' : ''}"></i>`).join(''); }
     }
     const m = s.p[side()].meter; $('jurus').className = m >= 100 ? 'full' : m >= COST ? 'ready' : ''; const label = m >= 100 ? 'Pamungkas!' : 'Jurus'; if ($('jurus').textContent !== label) $('jurus').textContent = label;
   }
@@ -273,7 +278,7 @@
   const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : ''].filter(Boolean).join(', ') || 'kena tengah';
   function moveList(ch) {
     const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), row = ([k, m]) => `<li>${chips(k)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
-    return `<div class="cols"><div><h3>Rangkaian</h3><ul class="moves">${all.filter(([k]) => k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul></div>
+    return `<div class="cols"><div><h3>Rangkaian</h3><ul class="moves two">${all.filter(([k]) => k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul></div>
       <div><h3>Arah + tombol</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k)).map(row).join('')}</ul></div></div>
       <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon('K')}</i> tendang. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
   }
@@ -291,23 +296,25 @@
     <li>Lawan yang <b>melambung</b> masih bisa dipukul sebelum jatuh.</li>
     <li>Tekan kiri atau kanan <b>dua kali</b> cepat untuk melesat.</li>
     <li>Jurus memakai tenaga. Tenaga penuh menjadi <b>pamungkas</b>.</li>
-    <li>Menang ${WIN} ronde lebih dulu.</li></ul></details>`;
+    <li>Durasi dan jumlah ronde diatur sebelum mulai. Di room, pembuat room yang mengatur.</li></ul></details>`;
   const home = () => `<h1>Jagoan RT</h1><p>Duel 1 lawan 1 di gang kampung. Tinju, tendang, dan jurus sandal melayang.</p>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="bot">Lawan bot</button>${document.body.classList.contains('touch') ? '' : '<button class="btn" data-do="lokal">Berdua di sini</button>'}</div>
     <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div>${status ? `<p role="status">${esc(status)}</p>` : ''}`;
   const wait = () => `<h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button>`;
-  const picker = (i, title) => `<fieldset class="pick"><legend>${title}</legend>${CH.map((c, k) => `<button data-side="${i}" data-ch="${k}" aria-pressed="${picks[i] === k}"><canvas width="184" height="256" data-ch="${k}" aria-hidden="true"></canvas>${c.name}</button>`).join('')}</fieldset><p class="soft" id="info${i}">${info(i)}</p><details class="list"><summary>Daftar gerakan</summary><div id="list${i}">${moveList(picks[i])}</div></details>`;
+  const picker = (i, title) => `<fieldset class="pick"><legend>${title}</legend>${CH.map((c, k) => `<button data-side="${i}" data-ch="${k}" aria-pressed="${picks[i] === k}"><canvas width="184" height="256" data-ch="${k}" aria-hidden="true"></canvas>${c.name}</button>`).join('')}</fieldset><p class="soft" id="info${i}">${info(i)}</p>`, lists = i => `<details class="list"><summary>Daftar gerakan${role === 'lokal' ? (i ? ' pemain kanan' : ' pemain kiri') : ''}</summary><div id="list${i}">${moveList(picks[i])}</div></details>`;
   const info = i => `${CH[picks[i]].info}. Jurus: ${CH[picks[i]].shot.name}.`;
+  const lenText = l => l ? l + ' detik' : 'Tanpa batas waktu', winText = w => w === 1 ? '1 ronde langsung selesai' : `Menang ${w} ronde`;
   const lobby = () => {
     const me = side();
     return `${online() ? `<div class="row"><div><p>Kode room</p><div class="code">${esc(code)}</div></div>${role === 'host' ? '<button class="btn" data-do="copy">Salin undangan</button>' : ''}</div><p id="rival"></p>` : `<h2>${role === 'bot' ? 'Lawan bot' : 'Berdua di sini'}</h2>`}
     ${picker(me, role === 'lokal' ? 'Pemain kiri' : 'Pilih jagoan')}${role === 'lokal' ? picker(1, 'Pemain kanan') : ''}
-    ${role === 'bot' ? `<label>Kehebatan bot<select id="level">${LEVEL.map((l, i) => `<option value="${i}" ${i === level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
+    ${role === 'guest' ? '' : `<div class="row set">${role === 'bot' ? `<label>Kehebatan bot<select id="level">${LEVEL.map((l, i) => `<option value="${i}" ${i === level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}<label>Durasi ronde<select id="len">${LEN.map(l => `<option value="${l}" ${l === opt.len ? 'selected' : ''}>${lenText(l)}</option>`).join('')}</select></label><label>Jumlah ronde<select id="win">${WINS.map(w => `<option value="${w}" ${w === opt.win ? 'selected' : ''}>${winText(w)}</option>`).join('')}</select></label></div>`}
+    ${lists(me)}${role === 'lokal' ? lists(1) : ''}
     <div class="row act">${role === 'guest' ? '' : `<button class="btn main" data-do="start" ${role === 'host' && !rival ? 'hidden' : ''}>Mulai tarung</button>`}${leaveBtn}</div>${how()}`;
   };
-  function paintRival() { const el = $('rival'); if (el) el.innerHTML = rival ? `<b>${esc(rival.name)}</b> memakai <b>${CH[picks[1 - side()]].name}</b>. ${role === 'host' ? '' : 'Tunggu pembuat room memulai. '}<span class="soft" id="line"></span>` : 'Bagikan kode ini ke lawan Anda, lalu tunggu ia masuk.'; paintLine(); }
+  function paintRival() { const el = $('rival'); if (el) el.innerHTML = rival ? `<b>${esc(rival.name)}</b> memakai <b>${CH[picks[1 - side()]].name}</b>. ${role === 'host' ? '' : `${lenText(opt.len)}, ${winText(opt.win).toLowerCase()}. Tunggu pembuat room memulai. `}<span class="soft" id="line"></span>` : 'Bagikan kode ini ke lawan Anda, lalu tunggu ia masuk.'; paintLine(); }
   function paintLine() { const el = $('line'); if (el && rtt) el.textContent = `${direct() ? 'Tersambung langsung' : 'Lewat server'}, jeda ${Math.round(rtt / 2)} ms.`; }
   const ending = () => {
     const { w, names, rounds } = result, me = side();
@@ -320,7 +327,7 @@
     if (!myName) { status = 'Isi nama dulu.'; render(); $('name').focus(); return false; }
     save('kribo-name', myName); return true;
   }
-  const offline = r => { if (!readName()) return; hangUp(); role = r; rival = null; wins = [0, 0]; picks[0] = asCh(load('jagoan-pilih')); go('lobby'); };
+  const offline = r => { if (!readName()) return; hangUp(); role = r; rival = null; wins = [0, 0]; picks[0] = asCh(load('jagoan-pilih')); opt = mine; go('lobby'); };
   let sure = false;
   // Di HP bilah browser memakan banyak tempat saat landscape. iPhone tertentu tidak mendukung ini, dan itu tidak apa-apa.
   function full(on) {
@@ -351,7 +358,8 @@
     c.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === c)); $('info' + i).textContent = info(i); $('list' + i).innerHTML = moveList(picks[i]);
     if (online()) send({ t: 'pick', ch: picks[i] });
   });
-  document.addEventListener('change', e => { if (e.target.id === 'level') { level = +e.target.value; save('jagoan-level', level); } });
+  document.addEventListener('change', e => { if (e.target.id === 'level') { level = +e.target.value; save('jagoan-level', level); }
+    if (e.target.id === 'len' || e.target.id === 'win') { mine = opt = asOpt({ ...opt, [e.target.id]: +e.target.value }); save('jagoan-aturan', opt); if (role === 'host') send({ t: 'set', o: opt, n: ++optN }); } });
   document.addEventListener('input', e => { if (e.target.id === 'code') typed = e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
   document.addEventListener('toggle', room, true);
   $('moves').addEventListener('click', () => sheet($('sheet').hidden));
