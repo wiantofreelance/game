@@ -429,7 +429,7 @@
     next(); teaser = setInterval(() => { if (!document.hidden) next(); }, 4200);
   }
   const home = () => `<div class="deco" aria-hidden="true"><i>?</i><i>A</i><i>×2</i><i>!</i><i>B</i><i>?</i></div>
-    <div class="hero"><h1><span>Adu</span> <span>Cerdas</span></h1><p><b>${num(BANK.all.length)} soal</b>, 1 sampai ${MAX} pemain, siapa paling cepat dan tepat?</p>${canvas}</div>
+    <div class="hero"><h1><span>Adu</span> <span>Cerdas</span></h1><p><b>1 sampai ${MAX} pemain</b> Siapa paling cepat dan tepat?</p>${canvas}</div>
     <div class="card">
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
