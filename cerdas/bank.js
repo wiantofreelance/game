@@ -666,6 +666,9 @@
 3|Nilai 5 faktorial (5!) adalah …|120|25|60|720
 3|Nilai sinus 30 derajat adalah …|1/2|1|0|1/3`);
 
+  /* ---------- Soal tambahan dari bank2.js dan bank3.js ---------- */
+  (root.SOAL_LAGI || []).forEach(f => f({ add, table, hand, years }));
+
   /* ---------- Soal titipan ---------- */
   const TITIP = 'Murni Teguh';
   hand(TITIP, `

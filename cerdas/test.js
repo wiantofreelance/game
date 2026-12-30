@@ -1,4 +1,6 @@
 // Jalankan: node test.js
+require('./bank2.js');
+require('./bank3.js');
 require('./bank.js');
 const assert = require('assert');
 const { all, cats, pick, options } = BANK;

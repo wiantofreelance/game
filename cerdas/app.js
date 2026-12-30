@@ -404,20 +404,38 @@
     $('app').innerHTML = { home, wait, lobby, play, result }[screen]();
     if (screen === 'play') paint();
     if ($('stage')) STAGE.show($('stage'), () => {
+      if (screen === 'home') return { list: CAST };
       if (screen !== 'result') { const l = now(), r = KUIS.rank(l); return { list: l.map(p => ({ ...p, place: r.indexOf(p), me: p.id === me })) }; }
       const r = KUIS.rank(list).map((p, place) => ({ ...p, place, me: p.id === me })), row = []; // juara di tengah
       r.forEach((p, i) => i % 2 ? row.unshift(p) : row.push(p)); return { list: row, final: true };
     });
-    scrollTo(0, 0);
+    tease(); scrollTo(0, 0);
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
   const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
-  const home = () => `<div><h1>Adu Cerdas</h1><p>Kuis cepat tepat untuk 1 sampai ${MAX} orang, dengan ${num(BANK.all.length)} soal.</p></div>
+  // Halaman depan: panggung contoh dengan enam peserta, dan pembawa acara yang melempar soal dari bank.
+  const CAST = ['Kribo', 'Jambul', 'Hijab', 'Botak', 'Kuncir', 'Mangkok'].map((name, i) => ({ id: 901 + i, name, look: i, on: true, score: [840, 1320, 965, 410, 1105, 230][i], streak: i === 1 ? 3 : 0, place: [3, 0, 2, 4, 1, 5][i] }));
+  let teaser = 0;
+  function tease() {
+    clearInterval(teaser);
+    if (screen !== 'home') return;
+    const short = BANK.all.filter(q => q.q.length < 48 && q.q.endsWith('?') && q.c !== 'Matematika'), any = l => l[Math.floor(Math.random() * l.length)];
+    let n = 0;
+    const next = () => {
+      STAGE.say(n % 3 ? any(short).q : n ? any(['Berani adu cerdas?', 'Siapa paling pintar di geng ini?', 'Yang kalah traktir kopi!']) : 'Selamat datang di Adu Cerdas!', 1e9);
+      CAST.forEach(p => STAGE.mood(p.id, any(['pikir', 'pikir', 'yakin', 'senang', 'sedih', 'tidur'])));
+      if (n++ % 2) STAGE.emote(any(CAST).id, any(TALK));
+    };
+    next(); teaser = setInterval(() => { if (!document.hidden) next(); }, 4200);
+  }
+  const home = () => `<div class="deco" aria-hidden="true"><i>?</i><i>A</i><i>×2</i><i>!</i><i>B</i><i>?</i></div>
+    <div class="hero"><h1><span>Adu</span> <span>Cerdas</span></h1><p><b>${num(BANK.all.length)} soal</b>, 1 sampai ${MAX} pemain, siapa paling cepat dan tepat?</p>${canvas}</div>
     <div class="card">
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="solo">Lawan bot</button></div>
-    <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p></div>`;
+    <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p></div>
+    <ul class="cats">${BANK.cats.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
   const wait = () => `<div class="card"><h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button></div>`;
   const setup = () => `<div class="row"><label>Jumlah soal<select id="n">${[10, 15, 20].map(n => `<option ${n === set.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Kategori<select id="cat"><option value="">Campur semua</option>${BANK.cats.map(c => `<option ${c === set.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>`;
