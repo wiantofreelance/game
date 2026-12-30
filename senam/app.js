@@ -117,7 +117,7 @@
     begin(seed);
   }
   function begin(seed) {
-    SOUND.open(); BOARD.hide();
+    SOUND.open(); BOARD.hide(); CATAT.mulai({ cara: role ? 'room' : 'bot', peran: role ? role === 'host' ? 'pembuat' : 'tamu' : undefined, pemain: role ? 2 : 1 });
     const course = SENAM.course(seed), meLook = role === 'guest' ? 1 : 0, b0 = course.rounds[0].beat;
     game = {
       course, p: new SENAM.Player(course), bot: role ? null : new SENAM.Bot(course), rivalLv: 0, rivalMiss: 0,
@@ -213,6 +213,7 @@
     game.score = [a, b]; game.outcome = a !== b ? Math.sign(a - b) : a ? Math.sign(mb - ma) : 0; // seri: tempo paling pas
     game.byTempo = a === b && game.outcome !== 0;
     if (game.outcome > 0) wins[0]++; else if (game.outcome < 0) wins[1]++;
+    CATAT.selesai({ hasil: game.outcome > 0 ? 'menang' : game.outcome < 0 ? 'kalah' : 'seri' });
     game.record = a > (load('senam-best') || 0);
     if (game.record) save('senam-best', a);
     SOUND.play(game.outcome >= 0 ? 'menang' : 'kalah');
@@ -222,7 +223,7 @@
   }
 
   /* ---------- Layar ---------- */
-  function go(s, msg = '') { screen = s; status = msg; render(); }
+  function go(s, msg = '') { screen = s; status = msg; if (s === 'home' || s === 'lobby') CATAT.batal(); render(); }
   function render() {
     const playing = screen === 'play';
     document.body.classList.toggle('playing', playing);

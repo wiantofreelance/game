@@ -253,7 +253,7 @@
         break;
       case 'lobby': if (role === 'guest') go('lobby'); break;
       case 'busy': if (!cur || screen !== 'play') { cur = null; go('play'); } break;
-      case 'start': // urutan pesan bisa terbalik di jalan: soal pertama kadang tiba lebih dulu
+      case 'start': CATAT.mulai({ cara: solo ? 'bot' : 'room', peran: solo ? undefined : role === 'host' ? 'pembuat' : 'tamu', pemain: solo ? 1 : list.length }); // urutan pesan bisa terbalik di jalan: soal pertama kadang tiba lebih dulu
         SOUND.open(); BOARD.hide(); forget(cleanIds(m.reset));
         if (!(cur && cur.tag && cur.tag === m.tag)) { cur = null; STAGE.reset(); go('play'); }
         break;
@@ -387,7 +387,7 @@
   function talk(k) { if (role === 'host') chat(players.find(p => p.id === me), k); else send({ t: 'em', k }); }
   function finish() {
     const r = KUIS.rank(list), top = r[0];
-    STAGE.reset(); go('result');
+    CATAT.selesai({ hasil: top && top.id === me && top.score ? 'menang' : 'kalah' }); STAGE.reset(); go('result');
     r.forEach((p, i) => STAGE.mood(p.id, i ? i === r.length - 1 ? 'sedih' : 'yakin' : 'senang'));
     STAGE.say(top && top.score ? `Selamat, ${top.name}! Juara Adu Cerdas!` : 'Seri, nol semua! Belajar dulu, ya.', 6000);
     if (top && top.score) STAGE.paper();
@@ -395,7 +395,7 @@
   }
 
   /* ---------- Layar ---------- */
-  function go(s, msg = '') { screen = s; status = msg; render(); }
+  function go(s, msg = '') { screen = s; status = msg; if (s === 'home' || s === 'lobby') CATAT.batal(); render(); }
   function render() {
     $('app').className = screen;
     $('app').innerHTML = { home, wait, lobby, play, result }[screen]();

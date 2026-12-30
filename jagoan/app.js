@@ -172,6 +172,7 @@
     for (const [i, el] of [$('sideA'), $('sideB')].entries()) el.querySelector('b').textContent = `${names[i]} · ${CH[picks[i]].name}`;
     $('keys').textContent = role === 'lokal' ? 'Kiri: WASD gerak, F tinju, G tendang, R banting, H jurus.  Kanan: panah gerak, J tinju, K tendang, I banting, L jurus.' : 'WASD atau panah: gerak, S jongkok. J: tinju. K: tendang. I: banting. L: jurus. Diam: bertahan.';
     SOUND.music(); go('play');
+    CATAT.mulai({ cara: role === 'bot' ? 'bot' : role === 'lokal' ? 'berdua' : 'room', peran: online() ? role === 'host' ? 'pembuat' : 'tamu' : undefined, pemain: role === 'bot' ? 1 : 2, karakter: CH[picks[side()]].name });
   }
   const nameOf = () => role === 'host' ? [myName, rival ? rival.name : 'Teman'] : role === 'guest' ? [rival ? rival.name : 'Teman', myName] : [myName, role === 'bot' ? 'Bot ' + LEVEL[level].toLowerCase() : 'Pemain 2'];
   function shout(text, ms = 1100) { const el = $('shout'); el.textContent = text; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); clearTimeout(shout.t); shout.t = setTimeout(() => (el.textContent = ''), ms); }
@@ -215,6 +216,7 @@
     SOUND.stop();
     const w = JAGOAN.winner(s), names = nameOf(), score = s.p.map((p, i) => s.wins[i] * 100 + Math.round(p.hp / CH[p.ch].hp * 100));
     if (w >= 0) wins[w]++;
+    CATAT.selesai({ hasil: w < 0 ? 'seri' : w === side() ? 'menang' : 'kalah' });
     result = { w, names, rounds: s.wins.slice() };
     if (role === 'host' && link) { const r = BOARD.record(names.map((n, i) => ({ name: n, score: score[i], win: w === i }))); if (r) send({ t: 'hist', recs: [r] }); }
     SOUND.play(role === 'lokal' || w === side() ? 'menang' : 'kalah');
@@ -254,7 +256,7 @@
   }
 
   /* ---------- Layar ---------- */
-  function go(s, msg = '') { screen = s; status = msg; if (s !== 'play') $('shout').textContent = ''; render(); }
+  function go(s, msg = '') { screen = s; status = msg; if (s === 'home' || s === 'lobby') CATAT.batal(); if (s !== 'play') $('shout').textContent = ''; render(); }
   function render() {
     const playing = screen === 'play';
     $('play').hidden = !playing;

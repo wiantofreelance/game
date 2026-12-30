@@ -32,7 +32,7 @@
       const map = new Map(all().map(r => [r.id, r])), added = [];
       for (const x of list.slice(0, MAX)) { const r = clean(x); if (r && !map.has(r.id)) { map.set(r.id, r); added.push(r); } }
       if (!added.length) return added;
-      memory = [...map.values()].sort((a, b) => a.at - b.at).slice(-MAX);
+      memory = [...map.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)).slice(-MAX);
       try { root.localStorage.setItem(key, JSON.stringify(memory)); } catch { /* tetap ada di memori */ }
       if (box && box.open) fill();
       return added;
