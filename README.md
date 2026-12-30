@@ -8,7 +8,7 @@ Halaman untuk memilih game bersama teman.
 - `cerdas/`: Adu Cerdas, kuis pilihan ganda sampai 6 pemain atau lawan bot
 - `jagoan/`: Jagoan RT, duel 1 lawan 1 lewat room, lawan bot, atau berdua di satu keyboard. `rules.js` memakai angka bulat tanpa acak supaya dua HP selalu sama, `net.js` menebak lalu mengoreksi tombol lawan
 - `balap/`: Balap Kampung, balap mobil 3D sampai 6 pemain, kursi kosong diisi bot. `rules.js` berisi 5 map, item, dan bot. Tiap HP menghitung mobilnya sendiri. `scene.js` memakai three.js dari CDN
-- `zona/`: Zona Merah, tembak-tembakan 3D sampai 6 orang atau lawan bot, mode regu dan semua lawan semua. `rules.js` berisi aturan dan bot, `map.js` map aula 3 lantai, `room.js` main bareng. Setelah mengubah `map.js` atau `light.js`, jalankan `node zona/bake.js` untuk membuat ulang `cahaya.png`
+- `zona/`: Zona Merah, tembak-tembakan 3D sampai 10 orang (5 lawan 5) atau lawan bot, mode regu dan semua lawan semua. `rules.js` berisi aturan dan bot, `map.js` map aula 3 lantai, `room.js` main bareng. Setelah mengubah `map.js` atau `light.js`, jalankan `node zona/bake.js` untuk membuat ulang `cahaya.png`
 - `papan.js`: leaderboard untuk semua game di atas. Disimpan di browser tiap pemain dan digabung saat bertemu di room
 - Mahjong ada di repository `mahjong`
 

@@ -3,14 +3,14 @@
 const LIGHT = (() => {
   'use strict';
   const M = typeof MAP !== 'undefined' ? MAP : require('./map.js'), W = 512, CELL = .25, RANGE = 4, FACES = [];
-  const PROBE = { x0: -27, z0: -10.5, d: 1.5, nx: 37, nz: 15, ys: [1.2, 4.8, 8.2] }, HEAD = Math.ceil(PROBE.nx * PROBE.nz * 3 / W);
+  const PROBE = { x0: -27.75, z0: -15, d: 1.5, nx: 38, nz: 21, ys: [1.2, 4.8, 8.2] }, HEAD = Math.ceil(PROBE.nx * PROBE.nz * 3 / W);
   const n = Math.hypot(.36, 1, .44), SUN = { dir: [.36 / n, 1 / n, .44 / n], col: [6.2, 4.7, 3.1] };
   // Lampu dinding: [x, y, z, arah x, arah z]
-  const LAMPS = []; const lamp = (x, y, z, nx, nz) => LAMPS.push([x, y, z, nx, nz], [-x, y, -z, -nx, -nz]);
-  for (const x of [-10.4, -3.4, 3.4, 10.4]) lamp(x, 2.05, M.HZ, 0, -1);
-  for (const x of [-9.4, -3.1, 3.1, 9.4]) { lamp(x, 5.7, M.HZ, 0, -1); lamp(x, 8.7, M.HZ, 0, -1); }
-  lamp(M.HX, 2.05, -2.7, -1, 0); lamp(M.HX, 2.05, 8.9, -1, 0); lamp(M.HX, 5.7, -4.1, -1, 0); lamp(22, 5.7, -M.RZ, 0, 1); lamp(M.HX + .4, 5.7, -2, 1, 0); lamp(M.ROOM, 5.7, 4, -1, 0); lamp(22.4, 8.9, M.RZ, 0, -1); lamp(M.HX, 8.7, 8.6, -1, 0);
-  const inside = (x, y, z) => { if (y < 0 || Math.abs(x) > M.ROOM || Math.abs(z) > M.HZ || y > M.TOP + .5 || (Math.abs(x) > M.HX + .4 && (Math.abs(z) > M.RZ || y < M.G))) return true; for (const b of M.solid) if (x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1) return true; return false; };
+  const LAMPS = []; const lamp = (x, y, z, nx, nz) => LAMPS.push([x, y, z, nx, nz], [-x, y, z, -nx, nz]);
+  lamp(3.5, 2.05, -M.HZ, 0, 1); for (const x of [4.4, 8.8]) for (const s of [1, -1]) lamp(x, 5.7, s * M.HZ, 0, -s);
+  for (const [z, y] of [[-5.3, 2.05], [2, 2.05], [8, 2.05], [-9.1, 5.7], [1.6, 5.7], [11.9, 5.7], [-1.5, 8.8], [6.5, 8.8], [-9.5, 8.8]]) lamp(M.HX, y, z, -1, 0);
+  lamp(M.VX, 5.7, 1.7, -1, 0); lamp(M.HX + .4, 5.7, 1.6, 1, 0); lamp(15.4, 2.05, -12.6, 0, 1); lamp(18.3, 8.8, -10.4, -1, 0); lamp(17.6, 5.7, 10.4, -1, 0); lamp(24, 5.8, -4.8, 0, 1); lamp(24, 5.8, 8, 0, -1); lamp(M.VX + .4, 5.8, 1.6, 1, 0); lamp(M.ROOM, 5.8, 6.4, -1, 0);
+  const inside = (x, y, z) => { if (y > M.TOP + .5 || !M.AIR.some(r => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] && y >= r[4])) return true; for (const b of M.solid) if (x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1) return true; return false; };
   // Sisi: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z. a dan b dua sumbu di bidangnya.
   const AX = [['x', 'z', 'y'], ['x', 'z', 'y'], ['y', 'x', 'z'], ['y', 'x', 'z'], ['z', 'x', 'y'], ['z', 'x', 'y']];
   function at(f, u, v, off) { const b = f.b, [n, p, q] = AX[f.f], o = {}, s = f.f % 2 ? -1 : 1; o[n] = (s > 0 ? b[n + '1'] : b[n + '0']) + s * off; o[p] = b[p + '0'] + (b[p + '1'] - b[p + '0']) * u; o[q] = b[q + '0'] + (b[q + '1'] - b[q + '0']) * v; return [o.x, o.y, o.z]; }

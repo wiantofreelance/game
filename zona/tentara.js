@@ -93,6 +93,9 @@ const PASUKAN = (() => {
   }
   function granat() { const m = new Bag(), q = new Bag(), mag = new Bag(); bomTo(m, .012); return { m, q, mag, single: true, tilt: -.25, muzzle: V(0, .05, 0), eject: V(0, 0, 0), sight: .02, back: .3, grip: V(0, -.045, .008), fore: V(-.17, -.1, .02), magAt: V(0, -.1, .02) }; }
 
+  function asap() { const m = new Bag(), q = new Bag(), mag = new Bag(); kaleng(m, .02); return { m, q, mag, single: true, tilt: -.25, muzzle: V(0, .05, 0), eject: V(0, 0, 0), sight: .02, back: .3, grip: V(0, -.045, .008), fore: V(-.17, -.1, .02), magAt: V(0, -.1, .02) }; }
+  function kaleng(b, Y) { b.add(new THREE.CylinderGeometry(.03, .03, .125, 18).translate(0, Y, 0), { col: [.3, .33, .33], us: 12 }); b.add(new THREE.CylinderGeometry(.0308, .0308, .022, 18).translate(0, Y + .03, 0), { col: [.75, .74, .68] }); for (const y of [-.06, .06]) b.add(new THREE.CylinderGeometry(.032, .032, .006, 18).translate(0, Y + y, 0), { col: [.16, .17, .17] }); b.add(rbox(.02, .022, .02, .004), { at: [0, .075 + Y, 0], col: STEEL }); b.add(rbox(.01, .07, .005, .002), { at: [.024, .05 + Y, 0], rot: [0, 0, .2], col: STEEL }); }
+
   /* ---------- Tangan bersarung untuk sudut pandang pemain ---------- */
   // Punggung tangan menghadap +y, jari ke -z melengkung ke bawah. s: 1 kanan, -1 kiri. curl: lengkungan tiap ruas
   function hand(b, s, curl, col = [.088, .088, .08]) {
@@ -162,7 +165,7 @@ const PASUKAN = (() => {
   // Versi ringkas senjata untuk dipegang tentara: satu jaring
   function lite(g) { const b = new Bag(); for (const k of ['m', 'q', 'mag', 'slide']) { const s = g[k]; if (!s) continue; const o = b.p.length / 3; for (const a of ['p', 'n', 'u', 'c', 'si', 'sw']) for (const v of s[a]) b[a].push(v); for (const i of s.i) b.i.push(i + o); } return { ...g, geo: b.geo() }; }
   // Granat tangan
-  function bom() { const b = new Bag(); bomTo(b, 0); return b.geo(); }
+  function bom(smoke) { const b = new Bag(); if (smoke) kaleng(b, 0); else bomTo(b, 0); return b.geo(); }
   function bomTo(b, Y) { const s = new THREE.SphereGeometry(.034, 16, 12); s.scale(1, 1.18, 1); s.translate(0, Y, 0); b.add(s, { col: [.17, .2, .13], us: 12 }); for (let i = 0; i < 3; i++) b.add(tube(.0355 - Math.abs(i - 1) * .003, .0355 - Math.abs(i - 1) * .003, .004, 0, 0, 16).rotateX(PI / 2).translate(0, (i - 1) * .017 + Y, 0), { col: [.12, .14, .09] }); b.add(rbox(.02, .022, .02, .004), { at: [0, .046 + Y, 0], col: STEEL }); b.add(rbox(.01, .055, .005, .002), { at: [.02, .03 + Y, 0], rot: [0, 0, .25], col: STEEL }); }
-  return { init, bom, all: [rifle, pistol, smg, shotgun, sniper, knife, granat], rifle, pistol, hand, sleeve, Bag, Soldier, lite, metalTex: () => metal, clothTex: () => cloth, B, TEAM, rbox, reset() { geoC = null; } };
+  return { init, bom, all: [rifle, pistol, smg, shotgun, sniper, knife, granat, asap], rifle, pistol, hand, sleeve, Bag, Soldier, lite, metalTex: () => metal, clothTex: () => cloth, B, TEAM, rbox, reset() { geoC = null; } };
 })();

@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -23,31 +23,31 @@
   <canvas id="mini" width="300" height="300" aria-hidden="true"></canvas>
   <ol id="feed" aria-live="off"></ol>
   <div id="life"><b id="hp">100</b><div><i id="bar"></i></div></div>
-  <div id="gun"><span id="gname"></span><b id="ammo"></b><small id="spare"></small><em id="nades">1 granat</em></div>
+  <div id="gun"><span id="gname"></span><b id="ammo"></b><small id="spare"></small><em id="nades"><i id="n4">Granat</i><i id="n5">Smoke</i></em></div>
   <div id="note" role="status"></div>
   <div id="kill" role="status"></div>
   <div id="stat" hidden></div>
   <div id="pad">
     <div id="stick"><i></i></div>
     <button id="bFire" aria-label="Tembak"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
-    <button id="bAds">Bidik</button><button id="bJump">Lompat</button><button id="bDuck">Jongkok</button><button id="bLoad">Isi</button><button id="bSwap">Ganti</button><button id="bNade">Granat</button><button id="bStop" aria-label="Jeda"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button id="bAds">Bidik</button><button id="bJump">Lompat</button><button id="bDuck">Jongkok</button><button id="bLoad">Isi</button><button id="bSwap">Ganti</button><button id="bNade">Granat</button><button id="bSmoke">Smoke</button><button id="bStop" aria-label="Jeda"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
   </div>
 </section>
 <main id="app"></main>
 <div id="turn"><p>Putar HP ke posisi mendatar</p></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
-<script src="map.js?v=2"></script>
-<script src="light.js?v=2"></script>
-<script src="rules.js?v=2"></script>
-<script src="sound.js?v=2"></script>
+<script src="map.js?v=3"></script>
+<script src="light.js?v=3"></script>
+<script src="rules.js?v=3"></script>
+<script src="sound.js?v=3"></script>
 <script src="tekstur.js?v=1"></script>
-<script src="aula.js?v=2"></script>
-<script src="tentara.js?v=2"></script>
-<script src="scene.js?v=2"></script>
+<script src="aula.js?v=3"></script>
+<script src="tentara.js?v=3"></script>
+<script src="scene.js?v=3"></script>
 <script src="relay.js?v=1"></script>
-<script src="room.js?v=1"></script>
+<script src="room.js?v=2"></script>
 <script src="../papan.js?v=1"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
