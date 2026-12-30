@@ -666,6 +666,17 @@
 3|Nilai 5 faktorial (5!) adalah …|120|25|60|720
 3|Nilai sinus 30 derajat adalah …|1/2|1|0|1/3`);
 
+  /* ---------- Soal titipan ---------- */
+  const TITIP = 'Murni Teguh';
+  hand(TITIP, `
+2|Kapan Rumah Sakit Murni Teguh mulai berdiri?|12 Desember 2012|11 November 2011|10 Oktober 2010|12 Desember 2010
+3|Saat ini ada berapa cabang Murni Teguh?|11|8|9|14
+2|Murni Teguh Memorial Hospital termasuk rumah sakit tipe apa?|A swasta|A negeri|B swasta|B negeri
+1|Klinik kecantikan mana yang merupakan bagian dari bisnis Murni Teguh?|Rassure|Erha|Natasha|ZAP
+2|Kedai kopi mana yang satu grup dengan Murni Teguh?|Kopie Doeloe|Kopi Kenangan|Janji Jiwa|Fore Coffee
+1|Mal mana yang dekat dengan Murni Teguh Memorial Hospital?|Centre Point|Sun Plaza|Delipark|Thamrin Plaza
+3|Gedung Bangka ada berapa lantai?|6|4|5|8`);
+
   /* ---------- Memilih soal ---------- */
   const key = q => { let h = 5381; for (const ch of q.q + '|' + q.a) h = (Math.imul(h, 33) ^ ch.codePointAt(0)) >>> 0; return h.toString(36); };
   const shuffle = l => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
@@ -684,12 +695,15 @@
     const share = [Math.round(count * .4), 0, Math.round(count * .25)];
     share[1] = count - share[0] - share[2];
     const out = [], reset = [];
+    // Kuis campuran selalu memuat satu soal titipan, selama masih ada yang belum keluar.
+    const guest = cat ? null : shuffle(BANK.filter(q => q.c === TITIP && !used.has(q.id)))[0];
     for (let l = 1; l <= 3; l++) {
       const all = BANK.filter(q => q.l === l && (!cat || q.c === cat));
       let fresh = shuffle(all.filter(q => !used.has(q.id)));
       if (fresh.length < share[l - 1]) { reset.push(...all.map(q => q.id)); fresh = [...fresh, ...shuffle(all.filter(q => used.has(q.id)))]; }
       // Kategori diusahakan bergantian.
       const chosen = [], seen = {};
+      if (guest && guest.l === l) { chosen.push(guest); seen[TITIP] = 1; fresh = fresh.filter(q => q !== guest); }
       while (chosen.length < share[l - 1] && fresh.length) {
         const least = Math.min(...fresh.map(q => seen[q.c] || 0)), i = cat ? 0 : fresh.findIndex(q => (seen[q.c] || 0) === least);
         const q = fresh.splice(i, 1)[0]; seen[q.c] = (seen[q.c] || 0) + 1; chosen.push(q);
@@ -698,5 +712,5 @@
     }
     return { list: out, reset };
   }
-  root.BANK = { all: BANK, cats: [...new Set(BANK.map(q => q.c))], pick, options };
+  root.BANK = { all: BANK, cats: [...new Set(BANK.map(q => q.c))].filter(c => BANK.filter(q => q.c === c).length >= 20) /* kategori kecil hanya keluar di Campur semua */, pick, options };
 })(globalThis);

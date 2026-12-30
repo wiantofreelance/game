@@ -13,7 +13,8 @@ const STAGE = (() => {
     { desk: '#1f7482', skin: '#b87c50', dark: '#875433', hair: '#22202c', shirt: '#d9412c', style: 'mangkok' }
   ];
   let cv = null, get = null, acts = new Map(), tosses = [], paper = [], line = '', timer = null, last = 0, running = false;
-  const act = id => { if (!acts.has(id)) acts.set(id, { mood: 'pikir', since: 0, show: 0, text: '', until: 0, wet: false, pts: '', ptsAt: -1e9, x: 0, y: 0 }); return acts.get(id); };
+  const MEDAL = ['#ffd257', '#dfe5f0', '#dd9257'];
+  const act = id => { if (!acts.has(id)) acts.set(id, { mood: 'pikir', since: 0, show: 0, text: '', until: 0, wet: false, pts: '', ptsAt: -1e9, lift: 0, x: 0, y: 0 }); return acts.get(id); };
   const ball = (c, x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
   const oval = (c, x, y, a, b, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, TAU); c.fill(); };
   const box = (c, x, y, w, h, r, f) => { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
@@ -85,8 +86,15 @@ const STAGE = (() => {
     c.font = `800 ${Math.max(13, 11.5 * px / s)}px ${FONT}`; c.fillStyle = '#fff'; c.fillText(cut(c, p.name, 108), 0, -14, 80);
     if (p.streak > 2) { for (let i = 0; i < Math.min(5, p.streak); i++) flame(c, -20 + i * 10, -60, t + i); }
     if (a.mood === 'tidur') { c.fillStyle = '#fff'; c.font = `400 18px ${BIG}`; c.fillText('z', 34, -150 - (still ? 0 : t * 12 % 14)); c.font = `400 13px ${BIG}`; c.fillText('z', 46, -166 - (still ? 0 : t * 12 % 14)); }
+    if (p.score && p.place < 3) medal(c, p.place, Math.max(17, 11 * px / s));
     c.restore();
     a.x = x; a.y = y - 122 * s;
+  }
+  // Medali peringkat 1 sampai 3 di samping kepala
+  function medal(c, place, r) {
+    c.fillStyle = '#c8321f'; for (const d of [-1, 1]) { c.beginPath(); c.moveTo(-37, -108); c.lineTo(-37 + d * r * .95, -108 + r * 1.75); c.lineTo(-37 + d * r * .1, -108 + r * 1.45); c.fill(); }
+    ball(c, -37, -108, r + 2.5, '#1b2340'); ball(c, -37, -108, r, MEDAL[place]);
+    c.font = `400 ${r * 1.35}px ${BIG}`; c.fillStyle = '#1b2340'; c.fillText(place + 1, -37, -108 + r * .08);
   }
   function flame(c, x, y, t) { const h = 13 + (still ? 0 : Math.sin(t * 11) * 2.5); c.fillStyle = '#ff7a1a'; c.beginPath(); c.moveTo(x - 5, y); c.quadraticCurveTo(x - 6, y - 7, x, y - h); c.quadraticCurveTo(x + 6, y - 7, x + 5, y); c.fill(); ball(c, x, y - 3, 2.5, '#ffe02e'); }
 
@@ -99,7 +107,7 @@ const STAGE = (() => {
     const age = now - a.ptsAt;
     if (a.pts && age < 2600) {
       c.font = `400 ${19 * Math.max(1, px * .9)}px ${BIG}`; c.lineWidth = 5; c.lineJoin = 'round'; c.strokeStyle = '#1b2340'; c.fillStyle = '#ffe02e';
-      const y = Math.max(16, a.y - 20 - (still ? 20 : Math.min(26, age / 22))); c.strokeText(a.pts, a.x, y); c.fillText(a.pts, a.x, y);
+      const y = Math.max(98, a.y - 20 - (still ? 20 : Math.min(26, age / 22))); c.strokeText(a.pts, a.x, y); c.fillText(a.pts, a.x, y);
     }
   }
 
@@ -152,15 +160,15 @@ const STAGE = (() => {
     const d = Math.min(2, devicePixelRatio || 1), w = Math.round(r.width * d), h = Math.round(r.height * d);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     const c = cv.getContext('2d'), k = h / HIGH, W = w / k, px = HIGH / r.height, t = now / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
-    const { list, final } = get(), n = list.length || 1, talk = now < talkUntil, room = (W - 8) / n, s = Math.min(final ? .72 : .84, room / 104);
+    const { list, final } = get(), n = list.length || 1, talk = now < talkUntil, room = (W - 8) / n, s = Math.min(.72, room / 104);
     c.setTransform(k, 0, 0, k, 0, 0);
     backdrop(c, W, t); board(c, W, t, px, talk || !timer); mc(c, 50, t, talk);
     const gap = Math.min(room, 150);
     list.forEach((p, i) => {
-      const lift = final ? [30, 15, 7][p.place] || 0 : 0, x = W / 2 + (i - (n - 1) / 2) * gap;
-      if (lift) box(c, x - 50 * s, 226 - lift, 100 * s, lift + 6, 4, '#fff1c9');
+      const a = act(p.id), goal = p.score ? (final ? [22, 13, 6] : [20, 11, 5])[p.place] || 0 : 0, lift = a.lift = Math.abs(goal - a.lift) < .3 ? goal : a.lift + (goal - a.lift) * .1, x = W / 2 + (i - (n - 1) / 2) * gap;
+      if (lift) box(c, x - 50 * s, 226 - lift, 100 * s, lift + 6, 4, MEDAL[p.place] || '#fff1c9');
       person(c, p, x, 226 - lift, s, now, gap, px);
-      if (final && p.place === 0 && p.score) crown(c, x, act(p.id).y - 45 * s);
+      if (p.place === 0 && p.score) crown(c, x, a.y - 43 * s);
     });
     for (const p of list) bubble(c, act(p.id), s, W, now, px);
     // tomat melayang

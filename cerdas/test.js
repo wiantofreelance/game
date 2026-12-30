@@ -27,6 +27,8 @@ for (;;) {
   assert(list.every((q, i) => !i || q.l >= list[i - 1].l));
   games++;
 }
+// Tujuh kuis campuran pertama masing-masing memuat soal titipan.
+{ const u = new Set(); for (let i = 0; i < 7; i++) { const { list } = pick(10, '', u); assert(list.length === 10 && new Set(list).size === 10 && list.some(q => q.c === 'Murni Teguh')); list.forEach(q => u.add(q.id)); } }
 for (const c of cats) for (const n of [10, 15, 20]) { const { list } = pick(n, c, new Set()); assert(list.length === n, `${c} ${n}: ${list.length}`); }
 // Penilaian.
 require('./rules.js');
