@@ -99,8 +99,8 @@ body #papan{background:#1d1713;color:var(--ink);font:500 16px/1.45 Barlow,system
 #hud:has(#stat:not([hidden])) #kill{visibility:hidden}
 .touch #stat{width:min(400px,calc(100vw - 32px))}.touch #stat td:nth-child(n+2){width:60px}
 
-.step{display:grid;grid-template-columns:1fr 44px 34px 44px;align-items:center;margin:0 0 6px}.step b{text-align:center;font:700 22px/1 var(--num);font-variant-numeric:tabular-nums}#crew{margin:0 0 18px}
-.step button{width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:4px;background:#0008;font:600 24px/1 var(--num);text-decoration:none}.step button:hover{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
-.sides h3 small{color:var(--dim);font-size:17px;font-weight:600}.sides .step{margin:8px 0 0}
+#crew{margin:0 0 18px}button:disabled{opacity:.4;cursor:default}
+.sides li:has(button){padding:0}.sides li button{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:44px;padding:0;text-decoration:none;text-align:left}.sides li.slot span,.sides li.slot:not(:has(button)){color:var(--dim)}.sides li.slot.bot span{color:var(--ink)}.sides li:has(button) small{color:var(--ink)}.sides li button:hover small{text-decoration:underline;text-underline-offset:4px}.sides li{min-height:45px;padding:0;align-items:center}.sides{margin-bottom:8px}.fill{margin:0 0 22px}
+.sides h3 small{color:var(--dim);font-size:17px;font-weight:600}
 #note.low{top:84%;font-size:20px}
 .touch #note.low{top:70%}

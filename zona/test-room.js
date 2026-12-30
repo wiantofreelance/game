@@ -48,3 +48,16 @@ if (process.argv[2] !== '3') return;
   Object.assign(g.me, { gun: 7, swap: 0 }); for (let i = 0; i < 20; i++) g.step({ 5: { mx: 0, mz: 0, yaw: Math.PI / 2, pitch: 0, fire: i < 10 } }); go(120); assert.equal(h.smokes.length, 1, 'smoke tidak sampai ke pembuat room'); assert.equal(g.smokes.length, 1, 'smoke tidak terlihat tamu'); assert.equal(h.men[5].smoke, 0);
 }
 console.log('kabar aneh, pisau, tempat kosong, dan smoke lulus');
+// Batas kill dan durasi pilihan pembuat room, termasuk yang tak terhingga
+{
+  const make = (goal, mins) => { const list = Array.from({ length: 10 }, (_, i) => i === 0 || i === 5 ? { name: 'P' + i, bot: false } : { off: true }), h = new R.Match({ list, mine: 0, host: true, goal, mins, rand: seeded(3) }), g = new R.Match({ list: h.full().men, mine: 5, host: false }); g.adopt(JSON.parse(JSON.stringify(h.full()))); return [h, g]; };
+  let [h, g] = make(0, 5); assert(g.goal === 0 && !g.endless && g.left === 300); h.score = [500, 499]; h.step({}); assert(!h.over, 'kill tak terhingga berhenti sendiri'); h.left = .001; h.step({}); assert.deepEqual(h.over, { win: 0 });
+  [h, g] = make(50, 0); assert(g.goal === 50 && g.endless && g.left === 0); for (let i = 0; i < 120; i++) { h.step({}); g.step({}); } assert(!h.over && h.left > 1.9 && g.left > 1.9, 'jam harus maju'); h.score = [2, 50]; h.step({}); assert.deepEqual(h.over, { win: 1 });
+  [h, g] = make(0, 0); h.score = [900, 900]; for (let i = 0; i < 600; i++) h.step({}); assert(!h.over); h.finish(); assert.deepEqual(h.over, { win: -1 });
+}
+// Lobi: jumlah slot tetap, orang menempati slot kosong dulu, baru menggantikan bot
+{
+  global.RULES = R; const { lay } = require('./room.js'), a = { id: 1 }, b = { id: 2 };
+  assert.deepEqual(lay(0, [], 5), [null, null, null, null, null]); assert.deepEqual(lay(0b10010, [a, b], 5), [a, 'bot', b, null, 'bot']); assert.deepEqual(lay(0b11111, [a, b], 5), [a, b, 'bot', 'bot', 'bot']); assert.equal(lay(0b11111, [a, b], 5).length, 5);
+}
+console.log('batas kill, durasi, dan slot lobi lulus'); process.exit();

@@ -18,18 +18,20 @@ const RULES = (() => {
   ], MAIN = [0, 2, 3, 4], KNIFE = 5, NADE = 6, SMOKE = 7, PUFF = 3.3, THICK = 13, stock = (k, gun) => gun === SMOKE ? k.smoke : k.nade, FUSE = 2.3, SFUSE = 1.4, BLAST = 6.2;
   // react: jeda sebelum menembak, aim: melesetnya bidikan, turn: kecepatan menoleh, hurt: kekuatan peluru bot
   const LEVELS = { mudah: { react: .85, aim: .085, turn: 3.6, hurt: .5 }, sedang: { react: .5, aim: .052, turn: 5.5, hurt: .75 }, sulit: { react: .27, aim: .03, turn: 8, hurt: 1 } };
-  const NAMES = ['Elang', 'Garda', 'Rajawali', 'Bima', 'Topan', 'Satria', 'Badak', 'Kobra', 'Guntur', 'Harimau', 'Banteng', 'Cakra'], GOAL = 30, FREE = 15, BIG = 50, LONG = 420, TIME = 300, BACK = 4, IDLE = { mx: 0, mz: 0 };
+  const NAMES = ['Elang', 'Garda', 'Rajawali', 'Bima', 'Topan', 'Satria', 'Badak', 'Kobra', 'Guntur', 'Harimau', 'Banteng', 'Cakra'], GOAL = 30, FREE = 15, BIG = 50, LONG = 420, TIME = 300, KILLS = [15, 30, 50, 100, 0], MINS = [5, 10, 15, 30, 0], BACK = 4, IDLE = { mx: 0, mz: 0 };
   const int = (n, hi) => Number.isInteger(n) && n >= 0 && n <= hi, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, nums = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(Number.isFinite), eye = k => k.y + (1.62 - k.duck * .5), tall = k => 1.75 - k.duck * .5;
 
   let spotList = null; const spots = () => spotList || (spotList = M.build().filter(n => n.ok));
   class Match {
-    constructor({ name = 'Anda', level = 'sedang', size = 3, solo = true, mode = 'regu', main = 0, rand = Math.random, list = null, mine = -1, host = true, bots = [size - solo, size] } = {}) {
+    constructor({ name = 'Anda', level = 'sedang', size = 3, solo = true, mode = 'regu', main = 0, rand = Math.random, list = null, mine = -1, host = true, bots = [size - solo, size], goal, mins } = {}) {
       // Tiap regu punya jatah slot yang sama; slot tanpa orang dan tanpa bot bertanda off
       const per = list ? list.length / 2 : Math.max(bots[0] + +solo, bots[1]), many = t => list ? list.slice(t * per, t * per + per).filter(p => !p.off).length : t ? bots[1] : bots[0] + +solo, big = Math.max(many(0), many(1)) > 3;
       this.net = !!list; this.host = host; this.mine = mine; this.out = []; this.beat = 0;
       // Mode bebas: tiap orang adalah regu sendiri, jadi skor dan lawan memakai aturan yang sama
-      this.mode = mode; this.free = mode === 'bebas'; this.goal = this.free ? FREE : big ? BIG : GOAL; this.nades = []; this.smokes = [];
-      this.r = rand; this.level = LEVELS[level]; this.time = 0; this.left = big ? LONG : TIME; this.score = Array(this.free ? per * 2 : 2).fill(0); this.over = null; this.ev = []; this.men = [];
+      this.mode = mode; this.free = mode === 'bebas'; this.goal = goal ?? (this.free ? FREE : big ? BIG : GOAL); // 0 = tak terhingga
+      this.nades = []; this.smokes = [];
+      this.r = rand; this.level = LEVELS[level]; this.time = 0; this.endless = mins === 0; this.left = this.endless ? 0 : mins ? mins * 60 : big ? LONG : TIME; // tanpa batas waktu, left menghitung maju
+      this.score = Array(this.free ? per * 2 : 2).fill(0); this.over = null; this.ev = []; this.men = [];
       const pool = NAMES.filter(n => !list || !list.some(p => p.name === n)).sort(() => rand() - .5); let id = 0;
       for (const side of [0, 1]) for (let i = 0; i < per; i++) { const p = list && list[id], off = p ? !!p.off : i >= many(side), me = p ? !p.bot && !off : solo && !side && !i, team = this.free ? id : side, w = rand(); this.men.push({ id: id++, name: p && p.name ? p.name : me ? name : off ? '' : pool.pop(), team, off, bot: !me && !off, far: !!p && id - 1 !== mine && !(host && p.bot), n: 0, fired: [], main: p && MAIN.includes(p.main) ? p.main : me ? main : w < .45 ? 0 : w < .7 ? 2 : w < .86 ? 3 : 4, kills: 0, deaths: 0, assists: 0, hits: {}, ai: { path: [], at: 0, aware: 0, burst: 0, rest: 0, side: 1, err: [0, 0], next: 0, still: 0, seen: null, skill: .85 + rand() * .3 } }); }
       M.build(); this.men.forEach(k => { if (k.off) this.empty(k); else this.spawn(k); });
@@ -48,7 +50,7 @@ const RULES = (() => {
       k.px = k.x; k.py = k.y; k.pz = k.z; Object.assign(k.ai, { path: [], at: 0, seen: null, foe: null, aware: 0 }); this.ev.push({ k: 'lahir', id: k.id });
     }
     step(inputs = {}) {
-      if (this.over) return; const dt = DT; this.time += dt; this.left -= dt;
+      if (this.over) return; const dt = DT; this.time += dt; this.left += this.endless ? dt : -dt;
       // Urutan dibalik bergantian supaya tidak ada regu yang selalu menembak lebih dulu
       this.turn = !this.turn; for (let i = 0, l = this.men.length; i < l; i++) { const k = this.men[this.turn ? i : l - 1 - i];
         k.px = k.x; k.py = k.y; k.pz = k.z; if (k.off) continue;
@@ -57,8 +59,10 @@ const RULES = (() => {
         if (k.far) this.follow(k, dt); else this.act(k, k.bot ? this.think(k, dt) : inputs[k.id] || IDLE, dt);
       }
       for (const c of this.smokes) c.t += dt; if (this.smokes.length && this.smokes[0].t > THICK) this.smokes.shift();
-      this.fly(dt); if (!this.host) { this.left = Math.max(0, this.left); return; } if (this.net && (this.beat += dt) >= 1) { this.beat = 0; this.out.push({ k: 'sync', ...this.full() }); } const top = Math.max(...this.score); if (this.left <= 0 || top >= this.goal) { this.over = { win: this.score.filter(v => v === top).length > 1 ? -1 : this.score.indexOf(top) }; this.ev.push({ k: 'selesai' }); }
+      this.fly(dt); if (!this.host) { this.left = Math.max(0, this.left); return; } if (this.net && (this.beat += dt) >= 1) { this.beat = 0; this.out.push({ k: 'sync', ...this.full() }); } const top = Math.max(...this.score); if ((!this.endless && this.left <= 0) || (this.goal && top >= this.goal)) this.finish();
     }
+    // Kill terbanyak menang. Juga dipanggil saat pembuat room menyelesaikan pertandingan.
+    finish() { if (this.over) return; const top = Math.max(...this.score); this.over = { win: this.score.filter(v => v === top).length > 1 ? -1 : this.score.indexOf(top) }; this.ev.push({ k: 'selesai' }); }
     act(k, i, dt) {
       if (i.yaw !== undefined) { k.yaw = i.yaw; k.pitch = clamp(i.pitch, -1.5, 1.5); }
       const g = GUNS[k.gun]; k.safe = Math.max(0, k.safe - dt); k.cool -= dt; k.swap = Math.max(0, k.swap - dt); k.heat = Math.max(0, k.heat - dt * 3.2);
@@ -136,11 +140,11 @@ const RULES = (() => {
     }
 
     /* ---------- Main bareng ---------- */
-    full() { return { left: r2(this.left), goal: this.goal, score: this.score, men: this.men.map(k => ({ name: k.name, off: k.off, bot: k.bot, main: k.main, kills: k.kills, deaths: k.deaths, assists: k.assists, n: k.n, hp: r2(k.hp), dead: r2(k.dead), p: [k.x, k.y, k.z, k.yaw].map(r3) })) }; }
+    full() { return { left: r2(this.left), goal: this.goal, endless: this.endless, score: this.score, men: this.men.map(k => ({ name: k.name, off: k.off, bot: k.bot, main: k.main, kills: k.kills, deaths: k.deaths, assists: k.assists, n: k.n, hp: r2(k.hp), dead: r2(k.dead), p: [k.x, k.y, k.z, k.yaw].map(r3) })) }; }
     // Keadaan lengkap dari pembuat room. Dikirim tiap detik, jadi kabar yang hilang di jalan ikut terbetulkan.
     adopt(f) {
       if (!f || !Array.isArray(f.men) || f.men.length !== this.men.length || !nums(f.score, this.score.length) || !Number.isFinite(f.left)) return;
-      if (int(f.goal, 999) && f.goal) this.goal = f.goal; this.left = f.left; this.score = f.score.slice(0, this.score.length);
+      if (int(f.goal, 999)) this.goal = f.goal; this.endless = !!f.endless; this.left = f.left; this.score = f.score.slice(0, this.score.length);
       this.men.forEach((k, i) => {
         const s = f.men[i]; if (!s || !nums(s.p, 4) || !nums([s.n, s.hp, s.dead, s.kills, s.deaths], 5)) return;
         if (typeof s.name === 'string') k.name = s.name.slice(0, 14); k.bot = !!s.bot; k.off = !!s.off; if (!k.off && i !== this.mine) k.far = true; k.kills = s.kills; k.deaths = s.deaths; k.assists = s.assists | 0; if (!MAIN.includes(s.main)) return;
@@ -255,6 +259,6 @@ const RULES = (() => {
     let n = -1e9, f = 1e9; for (const [c, d, a, e] of [[ox, dx, o.x - .27, o.x + .27], [oy, dy, o.y, h - .13], [oz, dz, o.z - .27, o.z + .27]]) { const i = 1 / (d || 1e-12), p = (a - c) * i, r = (e - c) * i; n = Math.max(n, Math.min(p, r)); f = Math.min(f, Math.max(p, r)); }
     return n <= f && f > 0 && n < max ? { t: Math.max(0, n), part: oy + dy * Math.max(0, n) < o.y + .75 - o.duck * .35 ? 'kaki' : 'badan' } : null;
   }
-  return { Match, GUNS, MAIN, KNIFE, NADE, SMOKE, PUFF, THICK, stock, LEVELS, GOAL, BIG, FREE, FUSE, BLAST, TIME, BACK, DT, eye, clamp, wrap };
+  return { Match, GUNS, MAIN, KNIFE, NADE, SMOKE, PUFF, THICK, stock, LEVELS, GOAL, BIG, FREE, KILLS, MINS, FUSE, BLAST, TIME, BACK, DT, eye, clamp, wrap };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
