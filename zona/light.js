@@ -8,8 +8,8 @@ const LIGHT = (() => {
   // Lampu dinding: [x, y, z, arah x, arah z]
   const LAMPS = []; const lamp = (x, y, z, nx, nz) => LAMPS.push([x, y, z, nx, nz], [-x, y, z, -nx, nz]);
   lamp(3.5, 2.05, -M.HZ, 0, 1); for (const x of [4.4, 8.8]) for (const s of [1, -1]) lamp(x, 5.7, s * M.HZ, 0, -s);
-  for (const [z, y] of [[-5.3, 2.05], [2, 2.05], [8, 2.05], [-9.1, 5.7], [1.6, 5.7], [11.9, 5.7], [-1.5, 8.8], [6.5, 8.8], [-9.5, 8.8]]) lamp(M.HX, y, z, -1, 0);
-  lamp(M.VX, 5.7, 1.7, -1, 0); lamp(M.HX + .4, 5.7, 1.6, 1, 0); lamp(15.4, 2.05, -12.6, 0, 1); lamp(18.3, 8.8, -10.4, -1, 0); lamp(17.6, 5.7, 10.4, -1, 0); lamp(24, 5.8, -4.8, 0, 1); lamp(24, 5.8, 8, 0, -1); lamp(M.VX + .4, 5.8, 1.6, 1, 0); lamp(M.ROOM, 5.8, 6.4, -1, 0);
+  for (const [z, y] of [[-5.3, 2.05], [2, 2.05], [8, 2.05], [-9.1, 5.7], [1.6, 5.7], [11.9, 5.7], [-3.4, 8.8], [6.5, 8.8], [-9.5, 8.8]]) lamp(M.HX, y, z, -1, 0);
+  lamp(M.VX, 5.7, 1.7, -1, 0); lamp(15.6, 8.8, 3.4, -1, 0); lamp(18.3, 6.9, -5.6, -1, 0); lamp(M.HX + .4, 5.7, 1.6, 1, 0); lamp(15.4, 2.05, -12.6, 0, 1); lamp(18.3, 8.8, -10.4, -1, 0); lamp(17.6, 5.7, 10.4, -1, 0); lamp(24, 5.8, -4.8, 0, 1); lamp(24, 5.8, 8, 0, -1); lamp(M.VX + .4, 5.8, 1.6, 1, 0); lamp(M.ROOM, 5.8, 6.4, -1, 0);
   const inside = (x, y, z) => { if (y > M.TOP + .5 || !M.AIR.some(r => x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3] && y >= r[4])) return true; for (const b of M.solid) if (x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1) return true; return false; };
   // Sisi: 0 +x, 1 -x, 2 +y, 3 -y, 4 +z, 5 -z. a dan b dua sumbu di bidangnya.
   const AX = [['x', 'z', 'y'], ['x', 'z', 'y'], ['y', 'x', 'z'], ['y', 'x', 'z'], ['z', 'x', 'y'], ['z', 'x', 'y']];

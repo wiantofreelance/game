@@ -18,7 +18,7 @@ const RULES = (() => {
   ], MAIN = [0, 2, 3, 4], KNIFE = 5, NADE = 6, SMOKE = 7, PUFF = 3.3, THICK = 13, stock = (k, gun) => gun === SMOKE ? k.smoke : k.nade, FUSE = 2.3, SFUSE = 1.4, BLAST = 6.2;
   // react: jeda sebelum menembak, aim: melesetnya bidikan, turn: kecepatan menoleh, hurt: kekuatan peluru bot
   const LEVELS = { mudah: { react: .85, aim: .085, turn: 3.6, hurt: .5 }, sedang: { react: .5, aim: .052, turn: 5.5, hurt: .75 }, sulit: { react: .27, aim: .03, turn: 8, hurt: 1 } };
-  const NAMES = ['Elang', 'Garda', 'Rajawali', 'Bima', 'Topan', 'Satria', 'Badak', 'Kobra', 'Guntur', 'Harimau', 'Banteng', 'Cakra'], GOAL = 30, FREE = 15, BIG = 50, LONG = 420, TIME = 300, KILLS = [15, 30, 50, 100, 0], MINS = [5, 10, 15, 30, 0], BACK = 4, IDLE = { mx: 0, mz: 0 };
+  const NAMES = ['Elang', 'Garda', 'Rajawali', 'Bima', 'Topan', 'Satria', 'Badak', 'Kobra', 'Guntur', 'Harimau', 'Banteng', 'Cakra'], GOAL = 30, FREE = 15, BIG = 50, LONG = 420, TIME = 300, KILLS = [15, 30, 50, 100, 0], MINS = [5, 10, 15, 30, 0], BACK = 4, SAFE = 3, IDLE = { mx: 0, mz: 0 };
   const int = (n, hi) => Number.isInteger(n) && n >= 0 && n <= hi, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, nums = (a, n) => Array.isArray(a) && a.length >= n && a.slice(0, n).every(Number.isFinite), eye = k => k.y + (1.62 - k.duck * .5), tall = k => 1.75 - k.duck * .5;
 
   let spotList = null; const spots = () => spotList || (spotList = M.build().filter(n => n.ok));
@@ -46,7 +46,7 @@ const RULES = (() => {
     }
     place(k, p) {
       k.n++; k.fired = []; k.hits = {}; if (k.q) k.q.s = [], k.q.f = [];
-      Object.assign(k, { x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, yaw: p[3], pitch: 0, hp: 100, duck: 0, air: false, gun: k.main, nade: 1, smoke: 1, hold: false, halt: false, toss: 0, ammo: GUNS.map(g => g.mag), spare: GUNS.map(g => g.spare), reload: 0, cool: 0, swap: 0, heat: 0, ads: 0, dead: 0, hurtAt: -9, shotAt: -9, safe: 2, trig: false, walk: 0, foot: 0, speed: 0 });
+      Object.assign(k, { x: p[0], y: p[1], z: p[2], vx: 0, vy: 0, vz: 0, yaw: p[3], pitch: 0, hp: 100, duck: 0, air: false, gun: k.main, nade: 1, smoke: 1, hold: false, halt: false, toss: 0, ammo: GUNS.map(g => g.mag), spare: GUNS.map(g => g.spare), reload: 0, cool: 0, swap: 0, heat: 0, ads: 0, dead: 0, hurtAt: -9, shotAt: -9, safe: SAFE, trig: false, walk: 0, foot: 0, speed: 0 });
       k.px = k.x; k.py = k.y; k.pz = k.z; Object.assign(k.ai, { path: [], at: 0, seen: null, foe: null, aware: 0 }); this.ev.push({ k: 'lahir', id: k.id });
     }
     step(inputs = {}) {
@@ -259,6 +259,6 @@ const RULES = (() => {
     let n = -1e9, f = 1e9; for (const [c, d, a, e] of [[ox, dx, o.x - .27, o.x + .27], [oy, dy, o.y, h - .13], [oz, dz, o.z - .27, o.z + .27]]) { const i = 1 / (d || 1e-12), p = (a - c) * i, r = (e - c) * i; n = Math.max(n, Math.min(p, r)); f = Math.min(f, Math.max(p, r)); }
     return n <= f && f > 0 && n < max ? { t: Math.max(0, n), part: oy + dy * Math.max(0, n) < o.y + .75 - o.duck * .35 ? 'kaki' : 'badan' } : null;
   }
-  return { Match, GUNS, MAIN, KNIFE, NADE, SMOKE, PUFF, THICK, stock, LEVELS, GOAL, BIG, FREE, KILLS, MINS, FUSE, BLAST, TIME, BACK, DT, eye, clamp, wrap };
+  return { Match, GUNS, MAIN, KNIFE, NADE, SMOKE, PUFF, THICK, stock, LEVELS, GOAL, BIG, FREE, KILLS, MINS, FUSE, BLAST, SAFE, TIME, BACK, DT, eye, clamp, wrap };
 })();
 if (typeof module !== 'undefined') module.exports = RULES;
