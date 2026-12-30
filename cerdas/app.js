@@ -240,7 +240,7 @@
 
   /* ---------- Pesan, dijalankan di semua layar ---------- */
   function got(m) {
-    if (m.t === 'rev' && cur) cur.old = list;
+    if (m.t === 'rev' && cur) cur.old = cur.hold = list; // peringkat baru ditahan sampai jawaban dibuka
     if (Array.isArray(m.list)) list = m.list.slice(0, MAX).map(p => ({ id: +p.id, name: cleanName(p.name), score: +p.score || 0, right: +p.right || 0, time: +p.time || 0, on: !!p.on, look: (+p.look || 0) % 6, streak: +p.streak || 0, fast: +p.fast || 0, hit: +p.hit || 0, left: p.left || {} }));
     switch (m.t) {
       case 'hi': me = +m.id; BOARD.share(x => send(x)); break;
@@ -253,7 +253,7 @@
         break;
       case 'lobby': if (role === 'guest') go('lobby'); break;
       case 'busy': if (!cur || screen !== 'play') { cur = null; go('play'); } break;
-      case 'start': // urutan pesan bisa terbalik di jalan: soal pertama kadang tiba lebih dulu
+      case 'start': CATAT.mulai({ cara: solo ? 'bot' : 'room', peran: solo ? undefined : role === 'host' ? 'pembuat' : 'tamu', pemain: solo ? 1 : list.length }); // urutan pesan bisa terbalik di jalan: soal pertama kadang tiba lebih dulu
         SOUND.open(); BOARD.hide(); forget(cleanIds(m.reset));
         if (!(cur && cur.tag && cur.tag === m.tag)) { cur = null; STAGE.reset(); go('play'); }
         break;
@@ -268,6 +268,7 @@
         if (role === 'guest' && m.s && screen !== 'wait' && (m.s === 'play') !== (screen === 'play')) send({ t: 'sync' });
     }
   }
+  const now = () => cur && cur.hold || list;
   const who = id => (list.find(p => p.id === id) || {}).name || '';
   const sec = ms => (ms / 1000).toFixed(1).replace('.', ',') + ' detik';
   const myself = () => list.find(p => p.id === me) || { left: {} };
@@ -324,17 +325,19 @@
   function reveal(m) {
     const q = cur;
     if (screen !== 'play') return;
-    if (!q || q.i !== m.i || !q.at) return chips();
+    if (!q || q.i !== m.i || !q.at) { if (q) q.hold = null; return chips(); }
     const before = KUIS.rank(q.old || list)[0];
     q.shown = true; STAGE.timer(null); STAGE.say('Dan jawabannya adalah…', DRUM); lock('');
     SOUND.play('genderang');
     setTimeout(() => { if (cur === q && screen === 'play') unveil(q, m, before); }, DRUM);
   }
   function unveil(q, m, before) {
+    q.hold = null;
     const mine = m.res.find(r => r.id === me), fast = m.res.find(r => r.fast), ok = mine && mine.ok;
     $('opts').classList.add('shown');
     [...$('opts').children].forEach((b, k) => {
       b.classList.toggle('right', k === m.right); b.classList.toggle('wrong', !!mine && k === mine.k && k !== m.right);
+      if (k === m.right || mine && k === mine.k) b.firstElementChild.textContent = k === m.right ? '✓' : '✗';
       b.lastElementChild.innerHTML = m.res.filter(r => r.k === k).map(r => `<em style="background:${STAGE.LOOK[(list.find(p => p.id === r.id) || { look: 0 }).look].desk}" data-a="${esc(who(r.id).slice(0, 1).toUpperCase())}"><span>${esc(who(r.id))}</span></em>`).join('');
     });
     for (const p of list) {
@@ -387,7 +390,7 @@
   function talk(k) { if (role === 'host') chat(players.find(p => p.id === me), k); else send({ t: 'em', k }); }
   function finish() {
     const r = KUIS.rank(list), top = r[0];
-    STAGE.reset(); go('result');
+    CATAT.selesai({ hasil: top && top.id === me && top.score ? 'menang' : 'kalah' }); STAGE.reset(); go('result');
     r.forEach((p, i) => STAGE.mood(p.id, i ? i === r.length - 1 ? 'sedih' : 'yakin' : 'senang'));
     STAGE.say(top && top.score ? `Selamat, ${top.name}! Juara Adu Cerdas!` : 'Seri, nol semua! Belajar dulu, ya.', 6000);
     if (top && top.score) STAGE.paper();
@@ -395,26 +398,44 @@
   }
 
   /* ---------- Layar ---------- */
-  function go(s, msg = '') { screen = s; status = msg; render(); }
+  function go(s, msg = '') { screen = s; status = msg; if (s === 'home' || s === 'lobby') CATAT.batal(); render(); }
   function render() {
     $('app').className = screen;
     $('app').innerHTML = { home, wait, lobby, play, result }[screen]();
     if (screen === 'play') paint();
     if ($('stage')) STAGE.show($('stage'), () => {
-      if (screen !== 'result') return { list: list.map(p => ({ ...p, me: p.id === me })) };
+      if (screen === 'home') return { list: CAST };
+      if (screen !== 'result') { const l = now(), r = KUIS.rank(l); return { list: l.map(p => ({ ...p, place: r.indexOf(p), me: p.id === me })) }; }
       const r = KUIS.rank(list).map((p, place) => ({ ...p, place, me: p.id === me })), row = []; // juara di tengah
       r.forEach((p, i) => i % 2 ? row.unshift(p) : row.push(p)); return { list: row, final: true };
     });
-    scrollTo(0, 0);
+    tease(); scrollTo(0, 0);
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
   const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
-  const home = () => `<div><h1>Adu Cerdas</h1><p>Kuis cepat tepat untuk 1 sampai ${MAX} orang, dengan ${num(BANK.all.length)} soal.</p></div>
+  // Halaman depan: panggung contoh dengan enam peserta, dan pembawa acara yang melempar soal dari bank.
+  const CAST = ['Kribo', 'Jambul', 'Hijab', 'Botak', 'Kuncir', 'Mangkok'].map((name, i) => ({ id: 901 + i, name, look: i, on: true, score: [840, 1320, 965, 410, 1105, 230][i], streak: i === 1 ? 3 : 0, place: [3, 0, 2, 4, 1, 5][i] }));
+  let teaser = 0;
+  function tease() {
+    clearInterval(teaser);
+    if (screen !== 'home') return;
+    const short = BANK.all.filter(q => q.q.length < 48 && q.q.endsWith('?') && q.c !== 'Matematika'), any = l => l[Math.floor(Math.random() * l.length)];
+    let n = 0;
+    const next = () => {
+      STAGE.say(n % 3 ? any(short).q : n ? any(['Berani adu cerdas?', 'Siapa paling pintar di geng ini?', 'Yang kalah traktir kopi!']) : 'Selamat datang di Adu Cerdas!', 1e9);
+      CAST.forEach(p => STAGE.mood(p.id, any(['pikir', 'pikir', 'yakin', 'senang', 'sedih', 'tidur'])));
+      if (n++ % 2) STAGE.emote(any(CAST).id, any(TALK));
+    };
+    next(); teaser = setInterval(() => { if (!document.hidden) next(); }, 4200);
+  }
+  const home = () => `<div class="deco" aria-hidden="true"><i>?</i><i>A</i><i>×2</i><i>!</i><i>B</i><i>?</i></div>
+    <div class="hero"><h1><span>Adu</span> <span>Cerdas</span></h1><p><b>1 sampai ${MAX} pemain</b> Siapa paling cepat dan tepat?</p>${canvas}</div>
     <div class="card">
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="solo">Lawan bot</button></div>
-    <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p></div>`;
+    <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div><p role="status">${esc(status)}</p></div>
+    <ul class="cats">${BANK.cats.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`;
   const wait = () => `<div class="card"><h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button></div>`;
   const setup = () => `<div class="row"><label>Jumlah soal<select id="n">${[10, 15, 20].map(n => `<option ${n === set.n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <label>Kategori<select id="cat"><option value="">Campur semua</option>${BANK.cats.map(c => `<option ${c === set.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label></div>`;
@@ -425,7 +446,7 @@
     ${role === 'host' ? setup() : `<p><b>${set.n} soal, ${esc(set.cat || 'campur semua')}.</b> Tunggu pembuat room memulai.</p>`}${how()}
     <div class="row">${role === 'host' ? `<button class="btn main" data-do="start">Mulai kuis</button>${solo ? '' : '<button class="btn" data-do="copy">Salin undangan</button>'}` : ''}<button class="btn line" data-do="leave">Keluar</button>${soundBtn()}</div></div>`;
   const canvas = '<canvas id="stage" aria-hidden="true"></canvas>';
-  const play = () => `<div class="top" id="head"></div>${canvas}<ul class="sr" id="chips"></ul><div class="qa"><div id="ask"></div><div id="splats"></div></div><p id="note" aria-live="polite"></p><div class="keys" id="keys"></div>`;
+  const play = () => `<div class="top" id="head"></div>${canvas}<ol class="top3" id="chips" aria-label="Peringkat sementara"></ol><div class="qa"><div id="ask"></div><div id="splats"></div></div><p id="note" aria-live="polite"></p><div class="keys" id="keys"></div>`;
   function paint() {
     const q = cur;
     $('head').innerHTML = `<div>${q ? `<b>Soal ${q.i + 1} dari ${q.n}</b><span>${esc(q.at ? q.c + ', ' : '')}${LEVEL[q.l].toLowerCase()} ${BASE[q.l]} poin</span>` : '<b>Adu Cerdas</b>'}</div><button class="btn line" data-do="quit">Keluar</button>`;
@@ -447,14 +468,15 @@
   }
   function chips() {
     const el = $('chips'); if (!el) return;
-    el.innerHTML = KUIS.rank(list).map(p => `<li class="${p.id === me ? 'me' : ''} ${answered.has(p.id) ? 'done' : ''} ${p.on ? '' : 'off'}"><span>${answered.has(p.id) ? '✓ ' : ''}${esc(p.name)}</span> <b>${num(p.score)}</b></li>`).join('');
+    // Tiga teratas dan diri sendiri terlihat, sisanya hanya untuk pembaca layar.
+    el.innerHTML = KUIS.rank(now()).map((p, i) => `<li class="${p.score && i < 3 ? 'm' + (i + 1) : ''} ${p.id === me ? 'me' : ''} ${p.on ? '' : 'off'} ${i < 3 || p.id === me ? '' : 'sr'}"><b class="num">${p.score ? i + 1 : '–'}</b><span>${esc(p.name)}<small>${num(p.score)}${answered.has(p.id) && !(cur && cur.shown) ? ' ✓' : ''}</small></span></li>`).join('');
   }
   // Gelar lucu di hasil akhir, hanya kalau pemegangnya satu orang.
   const title = p => [['fast', 'Si Kilat'], ['hit', 'Korban Tomat']].filter(([k]) => p[k] > 0 && list.every(x => x === p || x[k] < p[k])).map(x => x[1]).join(' dan ');
   const result = () => {
     const r = KUIS.rank(list), top = r[0];
     return `${canvas}<div class="keys talk">${TALK.map((s, k) => `<button data-talk="${k}">${s}</button>`).join('')}</div><div class="card"><h2>${top && top.score ? (top.id === me ? 'Anda juaranya!' : `${esc(top.name)} juara!`) : 'Belum ada yang dapat poin'}</h2>
-      <ol class="board">${r.map((p, i) => `<li class="${p.id === me ? 'me' : ''}"><b class="num">${i + 1}</b><span>${esc(p.name)}${title(p) ? ` <mark>${title(p)}</mark>` : ''}<small>${p.right} benar${p.right ? `, rata-rata ${(p.time / p.right / 1000).toFixed(1).replace('.', ',')} detik` : ''}</small></span><b class="num">${num(p.score)}</b></li>`).join('')}</ol>
+      <ol class="board">${r.map((p, i) => `<li class="${p.score && i < 3 ? 'm' + (i + 1) : ''} ${p.id === me ? 'me' : ''}"><b class="num">${i + 1}</b><span>${esc(p.name)}${title(p) ? ` <mark>${title(p)}</mark>` : ''}<small>${p.right} benar${p.right ? `, rata-rata ${(p.time / p.right / 1000).toFixed(1).replace('.', ',')} detik` : ''}</small></span><b class="num">${num(p.score)}</b></li>`).join('')}</ol>
       ${role === 'host' ? '' : '<p>Tunggu pembuat room untuk main lagi.</p>'}
       <div class="row">${role === 'host' ? '<button class="btn main" data-do="start">Main lagi</button><button class="btn" data-do="lobby">Ganti pengaturan</button>' : ''}${boardBtn}<button class="btn line" data-do="leave">Keluar</button></div></div>`;
   };

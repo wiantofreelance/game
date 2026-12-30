@@ -5,21 +5,57 @@ const SCENE = (() => {
     { skin: '#b97445', dark: '#8f5530', top: '#fff6e0', trim: '#d9412c', pants: '#2f4a86', shoe: '#d9412c' },
     { skin: '#d99a6c', dark: '#a9683f', top: '#e0457b', trim: '#ffc93c', pants: '#7b2a62', shoe: '#fff6e0' },
     { skin: '#c4855a', dark: '#8f5a37', top: '#4d7a3a', trim: '#ffc93c', pants: '#35552a', shoe: '#24131f' },
-    { skin: '#8f5530', dark: '#6b3c20', top: '#f08a24', trim: '#2fb7c4', pants: '#fff1c9', shoe: '#7b3fa0' }
+    { skin: '#8f5530', dark: '#6b3c20', top: '#f08a24', trim: '#2fb7c4', pants: '#fff1c9', shoe: '#7b3fa0' },
+    { skin: '#c98a5b', dark: '#9a6038', top: '#17808c', trim: '#ffe14d', pants: '#3b3f52', shoe: '#e9e2d2' },
+    { skin: '#e0a878', dark: '#b27848', top: '#2f9e6b', trim: '#ffc93c', pants: '#7a4326', shoe: '#d9412c' },
+    { skin: '#a9683f', dark: '#7d4828', top: '#f4efe2', trim: '#c8321f', pants: '#5a4a7a', shoe: '#2fb7c4' },
+    { skin: '#bd8157', dark: '#8f5a37', top: '#2b2438', trim: '#d9412c', pants: '#2b2438', shoe: '#c98f4a' }
   ];
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // Pose: posisi tangan (hf, hb) dan kaki (ff, fb), pinggul naik turun, badan condong, putaran seluruh badan.
   const P = (hf, hb, ff, fb, o) => ({ hf, hb, ff, fb, hip: 50, lean: 0, rot: 0, up: 0, ...o });
+  // Tiap gerakan: ancang-ancang, saat kena, lalu kembali.
+  const ANIM = {
+    tinju: [P([-12, 88], [18, 84], [18, 0], [-18, 0], { hip: 46, lean: -.06 }), P([66, 94], [-10, 78], [26, 0], [-22, 0], { hip: 45, lean: .26 }), P([28, 88], [6, 80], [20, 0], [-18, 0], { hip: 47, lean: .1 })],
+    tinju2: [P([30, 86], [-16, 84], [20, 0], [-18, 0], { hip: 46, lean: .1 }), P([8, 80], [70, 92], [24, 0], [-26, 0], { hip: 44, lean: .36 }), P([18, 86], [24, 82], [20, 0], [-18, 0], { hip: 47, lean: .12 })],
+    tendang: [P([22, 96], [10, 90], [20, 44], [-14, 0], { hip: 51, lean: -.08 }), P([-8, 82], [-26, 88], [82, 76], [-8, 0], { hip: 54, lean: -.42 }), P([16, 90], [-8, 84], [40, 36], [-12, 0], { hip: 50, lean: -.12 })],
+    samping: [P([20, 92], [14, 88], [12, 54], [-10, 0], { hip: 48, lean: -.2 }), P([-14, 66], [-36, 84], [90, 60], [-12, 0], { hip: 50, lean: -.75 }), P([14, 86], [-10, 82], [42, 28], [-12, 0], { hip: 48, lean: -.15 })],
+    kapak: [P([-8, 84], [-24, 88], [40, 130], [-8, 0], { hip: 57, lean: -.4 }), P([4, 78], [-22, 86], [76, 44], [-14, 0], { hip: 50, lean: -.05 }), P([20, 84], [-2, 78], [36, 6], [-14, 0], { hip: 47, lean: .12 })],
+    sikut: [P([-20, 96], [14, 80], [16, 0], [-18, 0], { hip: 47, lean: -.14 }), P([40, 72], [-14, 82], [32, 0], [-24, 0], { hip: 41, lean: .5 }), P([26, 84], [4, 80], [22, 0], [-18, 0], { hip: 46, lean: .15 })],
+    dorong: [P([4, 78], [-2, 72], [16, 0], [-20, 0], { hip: 42, lean: -.2 }), P([58, 84], [54, 70], [32, 0], [-26, 0], { hip: 41, lean: .38 }), P([30, 82], [24, 76], [22, 0], [-20, 0], { hip: 45, lean: .12 })],
+    uppercut: [P([14, 28], [16, 80], [20, 0], [-18, 0], { hip: 30, lean: .4 }), P([34, 146], [-8, 74], [20, 0], [-14, 10], { hip: 56, lean: -.12, up: 5 }), P([26, 108], [2, 80], [18, 0], [-16, 0], { hip: 50, lean: -.06 })],
+    putar: [P([-22, 84], [18, 92], [12, 0], [-16, 8], { hip: 46, lean: -.3 }), P([-20, 78], [-34, 92], [74, 100], [-6, 0], { hip: 55, lean: -.62 }), P([10, 92], [-20, 84], [34, 30], [-12, 0], { hip: 49, lean: -.12 })],
+    sapu: [P([16, 62], [-10, 54], [8, 6], [-16, 0], { hip: 27, lean: .1 }), P([-4, 58], [-34, 14], [80, 5], [-10, 0], { hip: 24, lean: -.42 }), P([14, 62], [-14, 40], [34, 2], [-14, 0], { hip: 28, lean: 0 })],
+    cocol: [P([0, 56], [14, 58], [16, 0], [-18, 0], { hip: 28, lean: .2 }), P([62, 34], [4, 56], [24, 0], [-20, 0], { hip: 26, lean: .5 }), P([26, 50], [8, 54], [18, 0], [-18, 0], { hip: 28, lean: .3 })],
+    dengkul: [P([26, 96], [18, 92], [6, 16], [-14, 0], { hip: 48, lean: .1 }), P([8, 84], [-6, 80], [62, 58], [-12, 0], { hip: 54, lean: -.18 }), P([20, 88], [4, 82], [24, 12], [-14, 0], { hip: 48, lean: 0 })],
+    pinggul: [P([10, 98], [-14, 98], [10, 0], [-16, 0], { hip: 44, lean: .3 }), P([-6, 116], [-30, 112], [36, 0], [-4, 0], { hip: 46, lean: -.6 }), P([14, 92], [-10, 90], [20, 0], [-14, 0], { hip: 46, lean: -.1 })],
+    palu: [P([-4, 146], [-16, 142], [16, 0], [-18, 0], { hip: 51, lean: -.22 }), P([54, 58], [48, 66], [28, 0], [-24, 0], { hip: 38, lean: .55 }), P([34, 60], [26, 64], [22, 0], [-20, 0], { hip: 42, lean: .3 })],
+    sundul: [P([-16, 70], [-24, 74], [16, 0], [-20, 0], { hip: 46, lean: -.36 }), P([-20, 60], [-32, 66], [34, 0], [-28, 0], { hip: 42, lean: 1.02 }), P([4, 74], [-10, 74], [22, 0], [-18, 0], { hip: 45, lean: .3 })],
+    tampar: [P([-34, 104], [16, 84], [16, 0], [-18, 0], { hip: 47, lean: -.24 }), P([62, 106], [-18, 76], [26, 0], [-24, 0], { hip: 45, lean: .32 }), P([22, 80], [2, 80], [20, 0], [-18, 0], { hip: 47, lean: .2 })],
+    lambung: [P([12, 60], [-14, 62], [6, 4], [-18, 0], { hip: 32, lean: .2 }), P([-24, 66], [-38, 78], [52, 128], [-6, 14], { hip: 62, lean: -.85, up: 8 }), P([4, 84], [-20, 80], [26, 26], [-12, 0], { hip: 48, lean: -.2 })],
+    injak: [P([14, 96], [-16, 94], [26, 54], [-12, 0], { hip: 52, lean: -.16 }), P([-4, 72], [-22, 80], [52, 0], [-16, 0], { hip: 40, lean: .3 }), P([14, 82], [-8, 80], [32, 0], [-16, 0], { hip: 45, lean: .1 })]
+  };
+  /* Saat online, tombol lawan bisa datang terlambat sehingga gerakannya baru terlihat di tengah jalan.
+     Pukulan atau tendangan yang terjulur tetap ditampilkan minimal beberapa gambar, supaya kakinya tidak hilang. */
+  const REACH = 6, seen = [{}, {}];
+  function hold(i, p) {
+    const m = JAGOAN.MOVE[p.st], h = seen[i];
+    if (!m) { h.st = ''; return p; }
+    if (h.st !== p.st || p.t < h.t - 12) { h.st = p.st; h.n = 0; }
+    h.t = p.t; if (p.t < m.s) return p;
+    return ++h.n <= REACH && p.t >= m.s + m.a + 3 ? { ...p, t: m.s } : p;
+  }
   function pose(p, s, sec) {
     const t = p.t, m = JAGOAN.MOVE[p.st], bob = Math.sin(sec * 6 + p.x) * 1.6;
+    if (m && ANIM[m.anim]) { const n = t < m.s ? 0 : t < m.s + m.a + 3 ? 1 : 2, q = ANIM[m.anim][n]; return n === 1 ? { ...q, snap: 1 } : q; }
     switch (p.st) {
+      case 'jongkok': return P([24, 60 + bob * .5], [16, 54], [18, 0], [-18, 0], { hip: 25, lean: .16 });
+      case 'melayang': return P([26, 96], [-26, 104], [26, 26], [6, 14], { hip: 50, lean: -.3, rot: -Math.min(1.25, .5 + t * .03), up: 4 });
       case 'diam': return P([25, 83 + bob], [18, 76 + bob], [15, 0], [-15, 0], { hip: 47 + bob, lean: .04 });
-      case 'tahan': return P([23, 97], [20, 84], [16, 0], [-19, 0], { hip: 44, lean: -.14 });
+      case 'tahan': return p.low ? P([25, 62], [20, 48], [18, 0], [-20, 0], { hip: 24, lean: -.02 }) : P([23, 97], [20, 84], [16, 0], [-19, 0], { hip: 44, lean: -.14 });
       case 'jalan': { const a = p.x / 850 * p.dir; return P([18 - Math.sin(a) * 9, 76], [2 + Math.sin(a) * 9, 72], [Math.sin(a) * 20, Math.max(0, Math.cos(a)) * 9], [-Math.sin(a) * 20, Math.max(0, -Math.cos(a)) * 9], { hip: 50, lean: .07 }); }
       case 'lari': return P([-14, 66], [-24, 70], [26, 4], [-28, 12], { hip: 44, lean: p.g === p.dir ? .4 : -.3 });
       case 'lompat': return P([22, 88], [-18, 96], [12, 20], [-10, 9], { hip: 52, lean: .1 });
-      case 'tinju': return t < m.s ? P([-12, 88], [18, 84], [18, 0], [-18, 0], { hip: 46, lean: -.06 }) : t < m.s + m.a + 3 ? P([66, 94], [-10, 78], [26, 0], [-22, 0], { hip: 45, lean: .26, snap: 1 }) : P([28, 88], [6, 80], [20, 0], [-18, 0], { hip: 47, lean: .1 });
-      case 'tendang': return t < m.s ? P([14, 90], [-14, 86], [18, 30], [-10, 0], { hip: 50, lean: -.1 }) : t < m.s + m.a + 4 ? P([4, 92], [-26, 80], [78, 74], [-8, 0], { hip: 52, lean: -.34, snap: 1 }) : P([16, 88], [-12, 80], [30, 22], [-12, 0], { hip: 48, lean: -.05 });
       case 'tinjuU': return P(t < m.s ? [-6, 100] : [52, 48], [-16, 90], [4, 24], [-14, 12], { hip: 54, lean: .4, snap: t >= m.s });
       case 'tendangU': return P([-6, 96], [-24, 88], t < m.s ? [12, 30] : [64, 20], [-10, 32], { hip: 54, lean: -.18, snap: t >= m.s });
       case 'banting': return !p.hit ? P([44, 88], [40, 76], [24, 0], [-18, 0], { hip: 45, lean: .2 }) : t < 20 ? P([20, 142], [2, 144], [18, 0], [-18, 0], { hip: 47 }) : P([56, 60], [48, 52], [26, 0], [-20, 0], { hip: 42, lean: .5, snap: 1 });
@@ -62,6 +98,10 @@ const SCENE = (() => {
     if (ch === 1) { path(c, 'M-20 2Q-24-24 0-24 18-24 19-9 6-17-6-14-14-10-20 2Z', '#3a2430', 2); path(c, 'M-20-9Q0-18 19-10', null, 5, L.trim); }
     if (ch === 2) { path(c, 'M-21-6Q-21-29 1-29 21-29 21-8Q0-15-21-6Z', '#35552a', 2.5); path(c, 'M18-9 29-6', null, 5); path(c, 'M3-24 5-19 10-19 6-16 8-11 3-14-2-11 0-16-4-19 1-19Z', L.trim); }
     if (ch === 3) path(c, 'M-19-5Q-10-17 18-13 8-24-6-22-18-18-19-5Z', '#34201c');
+    if (ch === 4) { path(c, 'M-23 8Q-28-31 0-32 25-31 23-9L18-11Q2-16-9-9L-11 11Z', L.top, 2.5); path(c, 'M-22-13Q0-27 22-15', null, 4, L.trim); path(c, 'M3-24Q24-27 29-13L20-11Q14-17 2-16Z', '#bfe9ee', 2); path(c, 'M-10 9Q-4 20 5 21', null, 3); }
+    if (ch === 5) { path(c, 'M-20 3Q-25-24 0-24 19-24 19-8 8-18-3-18-14-12-20 3Z', '#24131f', 2); blob(c, -19, -13, 9, 11, '#24131f', 2); for (const [x, y] of [[-19, -25], [-25, -20], [-14, -20]]) blob(c, x, y, 4, 4, '#fff6e0', 1.2); blob(c, -19, -21, 2.6, 2.6, L.trim, 0); }
+    if (ch === 6) { path(c, 'M-19-9Q-17-30 1-30 17-30 19-10Z', '#c9b27a', 2.5); path(c, 'M-26-6Q0-17 28-8L25-3Q0-12-24 0Z', '#c9b27a', 2.5); path(c, 'M-18-12Q0-20 19-13', null, 4, L.trim); }
+    if (ch === 7) { path(c, 'M-20 4Q-25-12-16-16L-10-8Q-14-2-13 6Z', '#efe9dc', 2); path(c, 'M-20-8Q-20-26 0-27 19-26 20-10 0-18-20-8Z', '#2b2438', 2.5); path(c, 'M-19-9Q0-19 20-11', null, 4, L.trim); path(c, 'M-20-9-31-3M-20-9-29 5', null, 4, L.trim); }
     const brow = mood === 'marah' ? 'M0-9 8-5M14-5 20-8' : mood === 'sakit' || mood === 'pusing' ? 'M-1-5 7-9M13-9 19-5' : 'M-1-8Q4-11 8-8M13-8Q17-11 20-8';
     if (mood === 'sakit') path(c, 'M0-4 6 0 0 3M19-4 13 0 19 3', null, 2.5);
     else if (mood === 'pusing') for (const x of [4, 16]) { blob(c, x, 0, 5, 5, '#fff', 1.5); path(c, `M${x} 0a1.5 1.5 0 1 1-2 2 3 3 0 1 0 1-5`, null, 1.3); }
@@ -72,14 +112,21 @@ const SCENE = (() => {
     if (mood === 'sakit' || mood === 'pusing') blob(c, 9, 14, 5, 4, '#5a1712', 2); else if (mood === 'senang' || mood === 'marah') { path(c, 'M0 11Q9 14 18 10 16 19 8 19 2 18 0 11Z', '#5a1712', 2); path(c, 'M2 12Q9 15 16 11.5L15 14Q9 17 3 14Z', '#fff'); } else path(c, 'M3 14Q9 17 15 13', null, 2.5);
     if (ch === 0) path(c, 'M10 9Q18 6 21 12M10 9Q3 6 0 12', null, 3.6);
     if (ch === 2) path(c, 'M10 8Q22 5 25 14 16 14 10 11 4 15-5 14-1 5 10 8Z', '#e9e2d2', 2);
+    if (ch === 5) { blob(c, -2, 9, 4, 3, '#ee8f74', 0); blob(c, -13, 10, 2.5, 2.5, L.trim, 1); blob(c, 14, 7, 1.2, 1.2, INK, 0); }
+    if (ch === 6) { path(c, 'M10 9Q18 5 24 9M10 9Q3 6-3 10', null, 3); path(c, 'M4 20 9 25 13 20', INK); }
+    if (ch === 7) { path(c, 'M10 8Q20 5 21 13 16 12 10 10 4 13-3 13 0 6 10 8Z', '#efe9dc', 2); path(c, 'M-4 17Q8 24 17 16L10 40Q0 34-4 17Z', '#efe9dc', 2); path(c, 'M1-9Q6-13 9-9M13-9Q17-12 21-9', null, 4, '#efe9dc'); }
     if (ch === 1) { blob(c, -2, 9, 4, 3, '#e58a72', 0); path(c, 'M-13 10V16', null, 3, L.trim); }
   }
   function torso(c, ch, L) {
-    const w = ch === 2 ? 1.3 : 1;
+    const w = ch === 2 ? 1.3 : ch === 6 ? 1.25 : 1;
     path(c, `M${-14 * w} 38Q${-17 * w} 8-9 2H11Q${19 * w} 12 ${15 * w} 40Q0 46 ${-14 * w} 38Z`, L.top, 2.5);
     if (ch === 0) { path(c, 'M-4 2Q2 12 8 2Z', L.skin, 2); path(c, 'M-12 6Q8 18 15 34L8 40Q-2 20-14 15Z', L.trim, 2); path(c, 'M-4 13-8 19M6 23 1 28', null, 2.2, '#fff6e0'); }
     if (ch === 1) { path(c, 'M-10 8-11 38M12 10 13 38', null, 4, '#fff6e0'); path(c, 'M-5 3 4 20 10 3', null, 2.2); blob(c, 5, 21, 4.5, 4, L.trim, 2); }
     if (ch === 2) { path(c, 'M2 4 3 40', null, 2); path(c, 'M7 12H15V20H7Z', '#5f9148', 1.8); path(c, 'M-17 33Q0 40 19 33', null, 6, INK); path(c, 'M2 32H9V38H2Z', L.trim); path(c, 'M-10 4Q4 16 18 28', null, 3, '#e9e2d2'); }
+    if (ch === 4) { path(c, 'M3 3 4 40', null, 2); path(c, 'M-15 24Q0 30 16 25', null, 5, L.trim); path(c, 'M-12 6-6 22M13 6 12 22', null, 3.5, L.trim); blob(c, 10, 14, 3.5, 3.5, '#fff', 1.5); }
+    if (ch === 5) { path(c, 'M-5 2Q3 14 10 2Z', L.skin, 2); path(c, 'M-11 5Q4 18 15 36L9 41Q-3 22-14 14Z', '#c8743a', 2); path(c, 'M-6 13-2 17M2 20 6 25', null, 2, L.trim); path(c, 'M-14 36Q0 43 15 37', null, 5, L.trim); }
+    if (ch === 6) { path(c, 'M-8 2Q3 18 13 2Z', L.skin, 2); path(c, 'M-15 22Q3 28 18 22L17 41Q0 46-17 40Z', L.trim, 2); path(c, 'M-16 2-6 1-7 24-15 22Z', '#8fd0e8', 2); path(c, 'M-14 8H-8M-14 14H-8', null, 1.6, '#fff'); }
+    if (ch === 7) { path(c, 'M-3 2 3 16 10 2Z', L.skin, 2); path(c, 'M3 16 4 34', null, 2, '#d8b45a'); path(c, 'M-15 33Q0 40 16 34', null, 7, L.trim); path(c, 'M-8 36-12 48M-6 37-4 48', null, 4, L.trim); for (const y of [20, 27]) blob(c, 7, y, 1.8, 1.8, '#d8b45a', 0); }
     if (ch === 3) { path(c, 'M-3 2 4 24 10 2Z', L.skin, 2); path(c, 'M2 8Q5 14 8 8', null, 1.8, L.trim); for (const [x, y] of [[-8, 14], [-6, 30], [10, 30], [12, 16], [2, 34]]) { blob(c, x, y, 3.4, 3.4, '#fff1c9', 0); blob(c, x, y, 1.3, 1.3, L.trim, 0); } }
   }
   function body(c, ch, q, mood) {
@@ -107,6 +154,10 @@ const SCENE = (() => {
     c.rotate(b.t * .32 * Math.sign(b.vx));
     if (b.ch === 0) { path(c, 'M-15-6Q-6-10 4-8 16-9 16 0T4 8Q-6 10-15 6-18 0-15-6Z', '#d9412c', 2.5); path(c, 'M9 0-2-7M9 0-2 7', null, 3.5, '#fff6e0'); }
     else if (b.ch === 2) { blob(c, 0, 0, 16, 16, '#b0713a', 3); blob(c, 0, 0, 10, 10, '#e2ab6b', 2); path(c, 'M-7 0H7', null, 4.5); }
+    else if (b.ch === 4) { path(c, 'M-15 9Q-19-15 1-16 18-15 15 3L4 0Q-4 0-5 10Z', '#17808c', 3); path(c, 'M-14-5Q0-15 14-6', null, 3.5, '#ffe14d'); path(c, 'M3-9Q17-9 17 2L5-1Z', '#bfe9ee', 2); }
+    else if (b.ch === 5) { path(c, 'M-4-17H4V-8Q9-5 9 1V16H-9V1Q-9-5-4-8Z', '#d99a2b', 2.5); path(c, 'M-7 3H7V11H-7Z', '#fff6e0', 1.5); path(c, 'M-4-17H4V-13H-4Z', '#2f9e6b', 2); }
+    else if (b.ch === 6) { blob(c, 0, 0, 15, 15, '#a58068', 3); blob(c, -5, -5, 4, 3, '#cdb09a', 0); for (const [x, y] of [[5, 3], [-4, 6], [4, -7], [-9, 1]]) blob(c, x, y, 1.6, 1.6, '#7d5a45', 0); }
+    else if (b.ch === 7) { path(c, 'M-17 0H15M15 0Q21-1 20-8 16-13 11-9', null, 9); path(c, 'M-17 0H15M15 0Q21-1 20-8 16-13 11-9', null, 4.5, '#c98f4a'); }
     else { for (let i = 0; i < 7; i++) blob(c, Math.cos(i * .9) * 10, Math.sin(i * .9) * 10, 7, 7, '#34201c', 2); blob(c, 0, 0, 12, 12, '#34201c', 0); path(c, 'M-6-3q4-5 8 0M-2 6q4-5 8 0', null, 2.2, '#8a5b48'); }
   }
 
@@ -147,7 +198,7 @@ const SCENE = (() => {
   function burst(x, y, n, colors, speed) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = speed * (.4 + Math.random()); bits.push({ k: 'titik', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 2.5 + Math.random() * 4, life: .45, t: 0, color: colors[i % colors.length] }); } }
   function event(e, s) {
     const x = (e.x || 0) / 100, y = (e.y || 0) / 100;
-    if (e.k === 'kena') { bits.push({ k: 'bintang', x, y, r: 20 + e.n * 1.3, life: .22, t: 0 }); burst(x, y, 7 + e.n, ['#ffc93c', '#fff', '#ff7a59'], 150 + e.n * 8); if (e.c > 1) bits.push({ k: 'teks', x, y: Math.max(y, 90) + 34, text: e.c + ' kali!', life: .8, t: 0 }); shake = Math.max(shake, 2 + e.n * .5); }
+    if (e.k === 'kena') { bits.push({ k: 'bintang', x, y, r: 20 + e.n * 1.3, life: .22, t: 0 }); burst(x, y, 7 + e.n, ['#ffc93c', '#fff', '#ff7a59'], 150 + e.n * 8); if (e.nm || e.c > 1) bits.push({ k: 'teks', x, y: Math.max(y, 90) + 40, text: e.nm ? e.nm + (e.c > 1 ? ' ×' + e.c : '!') : e.c + ' kali!', life: e.nm ? 1.1 : .7, t: 0 }); shake = Math.max(shake, 2 + e.n * .5); }
     if (e.k === 'tahan') { bits.push({ k: 'tameng', x, y, r: 26, life: .24, t: 0 }); burst(x, y, 5, ['#8fe3ec', '#fff'], 110); }
     if (e.k === 'pecah') { bits.push({ k: 'teks', x, y: 150, text: 'Pertahanan jebol!', life: 1.1, t: 0 }); burst(x, y, 24, ['#8fe3ec', '#fff', '#2fb7c4'], 260); shake = 9; }
     if (e.k === 'banting') { burst(x, y, 12, ['#fff', '#ffc93c'], 180); shake = 8; }
@@ -173,7 +224,7 @@ const SCENE = (() => {
     for (const p of s.p) at(p.x / 100, 0, () => { c.globalAlpha = .35; blob(c, 0, 2, Math.max(16, 30 - p.y / 900), 6, '#150a16', 0); c.globalAlpha = 1; });
     const order = JAGOAN.MOVE[a.st] || a.st === 'banting' ? [1, 0] : [0, 1];
     for (const i of order) {
-      const p = s.p[i], q = pose(p, s, sec), hurt = p.st === 'kena' || p.st === 'jatuh' || p.st === 'dibanting';
+      const p = s.p[i], q = pose(hold(i, p), s, sec), hurt = p.st === 'kena' || p.st === 'melayang' || p.st === 'jatuh' || p.st === 'dibanting';
       rig[i] = ease(rig[i], q, q.snap ? .75 : 1 - Math.pow(1e-6, dt * (hurt ? 1.6 : 1)));
       const mood = p.st === 'pecah' ? 'pusing' : hurt ? 'sakit' : p.st === 'menang' ? 'senang' : JAGOAN.MOVE[p.st] || ['jurus', 'pamungkas', 'banting'].includes(p.st) ? 'marah' : 'biasa';
       const jit = s.stop && p.st === 'kena' && !still.matches ? Math.sin(sec * 90) * 2.5 : 0;
@@ -181,7 +232,7 @@ const SCENE = (() => {
         if (p.st === 'pamungkas' && p.t < 14) { c.globalAlpha = .5; blob(c, 0, -62, 58 + Math.sin(sec * 30) * 6, 76, '#ffc93c', 0); c.globalAlpha = 1; }
         c.save(); if (p.inv && Math.floor(sec * 16) % 2) c.globalAlpha = .55; c.scale(p.dir, 1); body(c, p.ch, rig[i], mood); c.restore();
         if (p.st === 'pecah') for (let j = 0; j < 3; j++) { const g = sec * 5 + j * 2.1; path(c, `M${Math.cos(g) * 24} ${-146 + Math.sin(g) * 6}l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z`, '#ffc93c', 1.5); }
-        if (tag && tag[i]) { c.font = '800 13px "Nunito Sans",sans-serif'; c.textAlign = 'center'; const y = -p.ch % 2 ? -164 : -172, tw = c.measureText(tag[i]).width + 14; c.fillStyle = i ? '#d9412c' : '#17808c'; c.beginPath(); c.roundRect(-tw / 2, y - 13, tw, 19, 6); c.fill(); c.beginPath(); c.moveTo(-5, y + 5); c.lineTo(5, y + 5); c.lineTo(0, y + 12); c.fill(); c.fillStyle = '#fff'; c.fillText(tag[i], 0, y + 1); }
+        if (tag && tag[i]) { c.font = '800 13px "Nunito Sans",sans-serif'; c.textAlign = 'center'; const y = [-172, -178, -172, -196, -172, -170, -170, -168][p.ch], tw = c.measureText(tag[i]).width + 14; c.fillStyle = i ? '#d9412c' : '#17808c'; c.beginPath(); c.roundRect(-tw / 2, y - 13, tw, 19, 6); c.fill(); c.beginPath(); c.moveTo(-5, y + 5); c.lineTo(5, y + 5); c.lineTo(0, y + 12); c.fill(); c.fillStyle = '#fff'; c.fillText(tag[i], 0, y + 1); }
       });
     }
     for (const b of s.shots) at(b.x / 100, b.y / 100, () => shot(c, b, sec));
@@ -204,6 +255,6 @@ const SCENE = (() => {
     c.translate(n * .46, cv.height * .97); c.scale(n / 104, n / 104);
     body(c, ch, P([25, 83], [18, 76], [15, 0], [-15, 0], { hip: 47, lean: .04 }), 'marah');
   }
-  function reset() { rig[0] = rig[1] = null; bits = []; shake = flash = 0; cam = { x: 0, w: 430, y: 0 }; }
-  return { draw, event, portrait, reset, set shift(v) { shift = v; }, set low(v) { low = v; } };
+  function reset() { seen[0].st = seen[1].st = ''; rig[0] = rig[1] = null; bits = []; shake = flash = 0; cam = { x: 0, w: 430, y: 0 }; }
+  return { draw, event, pose, hold, portrait, reset, set shift(v) { shift = v; }, set low(v) { low = v; } };
 })();

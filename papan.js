@@ -1,5 +1,6 @@
 /* Leaderboard bersama untuk game di halaman ini. Tiap pemain menyimpan salinannya sendiri di browser,
    dan salinan itu digabung setiap kali bertemu di room, jadi pembuat room boleh berganti.
+   Kalau PUSAT (pusat.js) aktif, catatan juga dikumpulkan di satu tempat supaya semua orang melihat isi yang sama.
    Catatan: { id, at, p: [{ n: nama, s: skor, w: 1 kalau menang }] }. Lawan bot tidak dicatat. */
 (function (root) {
   'use strict';
@@ -23,7 +24,7 @@
     return [...m.values()].sort((a, b) => b.wins - a.wins || b.best - a.best || a.name.localeCompare(b.name));
   }
   function create(key, unit) {
-    let memory = [], box = null;
+    const pusat = root.PUSAT; let memory = [], box = null, state = '';
     const all = () => { try { const a = JSON.parse(root.localStorage.getItem(key)); if (Array.isArray(a)) return a.map(clean).filter(Boolean); } catch { /* penyimpanan tidak tersedia */ } return memory; };
     // Mengembalikan catatan yang benar-benar baru.
     function merge(list) {
@@ -31,7 +32,7 @@
       const map = new Map(all().map(r => [r.id, r])), added = [];
       for (const x of list.slice(0, MAX)) { const r = clean(x); if (r && !map.has(r.id)) { map.set(r.id, r); added.push(r); } }
       if (!added.length) return added;
-      memory = [...map.values()].sort((a, b) => a.at - b.at).slice(-MAX);
+      memory = [...map.values()].sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)).slice(-MAX);
       try { root.localStorage.setItem(key, JSON.stringify(memory)); } catch { /* tetap ada di memori */ }
       if (box && box.open) fill();
       return added;
@@ -41,14 +42,14 @@
       if (people.length < 2) return null;
       const seen = new Set(), p = people.map(x => { let n = x.name; for (let i = 2; seen.has(n.toLowerCase()); i++) n = `${x.name.slice(0, 12)} ${i}`; seen.add(n.toLowerCase()); return { n, s: Math.round(x.score), w: x.win ? 1 : 0 }; });
       const r = { id: Array.from(root.crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join(''), at: Date.now(), p };
-      merge([r]); return r;
+      merge([r]); if (pusat) pusat.add(key, r); return r;
     }
     const share = send => { const a = all(); for (let i = 0; i < a.length; i += CHUNK) send({ t: 'hist', recs: a.slice(i, i + CHUNK) }); };
     function fill() {
       const list = all(), top = rows(list), last = list.slice(-20).reverse();
       box.firstElementChild.innerHTML = `<h2>Leaderboard</h2>${top.length ? `<table><thead><tr><th>Pemain</th><th>Menang</th><th>Main</th><th>${esc(unit)} terbaik</th></tr></thead><tbody>${top.map((o, i) => `<tr><td><b>${i + 1}. ${esc(o.name)}</b></td><td>${num(o.wins)}</td><td>${num(o.games)}</td><td>${num(o.best)}</td></tr>`).join('')}</tbody></table>
         <h3>Permainan terakhir</h3><ol>${last.map(r => { const w = r.p.filter(x => x.w), o = r.p.slice().sort((a, b) => b.s - a.s); return `<li><b>${w.length ? esc(w.map(x => x.n).join(', ')) + ' menang' : 'Seri'}</b><time>${new Date(r.at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time><span>${o.map(x => `${esc(x.n)} ${num(x.s)}`).join(', ')}</span></li>`; }).join('')}</ol>` : '<p>Belum ada catatan. Mainkan satu permainan bersama teman lewat kode room.</p>'}
-        <p class="tip">Pakai nama yang sama setiap bermain. Lawan bot tidak dicatat.</p>`;
+        <p class="tip">Pakai nama yang sama setiap bermain. Lawan bot tidak dicatat.</p>${pusat && pusat.note(state) ? `<p class="tip" role="status">${pusat.note(state)}</p>` : ''}`;
     }
     function show() {
       if (!box) {
@@ -64,6 +65,7 @@
         box.addEventListener('click', e => { if (e.target === box || e.target.tagName === 'BUTTON') box.close(); });
         document.body.append(box);
       }
+      if (pusat && pusat.on) { state = 'muat'; pusat.sync(key, all, merge).then(s => { state = s; fill(); }); }
       fill(); box.showModal(); box.scrollTop = 0;
     }
     return { all, merge, record, share, show, hide() { if (box && box.open) box.close(); } };

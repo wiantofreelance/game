@@ -206,6 +206,7 @@
     dancers.clear();
     game = { song: s, p: new JOGET.Player(s), t0: performance.now() + (4 * s.beat + 1) * 1000, last: new Map(), plan: [], shown: -1 };
     const g = game;
+    CATAT.mulai({ cara: solo ? 'bot' : 'room', peran: solo ? undefined : role === 'host' ? 'pembuat' : 'tamu', pemain: solo ? 1 : list.length });
     if (punya() && lg.yt) {
       g.t0 += 1e4; SOUND.guide(() => g.t0, s.beat, ROUNDS * 2);
       follow(g, lg, VIDEO.lead(lg.bpm), true, () => { SOUND.music(g.t0, s.beat, ROUNDS * 2, 1); toast('Videonya tersendat, jadi dipakai irama bawaan'); });
@@ -328,6 +329,7 @@
     const mine = list.find(p => p.id === me), played = screen === 'play';
     record = !!(played && mine && mine.score > (load('joget-best') || 0));
     if (record) save('joget-best', mine.score);
+    CATAT.selesai({ hasil: order(list)[0] === mine ? 'menang' : 'kalah' });
     if (played) SOUND.play(order(list)[0] === mine ? 'menang' : 'kalah');
     if (game) { game.plan = []; game.next = 0; }
     go('result');
@@ -401,7 +403,7 @@
   };
 
   /* ---------- Layar ---------- */
-  function go(s, msg = '') { screen = s; status = msg; render(); }
+  function go(s, msg = '') { screen = s; status = msg; if (s === 'home' || s === 'lobby') CATAT.batal(); render(); }
   function render() {
     const playing = screen === 'play';
     $('play').hidden = !playing;

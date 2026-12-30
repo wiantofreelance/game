@@ -153,6 +153,7 @@
     race = new Race({ track, list: grid, mine: role === 'host' ? grid.filter(p => p.bot || p.id === me).map(p => p.id) : [me], seed: (+m.seed || 1) + me * 97 });
     SCENE.start(grid, me); t0 = performance.now() + LEAD; acc = 0; firstFin = 0; over = false; tapUse = false; lastLap = 1; beep = 0; warned = new Set(); hud = {}; keys.clear(); touch.steer = 0; touch.drift = touch.brake = false;
     go('race'); shout(''); SOUND.stop();
+    CATAT.mulai({ cara: solo ? 'bot' : 'room', peran: solo ? undefined : role === 'host' ? 'pembuat' : 'tamu', pemain: grid.filter(p => !p.bot).length });
   }
   function endRace() { race = null; SOUND.stop(); SOUND.hush(); }
   function pulse(now, dt) {
@@ -202,6 +203,7 @@
     if (!race || !Array.isArray(m.res)) return;
     if (m.rec) BOARD.merge([m.rec]);
     results = m.res.slice(0, MAX).map(r => ({ ...tidy(r), fin: Number.isFinite(r.fin) ? r.fin : null, pts: +r.pts || 0 }));
+    const spot = results.findIndex(r => r.id === me); CATAT.selesai({ hasil: spot === 0 ? 'menang' : 'kalah' });
     const k = race.kart(me); if (k) k.auto = true; SOUND.stop(); SOUND.hush(); shout(''); go('result');
   }
 
@@ -258,7 +260,7 @@
   const MAPS = TRACKS.map(d => { const T = new Track(d), xs = T.pt.map(p => p.x), zs = T.pt.map(p => p.z), a = Math.min(...xs), b = Math.min(...zs), w = Math.max(...xs) - a, h = Math.max(...zs) - b, th = SCENE.THEME[d.theme];
     const path = T.pt.filter((_, i) => i % 6 === 0).map((p, i) => `${i ? 'L' : 'M'}${Math.round(p.x - a)} ${Math.round(p.z - b)}`).join('') + 'z';
     return `<svg viewBox="-30 -30 ${Math.round(w + 60)} ${Math.round(h + 60)}" style="background:linear-gradient(${th.sky[0]},${th.sky[1]} 45%,${th.ground[0]} 45%)" aria-hidden="true"><path d="${path}" fill="none" stroke="#1b2340" stroke-width="34" stroke-linejoin="round"/><path d="${path}" fill="none" stroke="#fff" stroke-width="17" stroke-linejoin="round"/></svg>`; });
-  function go(s, msg = '') { $('toast').classList.remove('on'); screen = s; status = msg; render(); $('app').scrollTop = 0; }
+  function go(s, msg = '') { $('toast').classList.remove('on'); screen = s; status = msg; if (s === 'home' || s === 'lobby') CATAT.batal(); render(); $('app').scrollTop = 0; }
   function render() {
     const y = $('app').scrollTop; $('race').hidden = screen !== 'race'; $('app').hidden = screen === 'race';
     $('app').innerHTML = screen === 'race' ? '' : { home, wait, lobby, result }[screen](); $('app').scrollTop = y;
