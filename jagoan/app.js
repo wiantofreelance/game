@@ -273,8 +273,8 @@
   const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : ''].filter(Boolean).join(', ') || 'kena tengah';
   function moveList(ch) {
     const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), row = ([k, m]) => `<li>${chips(k)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
-    return `<h3>Rangkaian</h3><ul class="moves">${all.filter(([k]) => k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul>
-      <h3>Arah + tombol</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k)).map(row).join('')}</ul>
+    return `<div class="cols"><div><h3>Rangkaian</h3><ul class="moves">${all.filter(([k]) => k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul></div>
+      <div><h3>Arah + tombol</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k)).map(row).join('')}</ul></div></div>
       <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon('K')}</i> tendang. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
   }
   function sheet(on) {
@@ -305,7 +305,7 @@
     return `${online() ? `<div class="row"><div><p>Kode room</p><div class="code">${esc(code)}</div></div>${role === 'host' ? '<button class="btn" data-do="copy">Salin undangan</button>' : ''}</div><p id="rival"></p>` : `<h2>${role === 'bot' ? 'Lawan bot' : 'Berdua di sini'}</h2>`}
     ${picker(me, role === 'lokal' ? 'Pemain kiri' : 'Pilih jagoan')}${role === 'lokal' ? picker(1, 'Pemain kanan') : ''}
     ${role === 'bot' ? `<label>Kehebatan bot<select id="level">${LEVEL.map((l, i) => `<option value="${i}" ${i === level ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
-    <div class="row">${role === 'guest' ? '' : `<button class="btn main" data-do="start" ${role === 'host' && !rival ? 'hidden' : ''}>Mulai tarung</button>`}${leaveBtn}</div>${how()}`;
+    <div class="row act">${role === 'guest' ? '' : `<button class="btn main" data-do="start" ${role === 'host' && !rival ? 'hidden' : ''}>Mulai tarung</button>`}${leaveBtn}</div>${how()}`;
   };
   function paintRival() { const el = $('rival'); if (el) el.innerHTML = rival ? `<b>${esc(rival.name)}</b> memakai <b>${CH[picks[1 - side()]].name}</b>. ${role === 'host' ? '' : 'Tunggu pembuat room memulai. '}<span class="soft" id="line"></span>` : 'Bagikan kode ini ke lawan Anda, lalu tunggu ia masuk.'; paintLine(); }
   function paintLine() { const el = $('line'); if (el && rtt) el.textContent = `${direct() ? 'Tersambung langsung' : 'Lewat server'}, jeda ${Math.round(rtt / 2)} ms.`; }
@@ -322,17 +322,24 @@
   }
   const offline = r => { if (!readName()) return; hangUp(); role = r; rival = null; wins = [0, 0]; picks[0] = asCh(load('jagoan-pilih')); go('lobby'); };
   let sure = false;
+  // Di HP bilah browser memakan banyak tempat saat landscape. iPhone tertentu tidak mendukung ini, dan itu tidak apa-apa.
+  function full(on) {
+    try {
+      if (on && document.body.classList.contains('touch') && !document.fullscreenElement) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } catch { /* tidak didukung */ }
+  }
   const DO = {
     create() { if (readName()) { picks[0] = asCh(load('jagoan-pilih')); openRoom(); } },
     join() {
       if (!readName()) return;
       if (!/^\d{5}$/.test(typed)) { status = 'Kode room terdiri dari 5 angka.'; render(); return $('code').focus(); }
-      code = typed; joinRoom();
+      code = typed; full(true); joinRoom();
     },
     bot() { offline('bot'); }, lokal() { offline('lokal'); },
-    start: startDuel, board: BOARD.show,
+    start() { full(true); startDuel(); }, board: BOARD.show,
     lobby() { if (online()) send({ t: 'lobby' }); if (role !== 'guest') go('lobby'); },
-    leave() { send({ t: 'leave' }); SOUND.stop(); game = null; role = null; rival = null; const n = net, l = link, tr = tries; net = link = null; tries = []; session++; dropDirect(); setTimeout(() => { if (n) n.end(); tr.forEach(c => c.end()); if (l && l.end) l.end(); }, 700); go('home'); },
+    leave() { full(false); send({ t: 'leave' }); SOUND.stop(); game = null; role = null; rival = null; const n = net, l = link, tr = tries; net = link = null; tries = []; session++; dropDirect(); setTimeout(() => { if (n) n.end(); tr.forEach(c => c.end()); if (l && l.end) l.end(); }, 700); go('home'); },
     copy() { const url = `${location.href.split('#')[0]}#${code}`; navigator.clipboard.writeText(`Berani duel? Kode room: ${code}\n${url}`).then(() => toast('Undangan disalin'), () => toast(url)); },
     sound() { if ($('name')) myName = cleanName($('name').value); SOUND.on = !SOUND.on; save('kribo-sound', SOUND.on); render(); }
   };
