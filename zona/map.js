@@ -1,6 +1,6 @@
 /* Denah aula: semua benda padat adalah balok sejajar sumbu, dipakai untuk tabrakan, peluru, jalan bot, dan gambar.
    Aula simetris cermin di sumbu x: base biru di -x, base merah di +x. Dilihat dari base biru ke arah merah, kiri adalah -z.
-   Lantai 1 (0): aula rak buku. Lantai 2 (G): base, balkon depan base, jembatan tengah, jembatan kiri. Lantai 3 (G2): balkon sniper tiap regu, dengan lorong di balik tengahnya.
+   Lantai 1 (0): aula rak buku. Lantai 2 (G): base, balkon depan base, jembatan tengah, jembatan kiri. Lantai 3 (G2): balkon sniper tiap regu, dengan balkon dalam di balik tengahnya.
    Kiri base: ruang tangga, naik ke lantai 3 dan turun ke pintu lantai 1. Kanan base: tangga panjang ke seberang,
    di tengahnya ada bordes dengan tangga turun ke lantai 1. Satuan meter. */
 const MAP = (() => {
@@ -33,16 +33,16 @@ const MAP = (() => {
   both('dinding', 18.3, 0, -13, 18.7, RT, -3.6); both('dinding', HX + .4, 0, -13, 18.3, RT, -12.6); both('dinding', 18.3, G, -3.6, VX, RT, -3.2);
   // Lantai ruang di belakang aula
   both('balkon', HX + .4, G - .4, -3.2, VX, G, 6.2, { kamar: true }); both('balkon', HX + .4, G - .4, 6.2, 18, G, HZ, { kamar: true }); both('balkon', VX, G - .4, -4.8, ROOM, G, 8, { kamar: true }); both('dinding', HX + .4, 0, -3.2, 18.7, G - .4, -2.8);
-  // Lorong persembunyian di tengah lantai 3, di balik dinding balkon, dengan dua pintu
-  both('balkon', HX + .4, G2 - .28, -3.2, 15.6, G2, 6.2); both('dinding', 15.6, G2 - .28, -3.2, 15.9, RT, 6.2); both('dinding', HX + .4, G + 2.3, -3.5, 18.3, RT, -3.2); both('peti', 14.5, G2, .9, 15.6, G2 + 1.1, 2.1);
+  // Balkon dalam di tengah lantai 3, di balik dinding, dengan dua pintu. Sisi ruang depan base sengaja terbuka, hanya berpagar.
+  both('balkon', HX + .4, G2 - .28, -3.2, 14.9, G2, 6.2);
   // Atap dengan lubang kaca
-  const SKY = [-6.6, 0, 6.6].map(x => [x - 2.3, x + 2.3, -4.6, 4.6]), RSKY = [22, 26, -.6, 3.8], VSKY = [16.2, 17.9, -1.4, 4.6];
+  const SKY = [-6.6, 0, 6.6].map(x => [x - 2.3, x + 2.3, -4.6, 4.6]), RSKY = [22, 26, -.6, 3.8], VSKY = [14, 17.6, -.4, 3.6];
   holed(-HX - .4, HX + .4, -HZ - .4, HZ + .4, SKY, (a, b, c, d) => add('atap', a, TOP, c, b, TOP + .35, d));
   holed(HX + .4, ROOM + .4, -13, HZ + .4, [RSKY, VSKY], (a, b, c, d) => both('atap', a, RT, c, b, RT + .35, d));
   // Lantai 2: balkon depan base dan jembatan tengah dengan anjungan. Lantai 3: balkon di atas balkon base.
   both('balkon', GX, G - .28, -HZ, HX, G, HZ); both('balkon', 6.9, G - .28, -3, GX, G, 6.2); add('balkon', -6.9, G - .28, .2, 6.9, G, 3); both('balkon', GX, G2 - .28, -HZ, HX, G2, HZ);
-  // Jembatan kiri, tepat di bawah pintu lantai 3: pagar atas terbuka di sana supaya bisa lompat turun
-  add('balkon', -GX, G - .28, -13, GX, G, -10.2);
+  // Jembatan kiri menempel di dinding jendela. Dari balkon lantai 3 bisa dilompati lewat atas pagar.
+  add('balkon', -GX, G - .28, -HZ, GX, G, -12.7);
   // Tangga. dir: arah naik [x, z]
   const step = (n, y0, y1, f) => { for (let i = 0; i < n; i++) f(i, y0 + (y1 - y0) * (i + 1) / n); }, W = 2.4, LAND = 1.6;
   step(10, LAND, G, (i, y) => both('tangga', 3.2 + i * .67, 0, 13.1, 3.2 + (i + 1) * .67, y, HZ, { i, dir: [1, 0] })); add('balkon', -3.2, 0, 13.1, 3.2, LAND, HZ, { blok: true });
@@ -53,13 +53,15 @@ const MAP = (() => {
   both('balkon', HX + .4, G2 - .28, -12.6, 18.3, G2, -8.64); both('papan', 15.4, 0, -8.96, 15.6, G + .9, -3.2);
   // Pagar: bawahnya papan padat, atasnya jeruji
   const rail = (x0, z0, x1, z1, y = G, one) => { const a = x0 === x1 ? .07 : 0, b = z0 === z1 ? .07 : 0, f = one ? add : both; f('papan', x0 - a, y, z0 - b, x1 + a, y + .68, z1 + b); f('jeruji', x0 - a, y + .68, z0 - b, x1 + a, y + 1.08, z1 + b, { thin: true }); };
-  rail(GX + .07, -HZ, GX + .07, -13); rail(GX + .07, -10.2, GX + .07, -3); rail(-GX, -12.93, GX, -12.93, G, 1); rail(-GX, -10.27, GX, -10.27, G, 1); rail(GX + .07, 6.2, GX + .07, 13.1); rail(6.9, -2.93, GX, -2.93); rail(6.9, 6.13, GX, 6.13); rail(6.97, -2.86, 6.97, .2); rail(6.97, 3, 6.97, 6.06); rail(-6.9, .27, 6.9, .27, G, 1); rail(-6.9, 2.93, 6.9, 2.93, G, 1);
-  rail(GX + .07, -HZ, GX + .07, -12.2, G2); rail(GX + .07, -10.6, GX + .07, HZ, G2); rail(HX + .4, -8.71, 15.6, -8.71, G2);
+  // Pagar terbuka: tiang jarang dan papan atas, jadi orang di baliknya terlihat dan bisa ditembak
+  const bare = (x0, z0, x1, z1, y = G, one) => { const a = x0 === x1 ? .07 : 0, b = z0 === z1 ? .07 : 0; (one ? add : both)('palang', x0 - a, y, z0 - b, x1 + a, y + .95, z1 + b, { thin: true }); };
+  rail(GX + .07, -12.7, GX + .07, -3); bare(-GX, -12.77, GX, -12.77, G, 1); rail(GX + .07, 6.2, GX + .07, 13.1); rail(6.9, -2.93, GX, -2.93); rail(6.9, 6.13, GX, 6.13); rail(6.97, -2.86, 6.97, .2); rail(6.97, 3, 6.97, 6.06); rail(-6.9, .27, 6.9, .27, G, 1); rail(-6.9, 2.93, 6.9, 2.93, G, 1);
+  rail(GX + .07, -HZ, GX + .07, HZ, G2); bare(14.83, -3.13, 14.83, 6.2, G2); bare(HX + .4, -3.13, 14.83, -3.13, G2); rail(HX + .4, -8.71, 15.6, -8.71, G2);
   // Pegangan tangga: menahan orang, digambar miring. [x0, y0, z0, x1, y1, z1]
   const SLOPES = [], slope = (x0, y0, z0, x1, y1, z1, n) => { for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n, y = y0 + (y1 - y0) * f; both('lereng', x0 + (x1 - x0) * f - .04, Math.min(y, y0 + (y1 - y0) * g) - .1, z0 + (z1 - z0) * f - .04, x0 + (x1 - x0) * g + .04, Math.max(y, y0 + (y1 - y0) * g) + .95, z0 + (z1 - z0) * g + .04, { thin: true }); } SLOPES.push([x0, y0, z0, x1, y1, z1], [-x0, y0, z0, -x1, y1, z1]); };
   slope(3.2, LAND, 13.14, GX, G, 13.14, 10); slope(W - .04, 0, 10.54, W - .04, LAND, 13.1, 8); slope(15.65, G, -3.3, 15.65, G2, -8.64, 17); slope(18.22, G, -3.3, 18.22, G2, -8.64, 17);
   // Tiang
-  for (const z of [-13.2, -9, -4.5, 8, 11.5]) { both('tiang', GX + .1, 0, z - .2, GX + .5, G - .28, z + .2); both('tiang', GX + .16, G, z - .15, GX + .46, G2 - .28, z + .15); }
+  for (const z of [-12.5, -9, -4.5, 8, 11.5]) { both('tiang', GX + .1, 0, z - .2, GX + .5, G - .28, z + .2); both('tiang', GX + .16, G, z - .15, GX + .46, G2 - .28, z + .15); }
   both('dinding', 2.3, 0, 1, 3.5, G - .28, 2.2); both('tiang', 7.1, 0, -2.8, 7.5, G - .28, -2.4); both('tiang', 7.1, 0, 5.6, 7.5, G - .28, 6);
   // Rak buku di aula sesuai denah. [x, z, lebar x, lebar z, tinggi]
   for (const [x, z, w, d, h] of [[7.6, 8.9, 2.6, .6, 2.1], [4, 8.9, 2.2, .6, 2.1], [4.2, 5, 2.2, .6, 1.25], [2.7, -4.4, .6, 2.6, 2.1], [6.6, -5, .6, 2.6, 1.25], [2.7, -9.6, .6, 2.6, 1.25], [6.6, -9.8, .6, 2.6, 2.1]]) both('rak', x - w / 2, 0, z - d / 2, x + w / 2, h, z + d / 2);
@@ -70,7 +72,7 @@ const MAP = (() => {
   // Meja, etalase, dan peti sebagai perlindungan
   const table = (x, z, w, d, y = 0) => both('meja', x - w / 2, y, z - d / 2, x + w / 2, y + .8, z + d / 2);
   table(8.4, -1.2, 1, 2, 0); table(16.2, 1.6, .9, 2, G); table(17.6, -2.4, 1.4, .7, G); table(15.2, 12, .9, 2, G); table(23.6, -2.2, 2.2, 1, G); table(23.6, 5.4, 2.2, 1, G); add('meja', -1, 0, -7.6, 1, .8, -6.4); add('meja', -1.1, 0, 5, 1.1, .8, 6.2);
-  both('peti', 7.3, G, 4.6, 8.4, G + 1.1, 5.7); both('peti', 3.5, G, 1.9, 4.6, G + 1.1, 2.86); both('peti', 3.4, G, -11.3, 4.5, G + 1.1, -10.34); both('tiang', 3.8, 0, -12.9, 4.2, G - .28, -12.5); both('tiang', 3.8, 0, -10.7, 4.2, G - .28, -10.3); both('peti', 16.6, 0, -12.3, 17.7, 1.1, -11.2); both('peti', 5.2, 0, -13.6, 6.3, 1.1, -12.5); both('puing', 5, 0, 1.4, 6.4, .4, 2.6); both('puing', 4, 0, -7.6, 5, .36, -6.6);
+  both('peti', 7.3, G, 4.6, 8.4, G + 1.1, 5.7); both('peti', 3.5, G, 1.9, 4.6, G + 1.1, 2.86); both('peti', 3.4, G, -13.8, 4.5, G + 1.1, -12.84); both('tiang', 3.8, 0, -13.1, 4.2, G - .28, -12.7); both('peti', 16.6, 0, -12.3, 17.7, 1.1, -11.2); both('peti', 5.2, 0, -13.6, 6.3, 1.1, -12.5); both('puing', 5, 0, 1.4, 6.4, .4, 2.6); both('puing', 4, 0, -7.6, 5, .36, -6.6);
   // Jendela tinggi: [x0, x1, y0, y1, sisi]
   const WINDOWS = [1, -1].flatMap(s => [-6.6, -2.2, 2.2, 6.6].map(x => [x - 1.35, x + 1.35, 4.8, 9.6, s]));
   const SPAWN = [[], []]; for (const [x, z] of [[26, 1.6], [26, -1.4], [26, 4.4], [24.4, .4], [24.4, 3], [21.8, -3.6], [21.8, 6.8], [22, 1.6]]) { SPAWN[1].push([x, z, G]); SPAWN[0].push([-x, z, G]); }
