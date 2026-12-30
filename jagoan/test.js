@@ -1,19 +1,41 @@
 // Jalankan: node test.js
 require('./rules.js'); require('./net.js');
 const assert = require('assert');
-const { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, CH, newMatch, clone, step, Bot, winner, HALF } = JAGOAN;
+const { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, MOVE, CH, newMatch, clone, step, Bot, winner, HALF } = JAGOAN;
 const ready = (a = 0, b = 0, x = 7000) => { const s = newMatch(a, b); while (s.phase !== 'tarung') step(s, 0, 0); s.p[0].x = -x / 2; s.p[1].x = x / 2; return s; };
 const run = (s, n, a = 0, b = 0) => { const ev = []; for (let i = 0; i < n; i++) { step(s, typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b); ev.push(...s.ev); } return ev; };
 const tap = b => i => i < 3 ? b : 0, has = (ev, k) => ev.some(e => e.k === k);
 
 { const s = ready(); const ev = run(s, 30, tap(TINJU)); assert(has(ev, 'tahan') && s.p[1].hp === 100, 'diam harus menahan'); assert(s.p[1].guard < 100); }
 { const s = ready(); const ev = run(s, 30, tap(TINJU), KANAN); assert(has(ev, 'kena') && s.p[1].hp < 100, 'berjalan mundur tidak menahan'); }
-{ const s = ready(); run(s, 30, tap(TENDANG), KIRI); assert(s.p[1].hp <= 90); }
-{ const s = ready(); const ev = run(s, 60, i => i < 2 ? KANAN : i < 5 ? KANAN | TINJU : 0); assert(has(ev, 'banting') && s.p[1].hp < 100, 'bantingan menembus pertahanan'); }
+{ const s = ready(); run(s, 30, tap(TENDANG), KIRI); assert(s.p[1].hp <= 92); }
+{ const s = ready(); const ev = run(s, 60, tap(BANTING)); assert(has(ev, 'banting') && s.p[1].hp < 100, 'bantingan menembus pertahanan'); }
 { const s = ready(0, 0, 30000); const ev = run(s, 90, tap(JURUS)); assert(has(ev, 'tembak') && has(ev, 'tahan') && s.p[1].hp === 99); assert(s.p[0].meter < 30); assert(has(run(s, 5, tap(JURUS)), 'kosong')); }
-{ const s = ready(0, 0, 30000); s.p[0].meter = 100; const ev = run(s, 130, tap(JURUS), KIRI); assert(has(ev, 'pamungkas') && s.p[1].hp <= 74); }
+{ const s = ready(0, 0, 30000); s.p[0].meter = 100; const ev = run(s, 130, tap(JURUS), KIRI); assert(has(ev, 'pamungkas') && s.p[1].hp <= 75); }
 { const s = ready(); let n = 0; while (!has(run(s, 1, s.f % 22 < 3 ? TENDANG : KANAN & (s.p[1].x - s.p[0].x > 8000 ? 2 : 0)), 'pecah')) assert(n++ < 900, 'pertahanan harus bisa jebol'); }
 { const s = ready(); const ev = run(s, 90, i => i % 8 < 3 ? TINJU : 0, KANAN); assert(ev.filter(e => e.k === 'kena').some(e => e.c >= 2), 'pukulan bisa disambung'); }
+// Tiap rangkaian: semua pukulan masuk berurutan kalau pukulan pertama kena, dari jarak dekat dan sedang, hadap kanan maupun kiri.
+const BTN = { T: TINJU, K: TENDANG };
+function perform(s, seq, side) { // menekan tombol cepat, tiap 6 frame
+  const dir = s.p[side].dir > 0 ? [KANAN, KIRI] : [KIRI, KANAN], pre = 'fbd'.includes(seq[0]) ? { f: dir[0], b: dir[1], d: JONGKOK }[seq[0]] : 0, keys = pre ? seq.slice(1) : seq;
+  return i => { const k = Math.floor(i / 6), b = keys[k]; return b ? (k ? 0 : pre) | (i % 6 < 3 ? BTN[b] : 0) : 0; };
+}
+for (let c = 0; c < 4; c++) for (const seq in MV[c]) for (const x of [5400, 6800]) for (const side of [0, 1]) {
+  const s = ready(side ? 1 : c, side ? c : 1, x); s.p[1 - side].idle = 0;
+  const go = perform(s, seq, side), back = side ? KIRI : KANAN, ev = run(s, 90, side ? back : go, side ? go : back), n = seq.replace(/[fbd]/, '').length;
+  const hits = ev.filter(e => e.k === 'kena');
+  assert(hits.length === n && hits[n - 1].c === n && hits[n - 1].nm === (MV[c][seq].nama || ''), `${CH[c].name} ${seq} jarak ${x} sisi ${side}: ${hits.map(e => e.c + e.nm)}`);
+}
+// Nama gerakan tidak kembar dan tiap jagoan punya satu yang melambungkan dari arah + tombol.
+{ const all = MV.flatMap(l => Object.values(l).filter(m => m.nama).map(m => m.nama)); assert.strictEqual(new Set(all).size, all.length); for (const l of MV) assert(Object.entries(l).some(([k, m]) => /^[fbd].$/.test(k) && m.lift)); }
+// Atas, tengah, bawah: siapa menahan apa.
+for (const [seq, stand, duck] of [['T', 'tahan', ''], ['K', 'tahan', 'kena'], ['dK', 'kena', 'tahan'], ['fT', 'tahan', 'kena'], ['bK', 'tahan', '']]) {
+  for (const [hold, want] of [[0, stand], [JONGKOK, duck]]) { const s = ready(0, 1, 6800); run(s, 6, 0, hold); const ev = run(s, 26, perform(s, seq, 0), hold); assert.strictEqual(has(ev, 'kena') ? 'kena' : has(ev, 'tahan') ? 'tahan' : '', want, seq + ' lawan ' + (hold ? 'jongkok' : 'berdiri')); }
+}
+{ const s = ready(0, 1, 6000); run(s, 6, 0, JONGKOK); assert(!has(run(s, 40, tap(BANTING), JONGKOK), 'banting'), 'orang jongkok tidak bisa dibanting'); }
+{ const s = ready(0, 1, 24000); const ev = run(s, 90, tap(JURUS), JONGKOK); assert(!has(ev, 'kena') && !has(ev, 'tahan'), 'sandal lewat di atas orang jongkok'); }
+// Lambungan bisa disambung di udara, tetapi ada batasnya.
+{ const s = ready(0, 1, 6000); const g = perform(s, 'bT', 0), ev = run(s, 200, i => i < 6 ? g(i) : i < 27 ? 0 : i % 8 < 3 ? TINJU : 0, KANAN); const best = Math.max(...ev.filter(e => e.k === 'kena').map(e => e.c)); assert(best >= 3 && best <= 6, 'sambungan udara ' + best); }
 for (let c = 0; c < 4; c++) { // Lompatan bisa menghindari jurus jarak jauh, minimal pada satu saat yang tepat.
   let ok = false; for (let w = 0; w < 60 && !ok; w++) { const s = ready(c, 1, 24000); run(s, 90, tap(JURUS), i => i >= w && i < w + 4 ? LOMPAT : 0); ok = s.p[1].hp === CH[1].hp; } assert(ok, CH[c].name);
 }
@@ -51,4 +73,5 @@ function duel(lag, jitter, loss, delay, gap = 0) { // gap: kirim teratur tiap se
 }
 let r0, r1;
 const net = [[1, 2, 0, 2], [4, 3, .1, 3], [9, 5, 0, 4], [14, 8, .05, 5], [14, 6, .05, 7, 6]].map(x => { let o; for (let k = 0; k < 6; k++) o = duel(...x); return o; });
-console.log('Semua tes lulus.', { detik: Math.round(frames / total / 60), menangKiri: +(side / total).toFixed(2), kuat: wins.map((w, i) => `${CH[i].name} ${Math.round(w / games[i] * 100)}%`), sulitLawanMudah: strong }); console.table(net);
+const use = {}; { for (let k = 0; k < 40; k++) { const s = newMatch(k % 4, (k + 1) % 4), x = new Bot(2), y = new Bot(2); while (s.phase !== 'tamat') { step(s, x.next(s, 0), y.next(s, 1)); for (const e of s.ev) if (e.k === 'kena' && e.nm) use[e.nm] = (use[e.nm] || 0) + 1; } } }
+console.log('Semua tes lulus.', { gerakanTerpakai: Object.keys(use).length + ' dari ' + MV.flatMap(l => Object.values(l).filter(m => m.nama)).length, detik: Math.round(frames / total / 60), menangKiri: +(side / total).toFixed(2), kuat: wins.map((w, i) => `${CH[i].name} ${Math.round(w / games[i] * 100)}%`), sulitLawanMudah: strong }); console.table(net);

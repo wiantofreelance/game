@@ -2,12 +2,13 @@
    tersambung langsung supaya tombolnya cepat sampai. Kalau tidak bisa, duel tetap jalan lewat server. */
 {
   const PREFIX = 'jagoan-rt-w6d3jx82-';
-  const { CH, KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, COST, WIN } = JAGOAN;
+  const { CH, KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, COST, WIN } = JAGOAN;
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan tidak tersedia */ } };
   const token = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
   const cleanName = s => String(s || '').trim().slice(0, 14), asCh = n => [0, 1, 2, 3].includes(n) ? n : 0;
+  const RULES = 2; // dua HP harus memakai aturan yang sama, kalau tidak hasilnya berbeda
   const LEVEL = ['Mudah', 'Sedang', 'Sulit'];
 
   let myName = cleanName(load('kribo-name') || load('mj-name'));
@@ -75,11 +76,12 @@
           if (m.t === 'join') {
             const tok = String(m.token || '');
             if (rival && rival.token !== tok) { c.send({ t: 'full' }); return void setTimeout(() => c.close(), 500); }
+            if (m.v !== RULES) { c.send({ t: 'full' }); toast('Lawan memakai versi lama. Minta ia memuat ulang halamannya.'); return void setTimeout(() => c.close(), 500); }
             const old = link; link = c; heard = Date.now();
             if (old && old !== c) old.close();
             if (screen === 'play') { game = null; SOUND.stop(); }
             rival = { name: cleanName(m.name) || 'Teman', token: tok }; picks[1] = asCh(m.ch);
-            send({ t: 'hi', name: myName, ch: picks[0] }); BOARD.share(x => send(x)); offer();
+            send({ t: 'hi', v: RULES, name: myName, ch: picks[0] }); BOARD.share(x => send(x)); offer();
             go('lobby'); toast(rival.name + ' masuk');
           } else if (c === link) got(m);
         });
@@ -104,7 +106,7 @@
         tries.forEach(x => { if (x !== c) x.end(); });
         c.on('data', m => { if (alive() && m) got(m); });
         c.on('close', () => { if (alive()) lost(); });
-        send({ t: 'join', name: myName, token, ch: picks[1] });
+        send({ t: 'join', v: RULES, name: myName, token, ch: picks[1] });
       });
     }
     setTimeout(() => { if (alive() && !link) { hangUp(); go('home', `Room ${code} tidak ditemukan. Periksa kodenya, dan pastikan pembuat room masih membuka halamannya.`); } }, 15000);
@@ -125,7 +127,9 @@
       case 'po': { const x = performance.now() - m.n; if (x >= 0 && x < 20000) { rtt = rtt ? rtt * .7 + x * .3 : x; paintLine(); } break; }
       case 'rtc': case 'ice': signal(m); break;
       case 'hist': BOARD.merge(m.recs); break;
-      case 'hi': if (role !== 'guest') return; rival = { name: cleanName(m.name) || 'Teman' }; picks[0] = asCh(m.ch); go('lobby'); BOARD.share(x => send(x)); break;
+      case 'hi': if (role !== 'guest') return;
+        if (m.v !== RULES) { hangUp(); go('home', 'Versi game Anda dan pembuat room berbeda. Muat ulang halaman di kedua HP, lalu coba lagi.'); break; }
+        rival = { name: cleanName(m.name) || 'Teman' }; picks[0] = asCh(m.ch); go('lobby'); BOARD.share(x => send(x)); break;
       case 'full': hangUp(); go('home', 'Room itu sudah berisi 2 orang.'); break;
       case 'leave': if (role === 'host') lost(); else { hangUp(); game = null; SOUND.stop(); go('home', 'Pembuat room keluar.'); } break;
       case 'pick': picks[1 - side()] = asCh(m.ch); if (screen === 'lobby') paintRival(); break;
@@ -158,10 +162,10 @@
     BOARD.hide(); SOUND.open(); SCENE.reset();
     const s = JAGOAN.newMatch(picks[0], picks[1]);
     game = { id, s, rb: id ? new NET.Rollback(s, side(), delay) : null, bot: role === 'bot' ? new JAGOAN.Bot(level) : null, seen: [], n: 0, last: 0, wait: 0, acc: 0 };
-    held = [0, 0]; latch = [0, 0]; fingers.clear();
+    held = [0, 0]; latch = [0, 0]; fingers.clear(); letGo(); sheet(false);
     const names = nameOf();
     for (const [i, el] of [$('sideA'), $('sideB')].entries()) el.querySelector('b').textContent = `${names[i]} · ${CH[picks[i]].name}`;
-    $('keys').textContent = role === 'lokal' ? 'Kiri: A D jalan, W lompat, F tinju, G tendang, H jurus.  Kanan: panah jalan dan lompat, J tinju, K tendang, L jurus.' : 'A D atau panah: jalan. W: lompat. J: tinju. K: tendang. L: jurus. Diam: bertahan.';
+    $('keys').textContent = role === 'lokal' ? 'Kiri: WASD gerak, F tinju, G tendang, R banting, H jurus.  Kanan: panah gerak, J tinju, K tendang, I banting, L jurus.' : 'WASD atau panah: gerak, S jongkok. J: tinju. K: tendang. I: banting. L: jurus. Diam: bertahan.';
     SOUND.music(); go('play');
   }
   const nameOf = () => role === 'host' ? [myName, rival ? rival.name : 'Teman'] : role === 'guest' ? [rival ? rival.name : 'Teman', myName] : [myName, role === 'bot' ? 'Bot ' + LEVEL[level].toLowerCase() : 'Pemain 2'];
@@ -220,6 +224,7 @@
     if (Math.abs(dt - 1 / 60) < .003) dt = 1 / 60;
     if (screen === 'play' && game) {
       const g = game; g.acc += dt;
+      if (!$('sheet').hidden && !g.rb) g.acc = 0; // daftar gerakan menjeda permainan, kecuali saat online
       while (g.acc >= 1 / 60 - 1e-6 && screen === 'play' && game === g) { g.acc -= 1 / 60; tick(); }
       if (screen === 'play') hud();
     } else if (!(screen === 'result' && game)) { // dua bot berlatih di belakang menu
@@ -261,13 +266,29 @@
     const low = innerHeight <= 480, el = screen === 'play' ? (document.body.classList.contains('touch') && !low ? $('pad') : null) : innerWidth < 900 && !low ? $('menu').firstElementChild : null;
     document.body.style.setProperty('--pad', el ? Math.min(el.offsetHeight + (screen === 'play' ? 0 : 16), innerHeight * .75) + 'px' : '0px');
   }
+  // Daftar gerakan satu jagoan, dibaca langsung dari aturannya.
+  const icon = k => `<svg class="ic" aria-hidden="true"><use href="#ic-${k}"/></svg>`;
+  const KEY = { f: ['→', 'maju'], b: ['←', 'mundur'], d: ['↓', 'jongkok'], T: [icon('T'), 'tinju'], K: [icon('K'), 'tendang'] };
+  const chips = seq => `<span class="seq" role="img" aria-label="${[...seq].map(x => KEY[x][1]).join(', ')}">${[...seq].map(x => `<i class="${x}">${KEY[x][0]}</i>`).join('')}</span>`;
+  const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : ''].filter(Boolean).join(', ') || 'kena tengah';
+  function moveList(ch) {
+    const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), row = ([k, m]) => `<li>${chips(k)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
+    return `<h3>Rangkaian</h3><ul class="moves">${all.filter(([k]) => k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul>
+      <h3>Arah + tombol</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k)).map(row).join('')}</ul>
+      <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon('K')}</i> tendang. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
+  }
+  function sheet(on) {
+    const el = $('sheet'); el.hidden = !on; $('moves').textContent = on ? 'Tutup' : 'Gerakan'; if (!on) return;
+    el.innerHTML = (role === 'lokal' ? [0, 1] : [side()]).map(i => `<section><h2>${CH[picks[i]].name}</h2>${moveList(picks[i])}</section>`).join('');
+  }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
   const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>', leaveBtn = '<button class="btn line" data-do="leave">Keluar</button>';
   const how = () => `<details><summary>Cara main</summary><ul>
-    <li><b>Diam</b> berarti bertahan. Berjalan atau menyerang membuka pertahanan.</li>
+    <li><b>Diam</b> berarti bertahan, tetapi serangan bawah tetap masuk. <b>Jongkok</b> menahan serangan bawah dan menghindari serangan atas, tetapi serangan tengah tetap masuk.</li>
     <li>Pertahanan yang terus dipukul akan <b>jebol</b> dan jagoannya pusing.</li>
-    <li>Lawan diam terus? <b>Maju + tinju</b> dari dekat untuk membanting.</li>
-    <li>Tinju dan tendangan yang kena bisa <b>disambung</b>.</li>
+    <li>Lawan diam terus? Dekati lalu tekan <b>Banting</b>. Orang jongkok tidak bisa dibanting.</li>
+    <li>Tekan tinju dan tendang <b>berurutan</b> untuk rangkaian. Tiap jagoan punya rangkaian dan jurus arah sendiri.</li>
+    <li>Lawan yang <b>melambung</b> masih bisa dipukul sebelum jatuh.</li>
     <li>Tekan kiri atau kanan <b>dua kali</b> cepat untuk melesat.</li>
     <li>Jurus memakai tenaga. Tenaga penuh menjadi <b>pamungkas</b>.</li>
     <li>Menang ${WIN} ronde lebih dulu.</li></ul></details>`;
@@ -277,7 +298,7 @@
     <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="bot">Lawan bot</button>${document.body.classList.contains('touch') ? '' : '<button class="btn" data-do="lokal">Berdua di sini</button>'}</div>
     <div class="row"><a class="btn line" href="../">Game lain</a>${boardBtn}${soundBtn()}</div>${status ? `<p role="status">${esc(status)}</p>` : ''}`;
   const wait = () => `<h2>${esc(status)}</h2><button class="btn line" data-do="leave">Batal</button>`;
-  const picker = (i, title) => `<fieldset class="pick"><legend>${title}</legend>${CH.map((c, k) => `<button data-side="${i}" data-ch="${k}" aria-pressed="${picks[i] === k}"><canvas width="184" height="256" data-ch="${k}" aria-hidden="true"></canvas>${c.name}</button>`).join('')}</fieldset><p class="soft" id="info${i}">${info(i)}</p>`;
+  const picker = (i, title) => `<fieldset class="pick"><legend>${title}</legend>${CH.map((c, k) => `<button data-side="${i}" data-ch="${k}" aria-pressed="${picks[i] === k}"><canvas width="184" height="256" data-ch="${k}" aria-hidden="true"></canvas>${c.name}</button>`).join('')}</fieldset><p class="soft" id="info${i}">${info(i)}</p><details class="list"><summary>Daftar gerakan</summary><div id="list${i}">${moveList(picks[i])}</div></details>`;
   const info = i => `${CH[picks[i]].info}. Jurus: ${CH[picks[i]].shot.name}.`;
   const lobby = () => {
     const me = side();
@@ -320,12 +341,13 @@
     const b = e.target.closest('[data-do]'); if (b) return DO[b.dataset.do]();
     const c = e.target.closest('.pick button'); if (!c) return;
     const i = +c.dataset.side; picks[i] = +c.dataset.ch; if (i === side()) save('jagoan-pilih', picks[i]);
-    c.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === c)); $('info' + i).textContent = info(i);
+    c.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === c)); $('info' + i).textContent = info(i); $('list' + i).innerHTML = moveList(picks[i]);
     if (online()) send({ t: 'pick', ch: picks[i] });
   });
   document.addEventListener('change', e => { if (e.target.id === 'level') { level = +e.target.value; save('jagoan-level', level); } });
   document.addEventListener('input', e => { if (e.target.id === 'code') typed = e.target.value = e.target.value.replace(/\D/g, '').slice(0, 5); });
   document.addEventListener('toggle', room, true);
+  $('moves').addEventListener('click', () => sheet($('sheet').hidden));
   $('quit').addEventListener('click', () => {
     if (online() && !sure) { sure = true; setTimeout(() => (sure = false), 3000); return toast('Tekan Keluar sekali lagi'); }
     sure = false; DO.leave();
@@ -335,10 +357,10 @@
   // held = sedang ditekan, latch = sempat ditekan sejak hitungan terakhir. Indeks 1 hanya untuk main berdua di sini.
   let held = [0, 0], latch = [0, 0];
   const keysDown = new Map(), fingers = new Map();
-  const ONE = { a: KIRI, d: KANAN, w: LOMPAT, ' ': LOMPAT, j: TINJU, k: TENDANG, l: JURUS, arrowleft: KIRI, arrowright: KANAN, arrowup: LOMPAT, z: TINJU, x: TENDANG, c: JURUS };
-  const TWO = [{ a: KIRI, d: KANAN, w: LOMPAT, f: TINJU, g: TENDANG, h: JURUS }, { arrowleft: KIRI, arrowright: KANAN, arrowup: LOMPAT, j: TINJU, k: TENDANG, l: JURUS, '1': TINJU, '2': TENDANG, '3': JURUS }];
+  const ONE = { a: KIRI, d: KANAN, w: LOMPAT, s: JONGKOK, arrowdown: JONGKOK, i: BANTING, v: BANTING, ' ': LOMPAT, j: TINJU, k: TENDANG, l: JURUS, arrowleft: KIRI, arrowright: KANAN, arrowup: LOMPAT, z: TINJU, x: TENDANG, c: JURUS };
+  const TWO = [{ a: KIRI, d: KANAN, w: LOMPAT, s: JONGKOK, f: TINJU, g: TENDANG, r: BANTING, h: JURUS }, { arrowleft: KIRI, arrowright: KANAN, arrowup: LOMPAT, arrowdown: JONGKOK, j: TINJU, k: TENDANG, i: BANTING, l: JURUS, '4': BANTING, '1': TINJU, '2': TENDANG, '3': JURUS }];
   function sum() {
-    held = [0, 0]; for (const [i, b] of keysDown.values()) held[i] |= b; for (const b of fingers.values()) held[0] |= b;
+    held = [0, 0]; for (const [i, b] of keysDown.values()) held[i] |= b; for (const b of fingers.values()) held[0] |= b; held[0] |= stick.v;
     for (const el of $('pad').querySelectorAll('[data-b]')) el.classList.toggle('on', !!(held[0] & el.dataset.b));
   }
   function keyOf(e) { const k = e.key.toLowerCase(); if (role !== 'lokal') return k in ONE ? [0, ONE[k]] : null; for (const i of [0, 1]) if (k in TWO[i]) return [i, TWO[i][k]]; return null; }
@@ -355,11 +377,29 @@
     const el = document.elementFromPoint(e.clientX, e.clientY), b = el && el.closest('#pad [data-b]'), v = b ? +b.dataset.b : 0, old = fingers.get(e.pointerId);
     if (v === old) return; fingers.set(e.pointerId, v); latch[0] |= v; sum();
   }
-  $('pad').addEventListener('pointerdown', e => { e.preventDefault(); finger(e); });
-  document.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) finger(e); });
-  for (const x of ['pointerup', 'pointercancel']) document.addEventListener(x, e => { if (fingers.delete(e.pointerId)) sum(); });
+  /* Analog. Titik tengahnya mengikuti tempat jari pertama menyentuh, jadi tidak perlu melihat layar.
+     Atas = lompat (boleh miring), bawah = jongkok, samping = jalan. */
+  const stick = { id: null, x: 0, y: 0, v: 0 };
+  function tilt(e) {
+    let dx = e.clientX - stick.x, dy = e.clientY - stick.y; const d = Math.hypot(dx, dy), max = 44;
+    if (d > max * 1.5) { stick.x += dx * (1 - max * 1.5 / d); stick.y += dy * (1 - max * 1.5 / d); } // titik tengah ikut terseret
+    const a = Math.atan2(-dy, dx) * 180 / Math.PI, v = d < 13 ? 0 : a > 32 && a < 148 ? LOMPAT | (a < 68 ? KANAN : a > 112 ? KIRI : 0) : a < -38 && a > -142 ? JONGKOK : Math.abs(a) < 90 ? KANAN : KIRI;
+    const k = Math.min(1, max / Math.max(1, d)); $('knob').style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    if (v !== stick.v) { stick.v = v; sum(); }
+  }
+  function letGo() { stick.id = null; stick.v = 0; $('knob').style.transform = $('base').style.transform = ''; $('move').classList.remove('on'); sum(); }
+  $('move').addEventListener('pointerdown', e => {
+    if (stick.id !== null) return;
+    const b = $('base'), r = b.getBoundingClientRect(), half = r.width / 2, cx = r.left + half, cy = r.top + half;
+    const near = Math.hypot(e.clientX - cx, e.clientY - cy) < half; // menyentuh lingkarannya: langsung miring ke arah itu
+    stick.id = e.pointerId; stick.x = near ? cx : e.clientX; stick.y = near ? cy : e.clientY; if (!near) b.style.transform = `translate(${e.clientX - cx}px,${e.clientY - cy}px)`;
+    $('move').classList.add('on'); tilt(e);
+  });
+  $('pad').addEventListener('pointerdown', e => { e.preventDefault(); if (e.pointerId !== stick.id) finger(e); });
+  document.addEventListener('pointermove', e => { if (e.pointerId === stick.id) tilt(e); else if (fingers.has(e.pointerId)) finger(e); });
+  for (const x of ['pointerup', 'pointercancel']) document.addEventListener(x, e => { if (e.pointerId === stick.id) letGo(); else if (fingers.delete(e.pointerId)) sum(); });
   $('pad').addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('blur', () => { keysDown.clear(); fingers.clear(); sum(); });
+  addEventListener('blur', () => { keysDown.clear(); fingers.clear(); letGo(); });
   const touch = () => document.body.classList.add('touch');
   if (matchMedia('(pointer: coarse)').matches || innerWidth < 768) touch();
   addEventListener('touchstart', () => { if (!document.body.classList.contains('touch')) { touch(); room(); } }, { passive: true });

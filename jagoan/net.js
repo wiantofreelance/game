@@ -40,7 +40,7 @@
       m.b.slice(0, 200).forEach((x, k) => {
         const f = m.f + k;
         if (f !== this.conf + 1) return;
-        const b = x & 63; this.theirs[f] = b; this.conf = f;
+        const b = x & 255; this.theirs[f] = b; this.conf = f;
         if (f < this.f && this.guess[f] !== b) this.dirty = Math.min(this.dirty, f);
       });
       if (Number.isInteger(m.a)) this.ack = Math.max(this.ack, Math.min(m.a, this.f + this.delay - 1));

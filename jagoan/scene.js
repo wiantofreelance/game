@@ -10,16 +10,35 @@ const SCENE = (() => {
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   // Pose: posisi tangan (hf, hb) dan kaki (ff, fb), pinggul naik turun, badan condong, putaran seluruh badan.
   const P = (hf, hb, ff, fb, o) => ({ hf, hb, ff, fb, hip: 50, lean: 0, rot: 0, up: 0, ...o });
+  // Tiap gerakan: ancang-ancang, saat kena, lalu kembali.
+  const ANIM = {
+    tinju: [P([-12, 88], [18, 84], [18, 0], [-18, 0], { hip: 46, lean: -.06 }), P([66, 94], [-10, 78], [26, 0], [-22, 0], { hip: 45, lean: .26 }), P([28, 88], [6, 80], [20, 0], [-18, 0], { hip: 47, lean: .1 })],
+    tinju2: [P([30, 86], [-16, 84], [20, 0], [-18, 0], { hip: 46, lean: .1 }), P([8, 80], [70, 92], [24, 0], [-26, 0], { hip: 44, lean: .36 }), P([18, 86], [24, 82], [20, 0], [-18, 0], { hip: 47, lean: .12 })],
+    sikut: [P([-20, 96], [14, 80], [16, 0], [-18, 0], { hip: 47, lean: -.14 }), P([40, 72], [-14, 82], [32, 0], [-24, 0], { hip: 41, lean: .5 }), P([26, 84], [4, 80], [22, 0], [-18, 0], { hip: 46, lean: .15 })],
+    dorong: [P([4, 78], [-2, 72], [16, 0], [-20, 0], { hip: 42, lean: -.2 }), P([58, 84], [54, 70], [32, 0], [-26, 0], { hip: 41, lean: .38 }), P([30, 82], [24, 76], [22, 0], [-20, 0], { hip: 45, lean: .12 })],
+    uppercut: [P([14, 28], [16, 80], [20, 0], [-18, 0], { hip: 30, lean: .4 }), P([34, 146], [-8, 74], [20, 0], [-14, 10], { hip: 56, lean: -.12, up: 5 }), P([26, 108], [2, 80], [18, 0], [-16, 0], { hip: 50, lean: -.06 })],
+    putar: [P([-22, 84], [18, 92], [12, 0], [-16, 8], { hip: 46, lean: -.3 }), P([-20, 78], [-34, 92], [74, 100], [-6, 0], { hip: 55, lean: -.62 }), P([10, 92], [-20, 84], [34, 30], [-12, 0], { hip: 49, lean: -.12 })],
+    sapu: [P([16, 62], [-10, 54], [8, 6], [-16, 0], { hip: 27, lean: .1 }), P([-4, 58], [-34, 14], [80, 5], [-10, 0], { hip: 24, lean: -.42 }), P([14, 62], [-14, 40], [34, 2], [-14, 0], { hip: 28, lean: 0 })],
+    cocol: [P([0, 56], [14, 58], [16, 0], [-18, 0], { hip: 28, lean: .2 }), P([62, 34], [4, 56], [24, 0], [-20, 0], { hip: 26, lean: .5 }), P([26, 50], [8, 54], [18, 0], [-18, 0], { hip: 28, lean: .3 })],
+    dengkul: [P([26, 96], [18, 92], [6, 16], [-14, 0], { hip: 48, lean: .1 }), P([8, 84], [-6, 80], [62, 58], [-12, 0], { hip: 54, lean: -.18 }), P([20, 88], [4, 82], [24, 12], [-14, 0], { hip: 48, lean: 0 })],
+    pinggul: [P([10, 98], [-14, 98], [10, 0], [-16, 0], { hip: 44, lean: .3 }), P([-6, 116], [-30, 112], [36, 0], [-4, 0], { hip: 46, lean: -.6 }), P([14, 92], [-10, 90], [20, 0], [-14, 0], { hip: 46, lean: -.1 })],
+    palu: [P([-4, 146], [-16, 142], [16, 0], [-18, 0], { hip: 51, lean: -.22 }), P([54, 58], [48, 66], [28, 0], [-24, 0], { hip: 38, lean: .55 }), P([34, 60], [26, 64], [22, 0], [-20, 0], { hip: 42, lean: .3 })],
+    sundul: [P([-16, 70], [-24, 74], [16, 0], [-20, 0], { hip: 46, lean: -.36 }), P([-20, 60], [-32, 66], [34, 0], [-28, 0], { hip: 42, lean: 1.02 }), P([4, 74], [-10, 74], [22, 0], [-18, 0], { hip: 45, lean: .3 })],
+    tampar: [P([-34, 104], [16, 84], [16, 0], [-18, 0], { hip: 47, lean: -.24 }), P([62, 106], [-18, 76], [26, 0], [-24, 0], { hip: 45, lean: .32 }), P([22, 80], [2, 80], [20, 0], [-18, 0], { hip: 47, lean: .2 })],
+    lambung: [P([12, 60], [-14, 62], [6, 4], [-18, 0], { hip: 32, lean: .2 }), P([-24, 66], [-38, 78], [52, 128], [-6, 14], { hip: 62, lean: -.85, up: 8 }), P([4, 84], [-20, 80], [26, 26], [-12, 0], { hip: 48, lean: -.2 })],
+    injak: [P([14, 96], [-16, 94], [26, 54], [-12, 0], { hip: 52, lean: -.16 }), P([-4, 72], [-22, 80], [52, 0], [-16, 0], { hip: 40, lean: .3 }), P([14, 82], [-8, 80], [32, 0], [-16, 0], { hip: 45, lean: .1 })]
+  };
   function pose(p, s, sec) {
     const t = p.t, m = JAGOAN.MOVE[p.st], bob = Math.sin(sec * 6 + p.x) * 1.6;
+    if (m && ANIM[m.anim]) { const n = t < m.s ? 0 : t < m.s + m.a + 3 ? 1 : 2, q = ANIM[m.anim][n]; return n === 1 ? { ...q, snap: 1 } : q; }
     switch (p.st) {
+      case 'jongkok': return P([24, 60 + bob * .5], [16, 54], [18, 0], [-18, 0], { hip: 25, lean: .16 });
+      case 'melayang': return P([26, 96], [-26, 104], [26, 26], [6, 14], { hip: 50, lean: -.3, rot: -Math.min(1.25, .5 + t * .03), up: 4 });
       case 'diam': return P([25, 83 + bob], [18, 76 + bob], [15, 0], [-15, 0], { hip: 47 + bob, lean: .04 });
-      case 'tahan': return P([23, 97], [20, 84], [16, 0], [-19, 0], { hip: 44, lean: -.14 });
+      case 'tahan': return p.low ? P([25, 62], [20, 48], [18, 0], [-20, 0], { hip: 24, lean: -.02 }) : P([23, 97], [20, 84], [16, 0], [-19, 0], { hip: 44, lean: -.14 });
       case 'jalan': { const a = p.x / 850 * p.dir; return P([18 - Math.sin(a) * 9, 76], [2 + Math.sin(a) * 9, 72], [Math.sin(a) * 20, Math.max(0, Math.cos(a)) * 9], [-Math.sin(a) * 20, Math.max(0, -Math.cos(a)) * 9], { hip: 50, lean: .07 }); }
       case 'lari': return P([-14, 66], [-24, 70], [26, 4], [-28, 12], { hip: 44, lean: p.g === p.dir ? .4 : -.3 });
       case 'lompat': return P([22, 88], [-18, 96], [12, 20], [-10, 9], { hip: 52, lean: .1 });
-      case 'tinju': return t < m.s ? P([-12, 88], [18, 84], [18, 0], [-18, 0], { hip: 46, lean: -.06 }) : t < m.s + m.a + 3 ? P([66, 94], [-10, 78], [26, 0], [-22, 0], { hip: 45, lean: .26, snap: 1 }) : P([28, 88], [6, 80], [20, 0], [-18, 0], { hip: 47, lean: .1 });
-      case 'tendang': return t < m.s ? P([14, 90], [-14, 86], [18, 30], [-10, 0], { hip: 50, lean: -.1 }) : t < m.s + m.a + 4 ? P([4, 92], [-26, 80], [78, 74], [-8, 0], { hip: 52, lean: -.34, snap: 1 }) : P([16, 88], [-12, 80], [30, 22], [-12, 0], { hip: 48, lean: -.05 });
       case 'tinjuU': return P(t < m.s ? [-6, 100] : [52, 48], [-16, 90], [4, 24], [-14, 12], { hip: 54, lean: .4, snap: t >= m.s });
       case 'tendangU': return P([-6, 96], [-24, 88], t < m.s ? [12, 30] : [64, 20], [-10, 32], { hip: 54, lean: -.18, snap: t >= m.s });
       case 'banting': return !p.hit ? P([44, 88], [40, 76], [24, 0], [-18, 0], { hip: 45, lean: .2 }) : t < 20 ? P([20, 142], [2, 144], [18, 0], [-18, 0], { hip: 47 }) : P([56, 60], [48, 52], [26, 0], [-20, 0], { hip: 42, lean: .5, snap: 1 });
@@ -147,7 +166,7 @@ const SCENE = (() => {
   function burst(x, y, n, colors, speed) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, v = speed * (.4 + Math.random()); bits.push({ k: 'titik', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: 2.5 + Math.random() * 4, life: .45, t: 0, color: colors[i % colors.length] }); } }
   function event(e, s) {
     const x = (e.x || 0) / 100, y = (e.y || 0) / 100;
-    if (e.k === 'kena') { bits.push({ k: 'bintang', x, y, r: 20 + e.n * 1.3, life: .22, t: 0 }); burst(x, y, 7 + e.n, ['#ffc93c', '#fff', '#ff7a59'], 150 + e.n * 8); if (e.c > 1) bits.push({ k: 'teks', x, y: Math.max(y, 90) + 34, text: e.c + ' kali!', life: .8, t: 0 }); shake = Math.max(shake, 2 + e.n * .5); }
+    if (e.k === 'kena') { bits.push({ k: 'bintang', x, y, r: 20 + e.n * 1.3, life: .22, t: 0 }); burst(x, y, 7 + e.n, ['#ffc93c', '#fff', '#ff7a59'], 150 + e.n * 8); if (e.nm || e.c > 1) bits.push({ k: 'teks', x, y: Math.max(y, 90) + 40, text: e.nm ? e.nm + (e.c > 1 ? ' ×' + e.c : '!') : e.c + ' kali!', life: e.nm ? 1.1 : .7, t: 0 }); shake = Math.max(shake, 2 + e.n * .5); }
     if (e.k === 'tahan') { bits.push({ k: 'tameng', x, y, r: 26, life: .24, t: 0 }); burst(x, y, 5, ['#8fe3ec', '#fff'], 110); }
     if (e.k === 'pecah') { bits.push({ k: 'teks', x, y: 150, text: 'Pertahanan jebol!', life: 1.1, t: 0 }); burst(x, y, 24, ['#8fe3ec', '#fff', '#2fb7c4'], 260); shake = 9; }
     if (e.k === 'banting') { burst(x, y, 12, ['#fff', '#ffc93c'], 180); shake = 8; }
@@ -173,7 +192,7 @@ const SCENE = (() => {
     for (const p of s.p) at(p.x / 100, 0, () => { c.globalAlpha = .35; blob(c, 0, 2, Math.max(16, 30 - p.y / 900), 6, '#150a16', 0); c.globalAlpha = 1; });
     const order = JAGOAN.MOVE[a.st] || a.st === 'banting' ? [1, 0] : [0, 1];
     for (const i of order) {
-      const p = s.p[i], q = pose(p, s, sec), hurt = p.st === 'kena' || p.st === 'jatuh' || p.st === 'dibanting';
+      const p = s.p[i], q = pose(p, s, sec), hurt = p.st === 'kena' || p.st === 'melayang' || p.st === 'jatuh' || p.st === 'dibanting';
       rig[i] = ease(rig[i], q, q.snap ? .75 : 1 - Math.pow(1e-6, dt * (hurt ? 1.6 : 1)));
       const mood = p.st === 'pecah' ? 'pusing' : hurt ? 'sakit' : p.st === 'menang' ? 'senang' : JAGOAN.MOVE[p.st] || ['jurus', 'pamungkas', 'banting'].includes(p.st) ? 'marah' : 'biasa';
       const jit = s.stop && p.st === 'kena' && !still.matches ? Math.sin(sec * 90) * 2.5 : 0;

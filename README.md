@@ -6,7 +6,7 @@ Halaman untuk memilih game bersama teman.
 - `kribo/`: Joget Kribo, ketik panah lalu joget di ketukan ke-4, sampai 4 pemain atau lawan bot. Lagu sendiri dibuka dari HP tiap pemain dan tidak pernah diunggah, `tempo.js` mengukur ketukannya. Daftar 10 lagu YouTube ada di `video.js`, diputar lewat pemutar resmi YouTube
 - `senam/`: Senam Kribo, tirukan gerakan dan tempo instruktur
 - `cerdas/`: Adu Cerdas, kuis pilihan ganda sampai 6 pemain atau lawan bot
-- `jagoan/`: Jagoan RT, duel 1 lawan 1 lewat room, lawan bot, atau berdua di satu keyboard. `rules.js` memakai angka bulat tanpa acak supaya dua HP selalu sama, `net.js` menebak lalu mengoreksi tombol lawan
+- `jagoan/`: Jagoan RT, duel 1 lawan 1 lewat room, lawan bot, atau berdua di satu keyboard. Gerakan khas dan rangkaian tiap jagoan ada di tabel `MV` dalam `rules.js`, yang memakai angka bulat tanpa acak supaya dua HP selalu sama, `net.js` menebak lalu mengoreksi tombol lawan
 - `balap/`: Balap Kampung, balap mobil 3D sampai 6 pemain, kursi kosong diisi bot. `rules.js` berisi 5 map, item, dan bot. Tiap HP menghitung mobilnya sendiri. `scene.js` memakai three.js dari CDN
 - `zona/`: Zona Merah, tembak-tembakan 3D sampai 6 orang atau lawan bot, mode regu dan semua lawan semua. `rules.js` berisi aturan dan bot, `map.js` map aula 3 lantai, `room.js` main bareng. Setelah mengubah `map.js` atau `light.js`, jalankan `node zona/bake.js` untuk membuat ulang `cahaya.png`
 - `papan.js`: leaderboard untuk semua game di atas. Disimpan di browser tiap pemain dan digabung saat bertemu di room
