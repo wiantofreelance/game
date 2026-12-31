@@ -200,12 +200,15 @@
     const g = game, i = side(), inp = [held[0] | latch[0], held[1] | latch[1]];
     if (!g.rb) {
       if (role === 'bot') inp[1] = g.bot.next(g.s, 1);
-      JAGOAN.step(g.s, inp[0], inp[1]); latch = [0, 0]; happen(g.s.ev);
+      const was = SCENE.snap(g.s); JAGOAN.step(g.s, inp[0], inp[1]); g.old = SCENE.tick(was, g.s); latch = [0, 0]; happen(g.s.ev);
       if (g.s.phase === 'tamat') finish(g.s);
       return;
     }
-    const f = g.rb.f, ev = g.rb.tick(inp[0]);
-    if (ev) { g.wait = 0; if (g.rb.f > f) latch = [0, 0]; g.s = g.rb.s; happen(ev); } else if (++g.wait === 30) shout('Menunggu lawan…', 60000);
+    const f = g.rb.f, shown = SCENE.snap(g.s), ev = g.rb.tick(inp[0]);
+    if (ev) {
+      g.wait = 0; g.s = g.rb.s; if (g.rb.f > f) { latch = [0, 0]; g.old = SCENE.tick(SCENE.snap(g.rb.saves.get(g.rb.f - 1)), g.s, shown); } else g.old = SCENE.snap(g.s);
+      happen(ev);
+    } else if (++g.wait === 30) shout('Menunggu lawan…', 60000);
     if (ev && $('shout').textContent === 'Menunggu lawan…') $('shout').textContent = '';
     // Server umum membuang kiriman yang terlalu rapat, jadi lewat server cukup 10 kali sedetik.
     g.n++; if (direct() ? inp[0] !== g.last || g.n >= 2 : g.n >= 6) { g.n = 0; g.last = inp[0]; fast({ ...g.rb.packet(), g: g.id }); }
@@ -236,11 +239,12 @@
       if (screen === 'play') hud();
     } else if (!(screen === 'result' && game)) { // dua bot berlatih di belakang menu
       if (!demo || demo.s.phase === 'tamat') { demo = { s: JAGOAN.newMatch(Math.floor(Math.random() * CH.length), Math.floor(Math.random() * CH.length)), a: new JAGOAN.Bot(1), b: new JAGOAN.Bot(1), acc: 0 }; SCENE.reset(); }
-      demo.acc += dt; while (demo.acc >= 1 / 60) { demo.acc -= 1 / 60; JAGOAN.step(demo.s, demo.a.next(demo.s, 0), demo.b.next(demo.s, 1)); for (const e of demo.s.ev) if (e.k !== 'pamungkas') SCENE.event(e); }
+      demo.acc += dt; while (demo.acc >= 1 / 60) { demo.acc -= 1 / 60; const was = SCENE.snap(demo.s); JAGOAN.step(demo.s, demo.a.next(demo.s, 0), demo.b.next(demo.s, 1)); demo.old = SCENE.tick(was, demo.s); for (const e of demo.s.ev) if (e.k !== 'pamungkas') SCENE.event(e); }
     }
     const show = (screen === 'play' || screen === 'result') && game ? game.s : demo && demo.s;
     const tag = screen !== 'play' || !game ? null : role === 'lokal' ? ['Kiri', 'Kanan'] : side() ? [null, 'Anda'] : ['Anda', null];
-    if (show) SCENE.draw($('stage'), show, now / 1000, dt, tag);
+    const src = show && show === (game && game.s) ? game : demo;
+    if (show) SCENE.draw($('stage'), show, now / 1000, dt, tag, src.old, screen === 'result' ? 1 : Math.max(0, Math.min(1, src.acc * 60)));
   }
   function hud() {
     const s = game.s;
@@ -275,14 +279,14 @@
   }
   // Daftar gerakan satu jagoan, dibaca langsung dari aturannya.
   const icon = k => `<svg class="ic" aria-hidden="true"><use href="#ic-${k}"/></svg>`;
-  const KEY = { f: ['→', 'maju'], b: ['←', 'mundur'], d: ['↓', 'jongkok'], T: [icon('T'), 'tinju'], K: [icon('K'), 'tendang'] };
+  const KEY = { f: ['→', 'maju'], b: ['←', 'mundur'], d: ['↓', 'jongkok'], T: [icon('T'), 'tinju'], K: [icon('K'), 'tendang'], B: ['B', 'banting'] };
   const chips = seq => `<span class="seq" role="img" aria-label="${[...seq].map(x => KEY[x][1]).join(', ')}">${[...seq].map(x => `<i class="${x}">${KEY[x][0]}</i>`).join('')}</span>`;
-  const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : ''].filter(Boolean).join(', ') || 'kena tengah';
+  const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : '', m.gasing ? 'gasing di udara' : '', m.tarik ? 'menarik lawan' : '', m.tepis ? 'menepis lemparan' : '', m.isi ? 'tahan supaya makin kuat' : ''].filter(Boolean).join(', ') || 'kena tengah';
   function moveList(ch) {
-    const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), row = ([k, m]) => `<li>${chips(k)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
-    return `<div class="cols"><div><h3>Rangkaian</h3><ul class="moves two">${all.filter(([k]) => k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul></div>
+    const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), stance = all.filter(([k]) => k[0] === 's').map(([k, m]) => [k.slice(1), m]), into = all.filter(([, m]) => m.kuda && m.nama).map(([k]) => k).find(k => k[0] !== 's'), row = ([k, m]) => `<li>${chips(k)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
+    return `<div class="cols"><div><h3>Rangkaian</h3><ul class="moves two">${all.filter(([k]) => k[0] !== 's' && k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul>${stance.length ? `<h3>Kuda-kuda, setelah ${MV[ch][into].nama}</h3><ul class="moves two">${stance.map(row).join('')}</ul>` : ''}${CH[ch].combo ? `<h3>Combo andalan</h3><p class="soft combo">${CH[ch].combo.map(chips).join('<b>lalu</b>')}</p>` : ''}</div>
       <div><h3>Arah + tombol</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k)).map(row).join('')}</ul></div></div>
-      <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon('K')}</i> tendang. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
+      <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon('K')}</i> tendang, B banting. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
   }
   function sheet(on) {
     const el = $('sheet'); el.hidden = !on; $('moves').textContent = on ? 'Tutup' : 'Gerakan'; if (!on) return;
@@ -295,7 +299,9 @@
     <li>Pertahanan yang terus dipukul akan <b>jebol</b> dan jagoannya pusing.</li>
     <li>Lawan diam terus? Dekati lalu tekan <b>Banting</b>. Orang jongkok tidak bisa dibanting.</li>
     <li>Tekan tinju dan tendang <b>berurutan</b> untuk rangkaian. Tiap jagoan punya rangkaian dan jurus arah sendiri.</li>
-    <li>Lawan yang <b>melambung</b> masih bisa dipukul sebelum jatuh.</li>
+    <li>Lawan yang <b>melambung</b> masih bisa dipukul sebelum jatuh. Serangan bertanda <b>gasing</b> memutarnya naik lagi, sekali per combo.</li>
+    <li>Lawan yang terlempar ke ujung arena <b>menempel</b> sebentar dan bisa dipukul lagi.</li>
+    <li>Memukul lawan yang sedang menyerang adalah <b>balasan</b>, kerusakannya lebih besar.</li>
     <li>Tekan kiri atau kanan <b>dua kali</b> cepat untuk melesat.</li>
     <li>Jurus memakai tenaga. Tenaga penuh menjadi <b>pamungkas</b>.</li>
     <li>Durasi dan jumlah ronde diatur sebelum mulai. Di room, pembuat room yang mengatur.</li></ul></details>`;
