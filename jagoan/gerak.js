@@ -5,7 +5,7 @@
    Waktu u: 0 sampai 1 ancang-ancang, 1 sampai 2 saat kena, 2 sampai 3 kembali ke sikap semula. */
 (function (root) {
   'use strict';
-  const NUM = { hip: 50, lean: 0, rot: 0, up: 0, hx: 0, tw: 0, hd: 0, g: 0, tx: -20, ty: 45, h: 0, l: 34, w: 11, b: 0 }, LIMB = ['hf', 'hb', 'ff', 'fb'], KEYS = Object.keys(NUM);
+  const NUM = { hip: 50, lean: 0, rot: 0, up: 0, hx: 0, tw: 0, hd: 0, g: 0, tx: -20, ty: 45, h: 0, l: 34, w: 11, b: 0, al: 0, a2: 0, ex: 0 }, LIMB = ['hf', 'hb', 'ff', 'fb'], KEYS = Object.keys(NUM);
   const P = (hf, hb, ff, fb, o) => ({ hf, hb, ff, fb, ...NUM, ...o });
   const k = (u, hf, hb, ff, fb, o) => ({ u, ...P(hf, hb, ff, fb, o) });
   // Gerakan lama: ancang-ancang, kena, kembali. Ditambah ikutan tenaga setelah kena supaya tidak kaku.
@@ -127,9 +127,10 @@
   // Pose serangan pada frame ke-t. Pinggul dan bahu mendahului tangan dan kaki sedikit, seperti orang sungguhan.
   function gerakan(m, ch, t, sec, tahan = 0) {
     const A = ANIM[m.anim]; if (!A) return null;
-    const rest = gaya(ch, m.kuda ? 'kuda' : 'diam')({ ch, x: 0, dir: 1, t: 0 }, sec), K = [{ u: 0, ...gaya(ch, 'diam')({ ch, x: 0, dir: 1, t: 0 }, sec) }, ...A];
+    const me = { ch, x: 0, dir: 1, t: 0 }, from = /^\d([suv])/.exec(m.anim), rest = gaya(ch, m.kuda ? 'kuda' : 'diam')({ ...me, seq: m.kuda === 1 ? 's' : m.kuda }, sec), K = [{ u: 0, ...gaya(ch, from ? 'kuda' : 'diam')({ ...me, seq: from && from[1] }, sec) }, ...A];
     if (A[A.length - 1].u < 3) K.push({ u: 3, ...rest });
     const q = { ...jalur(K, phase(m, t)) }, lead = jalur(K, phase(m, t + 1.3)); for (const n of BODY) q[n] = lead[n];
+    if (m.ulang && t > m.s && t < m.s + m.a) { const w = min(1, (t - m.s) / 5, (m.s + m.a - t) / 5), a = sec * 62, z = sin(a); q.hf = [mix(q.hf[0], 50 + 25 * z, w), mix(q.hf[1], 94 + 14 * sin(a * .37), w)]; q.hb = [mix(q.hb[0], 50 - 25 * z, w), mix(q.hb[1], 86 + 14 * sin(a * .29 + 1), w)]; q.tw = z * .5 * w; } // seribu tinju
     if (tahan) { const r = sin(sec * 70) * min(1, tahan / 12); q.hip += r; q.lean += min(.2, tahan * .006); } // mengumpulkan tenaga
     return q;
   }

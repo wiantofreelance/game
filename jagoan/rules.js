@@ -5,21 +5,24 @@
   const KIRI = 1, KANAN = 2, LOMPAT = 4, TINJU = 8, TENDANG = 16, JURUS = 32, JONGKOK = 64, BANTING = 128;
   const HALF = 44000, MAXSEP = 38000, GRAV = 75, FLOAT = 56, JUMP = 1500, BODY = 5200, COST = 30, GUARD_AFTER = 3;
   const CH = [
-    { name: 'Bang Jago', hp: 100, walk: 330, pow: 106, info: 'Sarungnya mencambuk dari jauh, tapi rugi kalau meleset', combo: ['dTT', 'T', 'fT', 'TTB'], shot: { name: 'Sandal Melayang', v: 720, y: 8600, vy: 0, g: 0, r: 1500, dmg: 10 } },
-    { name: 'Bu Yayuk', hp: 98, walk: 380, pow: 105, info: 'Paling lincah, rangkaiannya panjang', shot: { name: 'Peluit Maut', v: 950, y: 9800, vy: 0, g: 0, r: 1700, dmg: 9 } },
-    { name: 'Pak Hansip', hp: 101, walk: 285, pow: 102, info: 'Lambat, tapi sekali kena terasa', shot: { name: 'Kentongan Gelinding', v: 500, y: 1900, vy: 0, g: 0, r: 1900, dmg: 11 } },
-    { name: 'Mas Kribo', hp: 100, walk: 320, pow: 97, info: 'Serangan atas dan bawahnya mengecoh', shot: { name: 'Bola Kribo', v: 560, y: 9000, vy: 500, g: 55, r: 1800, dmg: 11 } },
+    { name: 'Bang Jago', hp: 100, walk: 330, pow: 105, info: 'Sarungnya mencambuk dari jauh, tapi rugi kalau meleset', combo: ['dTT', 'T', 'fT', 'TTB'], shot: { name: 'Sandal Melayang', v: 720, y: 8600, vy: 0, g: 0, r: 1500, dmg: 10 } },
+    { name: 'Bu Yayuk', hp: 98, walk: 380, pow: 103, info: 'Tekan tombol pas hitungan, pukulannya jadi kilat', irama: 1, combo: ['fK', 'TT', 'KKT', 'TTTT'], shot: { name: 'Peluit Maut', v: 950, y: 9800, vy: 0, g: 0, r: 1700, dmg: 9 } },
+    { name: 'Pak Hansip', hp: 101, walk: 285, pow: 116, info: 'Menunggu, menangkis, lalu memborgol lawan', tangkis: 1, rantai: 1, combo: ['dT', 'T', 'fT', 'TT'], shot: { name: 'Kentongan Gelinding', v: 500, y: 1900, vy: 0, g: 0, r: 1900, dmg: 11 } },
+    { name: 'Mas Kribo', hp: 100, walk: 320, pow: 99, info: 'Joget menipu, bisa bertarung dari lantai', rendah: 's', combo: ['bK', 'T', 'fT', 'TTT'], shot: { name: 'Bola Kribo', v: 560, y: 9000, vy: 500, g: 55, r: 1800, dmg: 11 } },
     { name: 'Bang Ojek', hp: 98, walk: 370, pow: 103, info: 'Kakinya tidak berhenti menendang, bantingannya lemah', combo: ['bK', 'KKK', 'fK'], lempar: 10, shot: { name: 'Helm Terbang', v: 800, y: 8800, vy: 0, g: 0, r: 1700, dmg: 10 } },
-    { name: 'Mbak Jamu', hp: 99, walk: 345, pow: 97, info: 'Suka melambungkan lawan lalu menyambungnya', shot: { name: 'Botol Jamu', v: 640, y: 8600, vy: 260, g: 28, r: 1600, dmg: 11 } },
-    { name: 'Mang Bakso', hp: 103, walk: 290, pow: 94, info: 'Badannya kuat, pukulannya berat', shot: { name: 'Bakso Urat', v: 620, y: 7000, vy: 300, g: 65, r: 1900, dmg: 11 } },
-    { name: 'Engkong Silat', hp: 97, walk: 300, pow: 86, info: 'Pelan-pelan, tapi rangkaiannya paling banyak', shot: { name: 'Tongkat Terbang', v: 860, y: 8600, vy: 0, g: 0, r: 1800, dmg: 9 } }
+    { name: 'Mbak Jamu', hp: 99, walk: 345, pow: 99, info: 'Combo udara panjang, dan bisa meracik jamu', racik: 1, combo: ['bT', 'T', 'fT', 'TTT'], shot: { name: 'Botol Jamu', v: 640, y: 8600, vy: 260, g: 28, r: 1600, dmg: 11 } },
+    { name: 'Mang Bakso', hp: 103, walk: 290, pow: 101, info: 'Tahan banting, sekali pukul terasa berat', combo: ['bK', 'T', 'fK', 'TTT'], shot: { name: 'Bakso Urat', v: 620, y: 7000, vy: 300, g: 65, r: 1900, dmg: 11 } },
+    { name: 'Engkong Silat', hp: 97, walk: 300, pow: 86, info: 'Tongkat dan tiga kuda-kuda, paling sulit dikuasai', rendah: 'sv', combo: ['dTK', 'T', 'fT', 'TTTT'], shot: { name: 'Tongkat Terbang', v: 860, y: 8600, vy: 0, g: 0, r: 1800, dmg: 9 } },
+    { name: 'Bang Jotos', hp: 99, walk: 375, pow: 82, info: 'Tidak bisa menendang, tapi tinjunya tidak ada habisnya', lempar: 9, combo: ['bT', 'T', 'fT', 'TTTT'], shot: { name: 'Sarung Tinju Nyasar', v: 780, y: 8800, vy: 0, g: 0, r: 1700, dmg: 10 } }
   ];
   /* Gerakan. h = tinggi serangan: 2 atas (lewat di atas orang jongkok), 1 tengah (menembus tahan jongkok), 0 bawah (menembus tahan berdiri).
      s mulai kena, a lama kena, r pulih, gd = kerusakan pertahanan, x jangkauan, step = langkah maju.
      lift melambungkan lawan, kd menjatuhkan, low = badan merunduk saat menyerang.
      gasing: lawan yang melambung berputar naik lagi, sekali per combo. tarik: menyeret lawan mendekat. tepis: menghalau lemparan.
      cl: melambungkan kalau memotong serangan lawan. isi: tombol ditahan supaya makin kuat (paling lama sekian frame).
-     kuda: berakhir di kuda-kuda. kb: berakhir di kuda-kuda kalau arah mundur ditahan. */
+     diam: tidak memukul. elak: tidak bisa dipukul di awal gerakan. ulang: memukul berkali-kali tiap sekian frame, diperpanjang dengan terus menekan tinju.
+     kebal: tetap maju walau terkena satu pukulan. silau: yang menahannya terlambat membalas. kaget: yang sedang menyerang tersentak lama.
+     minum dan tumpah: memakai satu botol racikan. kuda: berakhir di kuda-kuda. kb: berakhir di kuda-kuda kalau arah mundur ditahan. */
   const mk = (h, s, a, r, dmg, gd, stun, push, x, step, anim, o) => ({ h, s, a, r, dmg, gd, stun, push, x, step, anim, y0: [-1000, 3000, 6500][h], y1: [3500, 10800, 11800][h], ...o });
   const T = mk(2, 5, 3, 9, 6, 12, 16, 330, 7600, 300, 'tinju'), T2 = mk(2, 6, 3, 10, 5, 10, 17, 300, 7900, 380, 'tinju2'), T2m = { ...T2, h: 1, y0: 3000, anim: 'sikut' };
   const K = mk(1, 9, 4, 15, 9, 22, 20, 480, 9400, 240, 'tendang'), K2 = mk(1, 9, 4, 15, 6, 16, 20, 330, 9200, 420, 'dengkul'), K2l = { ...K2, h: 0, y0: -1000, y1: 3500, dmg: 5, anim: 'sapu', low: 1 };
@@ -31,8 +34,9 @@
   const fin = (anim, nama, o) => mk(...LAST[anim], anim, { kd: 1, nama, ...(anim === 'sapu' ? { low: 1 } : {}), ...o });
   const up = (anim, nama) => mk(1, 9, 4, 16, 7, 18, 24, 200, 8800, 470, anim, { lift: 1290, nama });
   const AIR = { y1: 17000 }; // mengenai lawan yang sedang melambung
+  const mv = (h, s, a, r, dmg, gd, stun, push, x, step, nama, o) => mk(h, s, a, r, dmg, gd, stun, push, x, step, '', nama ? { nama, ...o } : o), KD = { kd: 1 }, LOW = { low: 1 };
   const K3 = { ...K2, dmg: 5, anim: 'tendang' }, T2h = { ...T2m, dmg: 6, x: 8800, step: 500 }, KTm = { ...T2h, dmg: 5 };
-  // Kunci: arah (f maju, b mundur, d jongkok) s kuda-kuda) lalu urutan tombol, T tinju, K tendang, B banting.
+  // Kunci: arah (f maju, b mundur, d jongkok) s, u, v kuda-kuda) lalu urutan tombol, T tinju, K tendang, B banting.
   const MV = [
     { // Bang Jago: silat dengan sarung sebagai cambuk
       T: { ...T, anim: 'jTusuk' }, TT: { ...T2, anim: 'jTepak', kb: 1 }, TTT: fin('dorong', 'Gebuk Bantal', { anim: 'jGebuk' }), TTK: fin('putar', 'Paket Komplit', { anim: 'jPutar' }), TTB: mk(1, 10, 4, 24, 10, 20, 24, 500, 9200, 500, 'jGulung', { kd: 1, nama: 'Gulung Sarung', ...AIR }),
@@ -44,33 +48,30 @@
       fK: mk(1, 12, 4, 18, 11, 26, 22, 1000, 10600, 420, 'jSamping', { nama: 'Tendang Pintu' }), dK: mk(0, 11, 4, 22, 7, 14, 22, 420, 9400, 200, 'jSapu', { kd: 1, low: 1, nama: 'Sapu Halaman' }),
       sT: mk(1, 10, 4, 21, 8, 18, 22, 300, 15500, 60, 'jLangit', { gasing: 1, cl: 1250, nama: 'Cambuk Langit', ...AIR }), sTT: mk(1, 11, 4, 25, 7, 20, 24, 900, 16000, 120, 'jBalik', { kd: 1, nama: 'Cambuk Pulang' }), sK: mk(0, 13, 4, 24, 7, 14, 22, 420, 13000, 60, 'jPel', { kd: 1, low: 1, nama: 'Kain Pel' }), sB: mk(1, 11, 4, 24, 4, 10, 34, 0, 15000, 0, 'jJerat', { tarik: 1, nama: 'Tali Timba' })
     },
-    { // Bu Yayuk: cepat, rangkaian panjang
-      T, K, TT: T2, TTT: { ...T2m, dmg: 4 }, TTTT: mk(1, 8, 4, 19, 6, 16, 22, 900, 8600, 480, 'pinggul', { kd: 1, nama: 'Omelan Pagi' }),
-      TK: K2l, TKK: mk(2, 9, 5, 18, 8, 16, 22, 700, 9400, 480, 'putar', { kd: 1, nama: 'Senam Ibu-Ibu' }),
-      KK: K2, KKT: mk(1, 9, 4, 19, 7, 18, 22, 1000, 8600, 480, 'pinggul', { kd: 1, nama: 'Geser Dikit' }), KKK: fin('putar', 'Kipas Sate'),
-      TTK: K2, TTKK: fin('kapak', 'Jemput Arisan'), TKT: up('uppercut', 'Angkat Jemuran'), fTK: fin('sapu', 'Sapu Teras'), dTK: fin('samping', 'Usir Ayam'), fKT: fin('uppercut', 'Tarik Jemuran', AIR),
-      fT: mk(1, 7, 4, 13, 7, 16, 19, 340, 8600, 560, 'sikut', { nama: 'Colek Sambal' }), fTT: mk(1, 8, 4, 18, 7, 16, 22, 800, 8600, 440, 'dorong', { kd: 1, nama: 'Gebrak Meja' }),
-      bT: mk(2, 8, 4, 16, 10, 20, 22, 760, 8000, 240, 'tampar', { nama: 'Tampar Bolak-balik' }),
-      fK: mk(1, 11, 5, 16, 8, 18, 24, 200, 9000, 460, 'lambung', { lift: 1330, nama: 'Jemuran Terbang' }), bK: mk(1, 11, 4, 18, 10, 22, 22, 760, 9600, 200, 'tendang', { nama: 'Usir Kucing' }),
-      dT: mk(0, 6, 3, 11, 4, 8, 16, 300, 7400, 220, 'cocol', { low: 1, nama: 'Cubit Maut' }), dK: mk(0, 10, 4, 20, 6, 12, 22, 400, 9200, 240, 'sapu', { kd: 1, low: 1, nama: 'Sapu Lidi' })
+    { // Bu Yayuk: senam, pas hitungan jadi kilat
+      T, K, TT: T2, TTT: { ...T2m, dmg: 4 }, TTTT: mv(1, 8, 4, 19, 6, 16, 22, 900, 8800, 480, 'Omelan Pagi', { ...KD, ...AIR }), TTK: K2, TTKK: fin('kapak', 'Jemput Arisan'),
+      TK: K2l, TKK: fin('putar', 'Senam Ibu-Ibu'), TKT: up('uppercut', 'Angkat Jemuran'), KK: K2, KKT: mv(1, 9, 4, 17, 6, 18, 22, 300, 9000, 480, 'Putar Pinggang', { gasing: 1, kb: 1, ...AIR }), KKK: fin('putar', 'Kipas Sate'),
+      fT: mv(1, 7, 4, 13, 7, 16, 19, 340, 8600, 560, 'Colek Sambal'), fTT: mv(1, 8, 4, 18, 7, 16, 22, 800, 8600, 440, 'Gebrak Meja', KD), fTK: fin('sapu', 'Sapu Teras'),
+      bT: mv(1, 10, 5, 13, 7, 18, 20, 420, 8600, 200, 'Jumping Jack', { kuda: 1 }), bB: mv(2, 12, 4, 20, 3, 6, 16, 200, 14500, 0, 'Peluit Kaget', { kaget: 26 }),
+      fK: mv(1, 11, 5, 16, 8, 18, 24, 200, 9000, 460, 'Jemuran Terbang', { lift: 1330 }), fKT: fin('uppercut', 'Tarik Jemuran', AIR), bK: mv(1, 11, 4, 18, 10, 22, 22, 760, 9600, 200, 'Usir Kucing'),
+      dT: mv(0, 6, 3, 11, 4, 8, 16, 300, 7400, 220, 'Cubit Maut', LOW), dTK: fin('samping', 'Usir Ayam'), dK: mv(0, 9, 5, 21, 6, 12, 22, 400, 9400, 240, 'Split Dadakan', { ...KD, ...LOW }),
+      sT: mv(1, 6, 4, 14, 8, 18, 20, 400, 8800, 520, 'Sikut Kilat', { kuda: 1 }), sK: mv(1, 9, 4, 19, 8, 20, 22, 700, 8800, 480, 'Lutut Ganda', KD), sB: mv(1, 11, 4, 18, 6, 14, 24, 200, 8800, 460, 'Tarik Mang', { lift: 1290 })
     },
-    { // Pak Hansip: lambat, sekali kena terasa
-      T, K, TT: mk(1, 9, 4, 21, 10, 24, 24, 700, 8600, 460, 'palu', { kd: 1, nama: 'Palu Sidang' }),
-      TK: K2, TKT: mk(1, 10, 4, 21, 9, 22, 24, 900, 8600, 480, 'sundul', { kd: 1, nama: 'Wajib Lapor' }),
-      KK: K2, KKT: mk(1, 9, 4, 20, 8, 20, 24, 900, 8600, 480, 'dorong', { kd: 1, nama: 'Siskamling' }), KT: { ...T2m, dmg: 6, x: 8800, step: 500 }, KTT: mk(1, 10, 4, 21, 8, 20, 24, 800, 8800, 460, 'palu', { kd: 1, nama: 'Razia Malam' }),
-      TKK: fin('kapak', 'Gembok Pos'), KTK: fin('samping', 'Tutup Portal'), KKK: fin('sapu', 'Patroli Malam'), dTT: fin('palu', 'Banting Galon', AIR), dTK: fin('lambung', 'Galon Terbang', AIR),
-      fT: mk(1, 11, 5, 18, 12, 30, 22, 1000, 8800, 560, 'dorong', { nama: 'Perut Maju' }), bT: mk(1, 13, 4, 21, 14, 32, 24, 600, 8400, 260, 'palu', { kd: 1, nama: 'Ketok Palu' }),
-      fK: mk(1, 13, 4, 19, 13, 30, 22, 1000, 10400, 400, 'samping', { nama: 'Dobrak Pagar' }), bK: mk(0, 14, 4, 22, 9, 18, 22, 420, 9000, 220, 'injak', { kd: 1, nama: 'Injak Kaki' }),
-      dT: mk(1, 11, 4, 16, 9, 20, 24, 200, 7800, 260, 'uppercut', { lift: 1360, nama: 'Angkat Galon' }), dK: mk(0, 12, 4, 23, 8, 16, 22, 420, 9400, 200, 'sapu', { kd: 1, low: 1, nama: 'Pentung Bawah' })
+    { // Pak Hansip: pentungan dan senter, menunggu lalu menghukum
+      T, K, TT: mv(1, 9, 4, 21, 10, 24, 24, 700, 9600, 460, 'Palu Sidang', { ...KD, ...AIR }), TK: K2, TKT: fin('sundul', 'Wajib Lapor'), TKK: fin('kapak', 'Gembok Pos'),
+      KK: K2, KKT: fin('dorong', 'Siskamling'), KKK: fin('sapu', 'Patroli Malam'), KT: { ...T2m, dmg: 6, x: 9400, step: 500, kb: 1 }, KTT: fin('palu', 'Razia Malam'), KTK: fin('samping', 'Tutup Portal'),
+      fT: mv(1, 11, 5, 18, 11, 28, 22, 900, 9200, 560, 'Perut Maju', { gasing: 1, ...AIR }), bT: mv(1, 9, 4, 11, 5, 14, 18, 460, 9000, 160, 'Siaga', { kuda: 1 }), bB: mv(1, 13, 5, 18, 3, 10, 22, 160, 13500, 0, 'Senter Silau', { silau: 18 }),
+      fK: mv(1, 13, 4, 19, 13, 30, 22, 1000, 10400, 400, 'Dobrak Pagar'), bK: mv(0, 14, 4, 22, 9, 18, 22, 420, 9000, 220, 'Injak Kaki', KD),
+      dT: mv(1, 11, 4, 16, 9, 20, 24, 200, 8400, 260, 'Angkat Galon', { lift: 1360 }), dTT: fin('palu', 'Banting Galon', AIR), dTK: fin('lambung', 'Galon Terbang', AIR), dK: mv(0, 12, 4, 23, 8, 16, 22, 420, 10600, 200, 'Pentung Tulang Kering', { ...KD, ...LOW }),
+      sT: mv(1, 7, 4, 18, 11, 22, 24, 800, 9800, 420, 'Tangkis Balik', KD), sK: mv(0, 11, 4, 22, 7, 14, 22, 420, 10600, 260, 'Sapu Ronda', { ...KD, ...LOW }), sB: mv(1, 14, 4, 21, 14, 34, 24, 600, 9600, 320, 'Ketok Palu', KD)
     },
-    { // Mas Kribo: gerakan joget, atas bawah bergantian
-      T, K, TT: T2, TTK: mk(0, 10, 4, 21, 7, 14, 22, 420, 9600, 460, 'sapu', { kd: 1, low: 1, nama: 'Goyang Lantai' }),
-      TK: K2, TKT: mk(1, 9, 4, 16, 7, 18, 24, 200, 8600, 480, 'sundul', { lift: 1290, nama: 'Sundul Kribo' }),
-      TTT: fin('sundul', 'Kribo Maju'), TKK: fin('putar', 'Kaset Rusak'), KT: KTm, KTT: fin('dorong', 'Lampu Disko'), dTK: fin('kapak', 'Salah Langkah'), bKT: fin('uppercut', 'Turun Panggung', AIR),
-      KK: K2l, KKK: mk(2, 9, 5, 19, 9, 18, 22, 760, 9600, 480, 'putar', { kd: 1, nama: 'Piringan Hitam' }), KKT: mk(1, 9, 4, 20, 8, 18, 22, 800, 8600, 480, 'pinggul', { kd: 1, nama: 'Goyang Pinggul' }),
-      fT: mk(1, 9, 5, 15, 9, 22, 20, 700, 8800, 620, 'sundul', { nama: 'Seruduk Rambut' }), bT: mk(2, 9, 4, 17, 11, 20, 22, 760, 8200, 240, 'tampar', { nama: 'Kibas Tangan' }),
-      fK: mk(1, 12, 5, 19, 11, 24, 22, 900, 10200, 560, 'samping', { nama: 'Moonwalk Palsu' }), bK: mk(1, 11, 5, 16, 8, 18, 24, 200, 8800, 300, 'lambung', { lift: 1360, nama: 'Salto Disko' }),
-      dT: mk(0, 7, 3, 12, 4, 8, 16, 320, 7600, 220, 'cocol', { low: 1, nama: 'Ketuk Ubin' }), dK: mk(0, 10, 4, 21, 6, 14, 22, 420, 9600, 260, 'sapu', { kd: 1, low: 1, nama: 'Breakdance' })
+    { // Mas Kribo: joget yang menipu, sebagian dari lantai
+      T, K, TT: { ...T2, kb: 1 }, TTT: fin('sundul', 'Kribo Maju', AIR), TTK: fin('sapu', 'Goyang Lantai'), TK: K2, TKT: up('sundul', 'Sundul Kribo'), TKK: fin('putar', 'Kaset Rusak'),
+      KK: K2l, KKK: fin('putar', 'Piringan Hitam'), KKT: fin('pinggul', 'Goyang Pinggul'), KT: KTm, KTT: fin('dorong', 'Lampu Disko'),
+      fT: mv(1, 9, 5, 15, 8, 22, 20, 700, 9000, 620, 'Kribo Pegas', { gasing: 1, ...AIR }), bT: mv(2, 9, 4, 17, 11, 20, 22, 760, 8200, 240, 'Kibas Tangan'),
+      fK: mv(1, 12, 5, 19, 11, 24, 22, 900, 10200, 560, 'Moonwalk Palsu'), bK: mv(1, 11, 5, 16, 8, 18, 24, 200, 8800, 300, 'Salto Disko', { lift: 1360 }), bKT: fin('uppercut', 'Turun Panggung', AIR),
+      dT: mv(0, 7, 3, 12, 4, 8, 16, 320, 7600, 220, 'Ketuk Ubin', LOW), dTK: fin('kapak', 'Salah Langkah'), dK: mv(0, 10, 4, 15, 5, 14, 20, 320, 9600, 260, 'Breakdance', { ...LOW, kuda: 1 }),
+      sT: mv(1, 9, 6, 17, 8, 18, 22, 800, 9400, 420, 'Putar Kepala', KD), sK: mv(0, 9, 5, 14, 5, 12, 20, 300, 10200, 360, 'Kincir Kaki', { ...LOW, kuda: 1 }), sKK: fin('sapu', 'Kincir Angin'), sB: mv(1, 11, 5, 19, 7, 18, 24, 200, 9000, 420, 'Bangun Salto', { lift: 1330 })
     },
     { // Bang Ojek: lutut, helm, dan kaki yang tidak turun-turun
       T: { ...T, x: 7400, anim: 'oStang' }, TT: { ...T2m, x: 8200, step: 430, anim: 'oLutut' }, TTT: fin('sundul', 'Salip Kiri', { anim: 'oSundul' }), TTK: fin('samping', 'Banting Stang', { anim: 'oSamping' }),
@@ -82,26 +83,39 @@
       sK: mk(0, 8, 3, 11, 4, 10, 19, 260, 9200, 300, 'oSatu1', { kuda: 1, nama: 'Gigi Satu' }), sKK: mk(1, 8, 3, 12, 5, 12, 20, 280, 9400, 400, 'oSatu2', { kuda: 1, nama: 'Gigi Dua' }), sKKK: mk(1, 8, 4, 13, 5, 14, 21, 300, 9600, 420, 'oSatu3', { kuda: 1, nama: 'Gigi Tiga' }), sKKKK: fin('samping', 'Setoran Penuh', { anim: 'oGunting' }),
       sT: mk(1, 10, 4, 19, 7, 18, 24, 200, 8800, 430, 'oFlyover', { lift: 1290, nama: 'Dengkul Klakson' }), sB: mk(1, 16, 4, 21, 11, 34, 24, 700, 10000, 560, 'oTrotoar', { kd: 1, nama: 'Lompat Trotoar' })
     },
-    { // Mbak Jamu: melambungkan lalu menyambung
-      T, K, TT: T2, TTT: fin('tampar', 'Pahitan'), TTK: fin('sapu', 'Beras Kencur'), TK: K2l, TKT: up('uppercut', 'Temulawak'), TKK: fin('putar', 'Kunyit Asam'),
+    { // Mbak Jamu: selendang, combo udara, dan racikan
+      T, K, TT: { ...T2, kb: 1 }, TTT: fin('tampar', 'Pahitan', AIR), TTK: fin('sapu', 'Beras Kencur'), TK: K2l, TKT: up('uppercut', 'Temulawak'), TKK: fin('putar', 'Kunyit Asam'),
       KK: K2, KKT: fin('pinggul', 'Geol Bakul'), KT: KTm, KTT: up('uppercut', 'Gula Jawa'), KTK: fin('kapak', 'Daun Sirih'),
-      fT: mk(1, 8, 4, 14, 7, 18, 20, 360, 8600, 500, 'dorong', { nama: 'Sodor Gelas' }), fTT: fin('palu', 'Tumbuk Jahe'), bT: mk(1, 10, 4, 16, 8, 18, 24, 200, 7800, 320, 'uppercut', { lift: 1360, nama: 'Angkat Bakul' }), bTT: fin('palu', 'Tuang Habis', AIR), bTK: fin('putar', 'Putar Selendang', AIR),
-      fK: mk(1, 11, 4, 18, 10, 24, 22, 900, 10200, 440, 'samping', { nama: 'Usir Masuk Angin' }), bK: mk(2, 12, 5, 19, 12, 24, 22, 780, 9600, 260, 'putar', { kd: 1, nama: 'Kain Berputar' }),
-      dT: mk(0, 7, 3, 12, 4, 8, 16, 320, 7400, 220, 'cocol', { low: 1, nama: 'Colek Betis' }), dTK: up('lambung', 'Jamu Kuat'), dK: mk(0, 11, 4, 21, 6, 14, 22, 420, 9400, 220, 'sapu', { kd: 1, low: 1, nama: 'Sapu Pasar' })
+      fT: mv(2, 12, 4, 21, 6, 14, 21, 360, 15000, 80, 'Lempar Selendang', { gasing: 1, ...AIR }), fTT: fin('palu', 'Tumbuk Jahe', { x: 14500 }), bT: mv(1, 10, 4, 16, 8, 18, 24, 200, 8200, 320, 'Tuang Tinggi', { lift: 1360 }), bTT: fin('palu', 'Tuang Habis', AIR), bTK: fin('putar', 'Putar Selendang', AIR),
+      fK: mv(1, 11, 4, 18, 10, 24, 22, 900, 10200, 440, 'Usir Masuk Angin'), bK: mv(1, 11, 5, 14, 7, 18, 20, 500, 9600, 260, 'Gendong Bakul', { kuda: 1 }),
+      bB: mv(1, 16, 4, 18, 0, 0, 0, 0, 0, 0, 'Minum Jamu', { diam: 1, minum: 1 }), dB: mv(0, 12, 4, 18, 4, 10, 20, 260, 9400, 240, 'Tumpahkan Jamu', { ...LOW, tumpah: 1 }),
+      dT: mv(0, 7, 3, 12, 4, 8, 16, 320, 7400, 220, 'Colek Betis', LOW), dTK: up('lambung', 'Jamu Kuat'), dK: mv(0, 11, 4, 21, 6, 14, 22, 420, 9400, 220, 'Sapu Pasar', { ...KD, ...LOW }),
+      sT: mv(1, 9, 4, 17, 7, 18, 24, 200, 9000, 420, 'Botol Bawah', { lift: 1330 }), sK: mv(1, 9, 5, 18, 9, 20, 22, 800, 10400, 420, 'Kain Berputar', { ...KD, ...AIR }), sB: mv(1, 12, 4, 23, 4, 10, 32, 0, 14500, 0, 'Tarik Selendang', { tarik: 1 })
     },
-    { // Mang Bakso: berat, banyak menjatuhkan
-      T, K, TT: T2h, TTT: fin('palu', 'Geprek Urat'), TTK: fin('samping', 'Tendang Dandang'), TK: K2, TKT: fin('sundul', 'Bakso Beranak'), TKK: fin('sapu', 'Kuah Tumpah'),
+    { // Mang Bakso: sendok kuah, tutup dandang, dan badan besar
+      T, K, TT: { ...T2h, y1: 14000 }, TTT: fin('palu', 'Geprek Urat', AIR), TTK: fin('samping', 'Tendang Dandang'), TK: K2, TKT: fin('sundul', 'Bakso Beranak'), TKK: fin('sapu', 'Kuah Tumpah'),
       KK: K2, KKT: up('uppercut', 'Angkat Panci'), KKK: fin('kapak', 'Potong Mie'),
-      fT: mk(1, 11, 5, 18, 12, 28, 22, 1000, 8800, 560, 'dorong', { nama: 'Dorong Gerobak' }), bT: mk(1, 13, 4, 21, 13, 30, 24, 600, 8400, 260, 'palu', { kd: 1, nama: 'Tutup Dandang' }),
-      fK: mk(1, 13, 4, 19, 12, 28, 22, 1000, 10400, 420, 'samping', { nama: 'Serobot Antrean' }), bK: mk(1, 12, 5, 17, 9, 20, 24, 200, 9000, 300, 'lambung', { lift: 1360, nama: 'Kuah Muncrat' }), bKT: fin('palu', 'Sambal Ekstra', AIR), bKK: fin('lambung', 'Mangkok Terbang', AIR),
-      dT: mk(0, 8, 3, 13, 5, 10, 17, 320, 7600, 240, 'cocol', { low: 1, nama: 'Cocol Kecap' }), dTT: fin('dorong', 'Tambah Mangkok'), dTK: fin('samping', 'Tutup Warung'), dK: mk(0, 12, 4, 22, 8, 16, 22, 420, 9400, 220, 'sapu', { kd: 1, low: 1, nama: 'Lantai Licin' })
+      fT: mv(1, 13, 5, 19, 12, 28, 22, 1000, 9000, 560, 'Badan Badak', { kebal: 1 }), bT: mv(1, 15, 4, 21, 12, 30, 24, 600, 9200, 300, 'Angkat Dandang', { ...KD, isi: 40 }), bB: mv(1, 17, 4, 25, 5, 10, 34, 0, 15000, 0, 'Tarik Mie', { tarik: 1 }),
+      fK: mv(1, 13, 4, 19, 11, 26, 22, 800, 10400, 420, 'Tutup Berputar', { gasing: 1, ...AIR }), bK: mv(1, 12, 5, 17, 9, 20, 24, 200, 9000, 300, 'Kuah Muncrat', { lift: 1360 }), bKT: fin('palu', 'Sambal Ekstra', AIR), bKK: fin('lambung', 'Mangkok Terbang', AIR),
+      dT: mv(0, 8, 3, 13, 5, 10, 17, 320, 8000, 240, 'Cocol Kecap', LOW), dTT: fin('dorong', 'Tambah Mangkok'), dTK: fin('samping', 'Tutup Warung'), dK: mv(0, 12, 4, 22, 8, 16, 22, 420, 9800, 220, 'Lantai Licin', { ...KD, ...LOW })
     },
-    { // Engkong Silat: rangkaian terbanyak
-      T, K, TT: T2, TTT: { ...T2m, dmg: 4 }, TTTT: fin('dorong', 'Tenaga Dalam'), TTTK: fin('putar', 'Jurus Encok'), TTK: K2, TTKT: up('sundul', 'Kopi Pahit'), TTKK: fin('sapu', 'Main Gaple'),
+    { // Engkong Silat: tongkat, dan tiga kuda-kuda (s encok, u bangau, v ular)
+      T, K, TT: T2, TTT: { ...T2m, dmg: 4 }, TTTT: fin('dorong', 'Tenaga Dalam', AIR), TTTK: fin('putar', 'Jurus Mabuk Kopi'), TTK: K2, TTKT: up('sundul', 'Kopi Pahit'), TTKK: fin('sapu', 'Main Gaple'),
       TK: K2l, TKK: fin('kapak', 'Pohon Tumbang'), TKT: fin('palu', 'Gebrak Catur'), KK: K2l, KKT: fin('uppercut', 'Bangun Subuh'), KKK: fin('samping', 'Cerita Panjang'),
-      fT: mk(1, 8, 4, 14, 7, 18, 20, 360, 8600, 500, 'sikut', { nama: 'Sikut Tua' }), fTT: T2, fTTK: fin('sapu', 'Sarung Melorot'), bT: mk(2, 9, 4, 16, 10, 20, 22, 760, 8200, 240, 'tampar', { nama: 'Jewer Cucu' }),
-      fK: mk(1, 12, 4, 17, 10, 24, 22, 900, 10400, 440, 'tendang', { nama: 'Langkah Bangau' }), bK: mk(1, 12, 5, 17, 8, 18, 24, 200, 9000, 300, 'lambung', { lift: 1340, nama: 'Bangau Terbang' }), bKT: fin('uppercut', 'Petik Mangga', AIR),
-      dT: mk(0, 7, 3, 12, 4, 8, 16, 320, 7400, 220, 'cocol', { low: 1, nama: 'Cari Kacamata' }), dTK: up('lambung', 'Panjat Pinang'), dK: mk(0, 10, 4, 21, 6, 14, 22, 420, 9400, 240, 'sapu', { kd: 1, low: 1, nama: 'Ular Sawah' })
+      fT: mv(1, 11, 4, 18, 7, 18, 20, 360, 12600, 200, 'Tusuk Tongkat', { gasing: 1, ...AIR }), fTT: { ...T2, x: 12600, h: 1, y0: 3000 }, fTTK: mv(0, 11, 4, 17, 5, 14, 20, 320, 12600, 400, 'Sarung Melorot', { ...LOW, kuda: 'v' }),
+      bT: mv(2, 9, 4, 13, 9, 20, 22, 660, 8400, 200, 'Aduh Encok', { kuda: 's' }), fK: mv(1, 13, 5, 18, 11, 26, 22, 1000, 11000, 520, 'Loncat Tongkat', KD), bK: mv(1, 12, 5, 13, 8, 18, 24, 200, 9000, 300, 'Bangau Terbang', { lift: 1340, kuda: 'u' }), bKT: fin('uppercut', 'Petik Mangga', AIR),
+      dT: mv(0, 7, 3, 12, 4, 8, 16, 320, 8200, 220, 'Cari Kacamata', LOW), dTK: up('lambung', 'Panjat Pinang'), dK: mv(0, 11, 4, 21, 6, 14, 22, 200, 12000, 240, 'Kait Kaki', { ...KD, ...LOW }),
+      sT: mv(1, 8, 4, 18, 9, 22, 24, 200, 9200, 460, 'Sembuh Mendadak', { lift: 1300 }), sK: mv(0, 12, 6, 20, 8, 16, 22, 420, 9200, 620, 'Guling Tikar', { ...KD, ...LOW }), sB: mv(1, 8, 3, 9, 4, 10, 18, 260, 9000, 200, 'Encok Jadi Bangau', { kuda: 'u' }),
+      uT: mv(2, 7, 3, 11, 5, 12, 18, 240, 12800, 240, 'Patuk Bangau', { ...AIR, kuda: 'u' }), uTT: mv(1, 8, 3, 12, 5, 12, 20, 260, 12800, 300, 'Patuk Dua', { ...AIR, kuda: 'u' }), uTTT: fin('dorong', 'Sayap Terbuka', { x: 12800, ...AIR }), uK: mv(1, 10, 4, 18, 10, 24, 22, 900, 10400, 460, 'Tendang Bangau', KD), uB: mv(0, 9, 3, 9, 4, 10, 18, 220, 9000, 240, 'Bangau Jadi Ular', { ...LOW, kuda: 'v' }),
+      vT: mv(0, 8, 3, 12, 5, 10, 18, 240, 12000, 300, 'Gigit Ular', { ...LOW, kuda: 'v' }), vK: mv(0, 11, 5, 21, 8, 16, 22, 420, 11400, 360, 'Ekor Ular', { ...KD, ...LOW }), vB: mv(1, 10, 4, 10, 6, 14, 20, 300, 9000, 300, 'Ular Bangun Tidur', { kuda: 's' })
+    },
+    { // Bang Jotos: hanya tinju. Tombol tendang untuk mengelak.
+      T: mk(2, 4, 3, 7, 5, 10, 15, 260, 7600, 320), TT: mk(2, 5, 3, 7, 4, 9, 16, 240, 7900, 380), TTT: { ...T2m, s: 5, r: 8, dmg: 4 }, TTTT: mv(1, 7, 44, 20, 2, 4, 18, 90, 9200, 200, 'Seribu Tinju', { ulang: 4, ...AIR }),
+      fT: mv(1, 9, 4, 15, 9, 22, 21, 420, 8400, 520, 'Hook Muter', { gasing: 1, ...AIR }), fTT: mv(1, 8, 4, 19, 8, 22, 24, 1000, 8800, 520, 'Lurus Pulang', { ...KD, ...AIR }), bT: mv(1, 10, 4, 16, 8, 20, 24, 200, 8200, 360, 'Uppercut Jemuran', { lift: 1350, cl: 1350 }), bTT: fin('palu', 'Jatuh Tempo', AIR),
+      dT: mv(0, 6, 3, 10, 4, 10, 17, 280, 7800, 300, 'Sodok Perut', LOW), dTT: { ...T2m, s: 6, dmg: 4 }, dTTT: up('uppercut', 'Lompat Kodok'),
+      K: mv(1, 2, 12, 5, 0, 0, 0, 0, 0, 0, 'Elak', { diam: 1, elak: 14 }), KT: mv(1, 7, 4, 16, 9, 22, 24, 500, 8800, 560, 'Balas Kontan', { cl: 1250 }), KTT: fin('dorong', 'Kembalian', AIR),
+      fK: mv(1, 2, 13, 5, 0, 0, 0, 0, 0, 900, 'Nyelonong', { diam: 1, elak: 14 }), fKT: mv(1, 7, 4, 17, 8, 20, 23, 380, 8600, 420, 'Hook Perut'), bK: mv(1, 2, 12, 6, 0, 0, 0, 0, 0, -900, 'Mundur Cantik', { diam: 1, elak: 14 }), bKT: mv(1, 8, 4, 18, 10, 24, 22, 900, 11000, 900, 'Balik Lagi', KD),
+      dK: mv(1, 2, 14, 6, 0, 0, 0, 0, 0, 200, 'Nunduk', { diam: 1, elak: 15, low: 1 }), dKT: mv(1, 8, 4, 18, 8, 20, 24, 200, 8400, 420, 'Kejutan Bawah', { lift: 1300 })
     }
   ];
   // MOVE berisi semua gerakan dengan nama keadaan, misalnya "0TTK". Dua yang terakhir untuk di udara.
@@ -109,8 +123,9 @@
     tinjuU: mk(1, 4, 10, 30, 7, 14, 20, 420, 6600, 0, 'tinjuU', { y0: 2500, y1: 11000 }),
     tendangU: mk(1, 6, 12, 30, 10, 22, 24, 620, 7600, 0, 'tendangU', { y0: -1500, y1: 7500 })
   };
-  MV.forEach((l, ch) => { for (const k in l) MOVE[ch + k] = l[k]; });
-  const newFighter = (ch, x, dir, meter) => ({ ch, x, y: 0, vx: 0, vy: 0, dir, hp: CH[ch].hp, meter, guard: 100, st: 'diam', t: 0, hit: 0, combo: 0, stun: 0, g: 0, inv: 0, idle: 0, prev: 0, buf: '', bd: 0, bt: 0, seq: '', cr: 0, low: 0, jb: 0, tap: 0, tapf: -99, dash: 0, gs: 0, nt: 0, cd: 0, pus: 0, kt: 1, isi: 0 });
+  // Selain Bang Jago dan Bang Ojek, nama gambarnya sama dengan nama keadaannya.
+  MV.forEach((l, ch) => { for (const k in l) { if (ch !== 0 && ch !== 4) l[k] = { ...l[k], anim: ch + k }; MOVE[ch + k] = l[k]; } });
+  const newFighter = (ch, x, dir, meter) => ({ ch, x, y: 0, vx: 0, vy: 0, dir, hp: CH[ch].hp, meter, guard: 100, st: 'diam', t: 0, hit: 0, combo: 0, stun: 0, g: 0, inv: 0, idle: 0, prev: 0, buf: '', bd: 0, bt: 0, seq: '', cr: 0, low: 0, jb: 0, tap: 0, tapf: -99, dash: 0, gs: 0, nt: 0, cd: 0, pus: 0, kt: 1, isi: 0, bf: 0, pas: 0, botol: 0, tb: 0, pm: 0, kuat: 0 });
   // Pengaturan: len = detik per ronde (0 = tanpa batas waktu), win = ronde yang harus dimenangkan.
   const LEN = [30, 60, 90, 0], WINS = [1, 2, 3];
   const newMatch = (a, b, { len = 60, win = 2 } = {}) => ({ f: 0, phase: 'siap', pt: 0, round: 1, len: len * 60, win, time: len * 60, wins: [0, 0], stop: 0, last: -1, shots: [], ev: [], p: [newFighter(a, -11000, 1, COST), newFighter(b, 11000, -1, COST)] });
@@ -118,12 +133,14 @@
   const cut = (n, pct) => Math.trunc(n * pct / 100);
   // Diam = bertahan berdiri, menahan serangan atas dan tengah. Jongkok = bertahan bawah.
   const guarding = p => p.y === 0 && (p.st === 'tahan' || (p.st === 'diam' && p.idle >= GUARD_AFTER) || (p.st === 'jongkok' && p.cr >= GUARD_AFTER));
-  const crouch = p => p.st === 'jongkok' || (p.st === 'tahan' && !!p.low) || !!(MOVE[p.st] && MOVE[p.st].low);
+  const crouch = p => (p.st === 'kuda' && (CH[p.ch].rendah || '').includes(p.seq)) || p.st === 'jongkok' || (p.st === 'tahan' && !!p.low) || !!(MOVE[p.st] && MOVE[p.st].low);
   const tall = p => crouch(p) ? 7000 : 13000;
   const blocks = (p, m) => guarding(p) && (m.h === undefined || (crouch(p) ? m.h !== 1 : m.h !== 0));
   const more = p => 'TKB'.split('').some(b => MV[p.ch][p.seq + b]);
-  const JUGGLE = 9, WALL = 46, STANCE = 75; // pukulan terbanyak di udara, lama menempel di tembok, dan lama kuda-kuda
-  const open = p => !p.inv && !['jatuh', 'bangun', 'dibanting'].includes(p.st);
+  const JUGGLE = 9, WALL = 46, STANCE = 75, KUAT = 480; // pukulan terbanyak di udara, lama menempel di tembok, dan lama kuda-kuda
+  // Pamungkas hanya ada saat darah di bawah 30%, sekali tiap ronde.
+  const last = p => !p.pm && p.hp > 0 && p.hp * 100 < CH[p.ch].hp * 30;
+  const open = p => !p.inv && !(MOVE[p.st] && MOVE[p.st].elak && p.t > 1 && p.t < MOVE[p.st].elak) && !['jatuh', 'bangun', 'dibanting'].includes(p.st);
   const set = (p, st) => { p.st = st; p.t = 0; p.hit = 0; };
 
   function read(s, p, input) {
@@ -132,7 +149,7 @@
     p.cr = inp & JONGKOK && !(inp & (TINJU | TENDANG | JURUS | BANTING)) ? Math.min(99, p.cr + 1) : 0;
     const key = press & JURUS ? 'J' : press & BANTING ? 'B' : press & TENDANG ? 'K' : press & TINJU ? 'T' : '', busy = (MOVE[p.st] || p.st === 'kuda') && p.y === 0;
     // Tombol yang ditekan cepat saat menyerang diantre, supaya rangkaian tidak putus.
-    if (key) { if (busy && p.buf) p.buf = (p.buf + key).slice(0, 3); else { p.buf = key; p.bd = inp & (KIRI | KANAN | JONGKOK); } p.bt = 8; }
+    if (key) { p.bf = s.f; if (busy && p.buf) p.buf = (p.buf + key).slice(0, 3); else { p.buf = key; p.bd = inp & (KIRI | KANAN | JONGKOK); } p.bt = 8; }
     else if (p.bt > 0 && !s.stop && !(busy && more(p)) && !--p.bt) p.buf = '';
     if (press & LOMPAT) p.jb = 6; else if (p.jb > 0) p.jb--;
     const d = press & KANAN ? 1 : press & KIRI ? -1 : 0;
@@ -146,27 +163,36 @@
     p.buf = p.buf.slice(1); if (!p.buf) p.bt = 0;
     if (b === 'J') {
       p.vx = 0;
-      if (p.meter >= 100) { p.meter = 0; set(p, 'pamungkas'); s.stop = 26; s.ev.push({ k: 'pamungkas', w: i }); }
-      else if (p.meter >= COST && !s.shots.some(x => x.o === i)) { p.meter -= COST; set(p, 'jurus'); s.ev.push({ k: 'jurus', w: i }); }
+      if (last(p)) { p.pm = 1; p.kuat = KUAT; set(p, 'pamungkas'); s.stop = 26; s.ev.push({ k: 'pamungkas', w: i }); }
+      else if (p.meter >= COST && !s.shots.some(x => x.o === i && !x.licin)) { p.meter -= COST; set(p, 'jurus'); s.ev.push({ k: 'jurus', w: i }); }
       else { s.ev.push({ k: 'kosong', w: i }); return false; }
       return true;
     }
     const d = p.bd & JONGKOK ? 'd' : p.bd & (KIRI | KANAN) ? p.bd & fwd ? 'f' : 'b' : '', seq = go ? p.seq + b : d + b;
-    if (b === 'B' && !MV[p.ch][seq]) { set(p, 'banting'); p.vx = 0; return true; }
-    p.seq = seq; p.bd = 0; p.isi = 0;
-    set(p, p.ch + p.seq); p.vx = p.dir * MOVE[p.st].step; // melangkah sedikit supaya pukulan bisa disambung
+    if (b === 'B' && !MV[p.ch][seq]) { set(p, 'banting'); p.vx = 0; p.isi = p.tb = 0; return true; }
+    // Bu Yayuk: tombol yang ditekan pas saat sambungan terbuka membuat gerakan berikutnya kilat.
+    const m0 = MOVE[p.st]; p.pas = CH[p.ch].irama && go && m0 && s.f - p.bf <= 1 && p.t >= m0.s + m0.a && p.t <= m0.s + m0.a + 6 ? 1 : 0;
+    p.seq = seq; p.bd = 0; p.isi = 0; p.tb = 0;
+    set(p, p.ch + p.seq); if (p.pas) { p.t = 2; s.ev.push({ k: 'pas', w: i, x: p.x }); }
+    p.vx = p.dir * MOVE[p.st].step; // melangkah sedikit supaya pukulan bisa disambung
     s.ev.push({ k: 'ayun', w: i });
     return true;
   }
   function act(s, i) {
-    const p = s.p[i], o = s.p[1 - i], c = CH[p.ch], fight = s.phase === 'tarung';
-    p.t++; if (p.inv > 0) p.inv--;
+    const p = s.p[i], o = s.p[1 - i], c0 = CH[p.ch], c = p.kuat ? { ...c0, walk: cut(c0.walk, 118) } : c0, fight = s.phase === 'tarung';
+    p.t++; if (p.inv > 0) p.inv--; if (p.kuat > 0) p.kuat--;
     const face = () => { if (o.x !== p.x) p.dir = o.x > p.x ? 1 : -1; };
     if (MOVE[p.st] && p.y === 0 && !p.st.endsWith('U')) {
       const m = MOVE[p.st], b = p.buf[0], back = p.dir > 0 ? KIRI : KANAN; p.vx = cut(p.vx, 86);
-      if (m.isi && fight && p.t === m.s - 4 && p.prev & TENDANG && p.isi < m.isi) { // tombol ditahan: meluncur sambil mengumpulkan tenaga
+      if (m.isi && fight && p.t === m.s - 4 && p.prev & (p.seq.endsWith('T') ? TINJU : TENDANG) && p.isi < m.isi) { // tombol ditahan: meluncur sambil mengumpulkan tenaga
         if (p.prev & back) { set(p, 'diam'); p.seq = ''; p.vx = 0; s.ev.push({ k: 'rem', w: i, x: p.x }); return; }
-        p.t--; p.isi++; p.vx = p.dir * (420 + p.isi * 14); if (p.isi % 8 === 1) s.ev.push({ k: 'gas', w: i, x: p.x }); return;
+        p.t--; p.isi++; p.vx = p.dir * (p.ch === 4 ? 420 + p.isi * 14 : 60); if (p.isi % 8 === 1) s.ev.push({ k: 'gas', w: i, x: p.x }); return;
+      }
+      if (m.minum && p.t === m.s) { if (p.botol) { p.botol--; p.hp = Math.min(c.hp, p.hp + 6); s.ev.push({ k: 'minum', w: i, x: p.x }); } else s.ev.push({ k: 'habis', w: i }); }
+      if (m.tumpah && p.t === m.s && p.botol) { p.botol--; s.shots.push({ o: i, ch: p.ch, big: 0, licin: 1, x: p.x + p.dir * 7000, y: 300, vx: 0, vy: 0, g: 0, r: 2600, dmg: 5, t: 0 }); s.ev.push({ k: 'tumpah', w: i, x: p.x + p.dir * 7000 }); }
+      if (m.ulang) {
+        if (p.t >= m.s && p.t < m.s + m.a && (p.t - m.s) % m.ulang === 0) { p.hit = 0; s.ev.push({ k: 'ayun', w: i }); }
+        if (b === 'T' && p.t < m.s + m.a - 6) { p.buf = ''; if (p.isi < 10 && p.t > m.s + 8) { p.isi++; p.t -= m.ulang; } } // terus ditekan, tinjunya makin banyak
       }
       // Lanjutan rangkaian. Jurus boleh menyambung pukulan yang masuk.
       if (b && p.t >= m.s + m.a) {
@@ -174,7 +200,7 @@
         else if (p.t === m.s + m.a) p.buf = p.buf.slice(-1);
       }
       // Setelah melambungkan lawan, pulihnya lebih cepat supaya sambungannya mengalir.
-      if (p.t >= m.s + m.a + (p.hit === 1 && o.st === 'melayang' ? cut(m.r, 55) : m.r)) { const kuda = fight && (m.kuda || (m.kb && p.prev & back)); set(p, kuda ? 'kuda' : 'diam'); p.seq = kuda ? 's' : ''; }
+      if (p.t >= m.s + m.a + (p.hit === 1 && o.st === 'melayang' ? cut(m.r, 55) : m.r)) { const kuda = fight && (m.kuda || (m.kb && p.prev & back)); set(p, kuda ? 'kuda' : 'diam'); p.seq = kuda ? typeof kuda === 'string' ? kuda : 's' : ''; }
       return;
     }
     switch (p.st) {
@@ -198,8 +224,15 @@
         break;
       }
       case 'lari': p.vx = cut(p.g * c.walk, 260 - p.t * 10); if (p.t > 3 && attack(s, i)) break; if (p.t >= 13) { p.vx = 0; set(p, 'diam'); } break;
-      case 'lompat': if (p.buf === 'T' || p.buf === 'K') { set(p, p.buf === 'T' ? 'tinjuU' : 'tendangU'); p.buf = ''; s.ev.push({ k: 'ayun', w: i }); } break;
+      case 'lompat': if (p.buf === 'T' || p.buf === 'K') { set(p, p.buf === 'T' || p.ch === 8 ? 'tinjuU' : 'tendangU'); p.buf = ''; s.ev.push({ k: 'ayun', w: i }); } break;
       case 'banting':
+        // Borgol: banting ditekan lagi menambah kuncian, dan lawan bisa lepas dengan menekan banting pada saat yang sama.
+        if (p.hit && c.rantai && p.t > 7 && p.buf[0] === 'B') { p.tb = 1; p.buf = ''; }
+        if (p.hit && c.rantai && p.t === 21 && p.isi < 2 && p.tb) {
+          p.tb = 0;
+          if (o.buf[0] === 'B' && s.f - o.bf < 14) { o.buf = ''; for (const q of [p, o]) { set(q, 'tahan'); q.stun = 18; q.vx = -q.dir * 700; q.low = 0; } s.ev.push({ k: 'tahan', w: 1 - i, x: o.x, y: 9000 }); break; }
+          p.isi++; p.t = 6; damage(s, i, 5, false); s.stop = 4; s.ev.push({ k: 'borgol', w: 1 - i, x: o.x, y: 9000, n: p.isi });
+        }
         if (p.hit && p.t === 24) {
           set(o, 'jatuh'); o.g = 0; o.y = 6000; o.vy = -420; o.vx = p.dir * 620; o.dir = -p.dir; damage(s, i, c.lempar || 14, false);
           s.stop = 6; s.ev.push({ k: 'banting', w: 1 - i, x: o.x, y: 6000 });
@@ -222,7 +255,7 @@
     }
   }
   function damage(s, by, n, chip) {
-    const p = s.p[by], o = s.p[1 - by]; let d = chip ? n : Math.max(1, cut(cut(n, CH[p.ch].pow), Math.max(35, 110 - o.combo * 10)));
+    const p = s.p[by], o = s.p[1 - by]; let d = chip ? n : Math.max(1, cut(cut(n, CH[p.ch].pow + (p.kuat ? 25 : 0)), Math.max(35, 110 - o.combo * 10)));
     const top = cut(CH[o.ch].hp, 45);
     if (!chip && o.combo > 1) d = Math.max(1, Math.min(d, top - o.cd)); // satu combo paling banyak menghabiskan 45% darah
     if (!chip) o.cd += d;
@@ -232,9 +265,15 @@
   }
   // big: 0 pukulan, 1 jurus, 2 pamungkas
   function strike(s, by, m, dir, big, x, y) {
-    const p = s.p[by], o = s.p[1 - by];
+    const p = s.p[by], o = s.p[1 - by], mo = MOVE[o.st];
+    if (!big && m.h !== undefined && o.st === 'kuda' && CH[o.ch].tangkis) { // Siaga: pukulan ditangkap lalu dibalas sendiri
+      set(p, 'kena'); p.stun = 34; p.kt = 1; p.vx = 0; o.dir = -dir; o.seq = 'sT'; o.isi = o.tb = o.pas = 0; set(o, o.ch + 'sT'); o.vx = 0; s.stop = 9; s.ev.push({ k: 'tangkis', w: 1 - by, x, y }); return 0;
+    }
+    if (mo && mo.kebal && !o.tb && o.y === 0 && big < 2 && o.t < mo.s + mo.a) { // Badan Badak: sakit, tetapi tetap maju
+      o.tb = 1; o.combo = 1; o.cd = 0; const d = damage(s, by, cut(m.dmg, 60), false); if (o.hp > 0) { s.stop = 5; s.ev.push({ k: 'kena', w: 1 - by, x, y, n: d, c: 1, big, nm: '', lift: 0, cb: 0, gs: 0, kebal: 1 }); return 2; }
+    }
     if (blocks(o, m)) {
-      const low = crouch(o); o.guard -= m.gd; set(o, 'tahan'); o.low = low ? 1 : 0; o.stun = 14 + big * 3; o.vx = dir * m.push; s.stop = 3;
+      const low = crouch(o); o.guard -= m.gd; set(o, 'tahan'); o.low = low ? 1 : 0; o.stun = 14 + big * 3 + (low ? 0 : m.silau || 0); o.vx = dir * m.push; s.stop = 3;
       if (big) damage(s, by, big * 2 - 1, true);
       o.meter = Math.min(100, o.meter + 3); p.meter = Math.min(100, p.meter + 2);
       if (o.guard <= 0) { o.guard = 100; set(o, 'pecah'); o.stun = 62; s.stop = 10; s.ev.push({ k: 'pecah', w: 1 - by, x, y }); }
@@ -248,16 +287,17 @@
     const air = o.y > 0, d = damage(s, by, cb ? cut(m.dmg, 125) : m.dmg, false), lift = m.lift || (cb && m.cl) || 0, spin = m.gasing && juggle && !o.gs;
     o.pus = spin ? 1 : 0; o.kt = m.h === undefined ? 1 : m.h; if (spin) o.gs = 1;
     o.dir = -dir;
-    if (o.hp > 0 && o.combo < JUGGLE && !big && !m.kd && (lift || juggle)) { set(o, 'melayang'); o.y = Math.max(1, o.y); o.vy = spin ? 720 : juggle ? Math.max(300, 600 - o.combo * 30) : cut(lift, 72); o.vx = m.tarik ? -dir * 260 : spin && m.x > 12000 ? -dir * cut(Math.max(0, Math.abs(o.x - p.x) - 5600), 4) : dir * (air ? 130 : 50); }
-    else if (o.hp <= 0 || (o.combo >= 6 && !juggle) || air || big === 2 || m.kd) { set(o, 'jatuh'); o.g = 0; o.y = Math.max(1, o.y); o.vy = big === 2 ? 1000 : 720; o.vx = dir * (big === 2 ? 800 : m.kd && !air ? Math.min(700, m.push) : 480); }
-    else { set(o, 'kena'); o.stun = m.stun + (cb ? 6 : 0); o.vx = m.tarik ? -dir * cut(Math.max(0, Math.abs(o.x - p.x) - 5600), 13) : dir * m.push; }
-    s.stop = big === 2 ? 12 : m.dmg >= 10 ? 7 : m.dmg >= 8 || spin || cb ? 4 : 2; // pukulan ringan hampir tidak menahan gerakan
+    if (o.hp > 0 && (o.combo < JUGGLE || m.ulang) && !big && !m.kd && (lift || juggle)) { set(o, 'melayang'); o.y = Math.max(1, o.y); o.vy = spin ? 720 : m.ulang ? 170 : juggle ? Math.max(300, 600 - o.combo * 30) : cut(lift, 72); o.vx = m.tarik ? -dir * 260 : spin && m.x > 12000 ? -dir * cut(Math.max(0, Math.abs(o.x - p.x) - 5600), 4) : dir * (air ? 130 : 50); }
+    else if (o.hp <= 0 || (o.combo >= 6 && !juggle && !m.ulang) || air || big === 2 || m.kd) { set(o, 'jatuh'); o.g = 0; o.y = Math.max(1, o.y); o.vy = big === 2 ? 1000 : 720; o.vx = dir * (big === 2 ? 800 : m.kd && !air ? Math.min(700, m.push) : 480); }
+    else { set(o, 'kena'); o.stun = m.stun + (cb ? 6 + (m.kaget || 0) : 0); o.vx = m.tarik ? -dir * cut(Math.max(0, Math.abs(o.x - p.x) - 5600), 13) : dir * m.push; }
+    if (CH[p.ch].racik && m.lift && o.combo < 3 && !juggle && o.st === 'melayang') p.botol = Math.min(3, p.botol + 1);
+    s.stop = m.ulang ? 1 : big === 2 ? 12 : m.dmg >= 10 ? 7 : m.dmg >= 8 || spin || cb ? 4 : 2; // pukulan ringan hampir tidak menahan gerakan
     s.ev.push({ k: 'kena', w: 1 - by, x, y, n: d, c: o.combo, big, nm: m.nama || '', lift: o.st === 'melayang' ? 1 : 0, cb: cb ? 1 : 0, gs: spin ? 1 : 0 });
     return 1;
   }
   function fire(s, i, big) {
     const p = s.p[i], c = CH[p.ch].shot;
-    s.shots.push({ o: i, ch: p.ch, big: big ? 1 : 0, x: p.x + p.dir * 4200, y: big ? Math.max(c.y, 6200) : c.y, vx: p.dir * cut(c.v, big ? 125 : 100), vy: big ? 0 : c.vy, g: big ? 0 : c.g, r: big ? 4600 : c.r, dmg: big ? 26 : c.dmg, t: 0 });
+    s.shots.push({ o: i, ch: p.ch, big: big ? 1 : 0, x: p.x + p.dir * 4200, y: big ? Math.max(c.y, 6200) : c.y, vx: p.dir * cut(c.v, big ? 125 : 100), vy: big ? 0 : c.vy, g: big ? 0 : c.g, r: big ? 4600 : c.r, dmg: big ? 16 : c.dmg, t: 0 });
     s.ev.push({ k: 'tembak', w: i, big: big ? 1 : 0, ch: p.ch });
   }
   function move(s) {
@@ -292,7 +332,7 @@
     const hits = [];
     for (let i = 0; i < 2; i++) {
       const p = s.p[i], o = s.p[1 - i], m = MOVE[p.st];
-      if (m && !p.hit && p.t >= m.s && p.t < m.s + m.a && open(o)) {
+      if (m && !m.diam && !p.hit && p.t >= m.s && p.t < m.s + m.a && open(o)) {
         const dx = (o.x - p.x) * p.dir;
         if (dx > -1500 && dx < m.x + 1200 && !(m.h === 2 && o.y === 0 && crouch(o)) && p.y + m.y0 < o.y + tall(o) && p.y + m.y1 + (o.st === 'melayang' ? 2500 : 0) > o.y) hits.push([i, m]);
       }
@@ -307,11 +347,14 @@
         if (hits.length === 2 || !open(o)) continue; // pukulan mengalahkan bantingan
         p.hit = 1; o.gs = o.nt = o.cd = 0; set(o, 'dibanting'); o.vx = 0; o.combo = 1; o.x = p.x + p.dir * 4200; s.ev.push({ k: 'tangkap', w: i }); continue;
       }
-      const hard = m.isi && p.isi ? { ...m, dmg: m.dmg + cut(p.isi, 18), gd: m.gd + p.isi, kd: p.isi > 9 ? 1 : 0 } : m;
+      const hard = m.isi && p.isi ? { ...m, dmg: m.dmg + cut(p.isi, 18), gd: m.gd + p.isi * (p.ch === 6 ? 2 : 1), kd: m.kd || (p.isi > 9 ? 1 : 0) } : p.pas ? { ...m, dmg: m.dmg + 2 } : m.ulang && p.t >= m.s + m.a - m.ulang ? { ...m, ulang: 0, dmg: 9, gd: 20, kd: 1, push: 1000 } : m;
       p.hit = strike(s, i, hard, p.dir, 0, o.x - p.dir * 1800, Math.max(o.y + 3000, p.y + Math.trunc((m.y0 + m.y1) / 2)));
       if (p.y === 0 && Math.abs(o.x) >= HALF - 200) p.vx = -p.dir * cut(m.push, 70);
     }
-    for (const b of s.shots) {
+    for (const b of s.shots) if (b.licin) { // tumpahan jamu: yang lari di atasnya terpeleset
+      const o = s.p[1 - b.o], mo = MOVE[o.st]; b.t++; if (b.t > 360) b.dead = 1;
+      if (o.y === 0 && open(o) && Math.abs(o.x - b.x) < b.r + 1500 && (o.st === 'lari' || (mo && mo.isi && o.isi))) { b.dead = 1; damage(s, b.o, b.dmg, false); set(o, 'jatuh'); o.g = 0; o.y = 1; o.vy = 620; o.vx = o.dir * 260; o.kt = 0; s.ev.push({ k: 'kena', w: 1 - b.o, x: o.x, y: 2000, n: 5, c: 1, big: 0, nm: 'Terpeleset', lift: 0, cb: 0, gs: 0 }); }
+    } else {
       b.t++; b.x += b.vx; b.y += b.vy; b.vy -= b.g;
       if (b.g && b.y < b.r) { b.y = b.r; b.vy = 1050; s.ev.push({ k: 'pantul', w: b.o }); }
       const o = s.p[1 - b.o], mo = MOVE[o.st];
@@ -322,7 +365,7 @@
       }
       if (Math.abs(b.x) > HALF + 9000) b.dead = 1;
     }
-    for (const a of s.shots) for (const b of s.shots) if (a.o === 0 && b.o === 1 && !a.dead && !b.dead && Math.abs(a.x - b.x) < a.r + b.r && Math.abs(a.y - b.y) < a.r + b.r) {
+    for (const a of s.shots) for (const b of s.shots) if (!a.licin && !b.licin && a.o === 0 && b.o === 1 && !a.dead && !b.dead && Math.abs(a.x - b.x) < a.r + b.r && Math.abs(a.y - b.y) < a.r + b.r) {
       if (a.big <= b.big) a.dead = 1; if (b.big <= a.big || (a.dead && b.big === a.big)) b.dead = 1;
       s.ev.push({ k: 'tabrak', w: 0, x: Math.trunc((a.x + b.x) / 2), y: Math.trunc((a.y + b.y) / 2) });
     }
@@ -370,12 +413,18 @@
       const to = o.x > p.x ? KANAN : KIRI, away = to ^ 3, tap = (b, wait = this.gap) => this.q.push([b, 3], [0, 1 + Math.floor(Math.random() * wait)]);
       const shot = s.shots.find(b => b.o !== i && (p.x - b.x) * b.vx > 0 && Math.abs(p.x - b.x) < 13000);
       if (MOVE[p.st] && p.y === 0) { // meneruskan rangkaian
-        const next = ['T', 'K', 'B'].filter(b => MV[p.ch][p.seq + b]);
+        const next = ['T', 'K', 'B'].filter(b => MV[p.ch][p.seq + b]), m = MOVE[p.st];
+        if (m.ulang) { if (r < k * .5) tap(TINJU, 2); return 0; }
+        if (m.diam && next.length && p.t > m.s + m.a - 3 && r < k * .5 && d < 11000) { tap(BTN[next[0]], 2); return 0; }
         if (p.hit && next.length && r < k * (p.hit === 1 ? .4 : .12)) tap(BTN[next[Math.floor(Math.random() * next.length)]], 2);
-        return MOVE[p.st].kb && r < .3 ? away : 0;
+        return m.kb && r < .3 ? away : 0;
       }
-      if (p.st === 'kuda') { const can = ['T', 'K', 'B'].filter(b => MV[p.ch]['s' + b] && MV[p.ch]['s' + b].x + 600 > d); if (can.length && r < k * .3) tap(BTN[can[Math.floor(Math.random() * can.length)]], 2); return can.length ? 0 : to; }
+      if (p.st === 'kuda') { const can = ['T', 'K', 'B'].filter(b => MV[p.ch][p.seq + b] && MV[p.ch][p.seq + b].x + 600 > d);
+        if (CH[p.ch].tangkis && MOVE[o.st]) return 0;
+        if (can.length && r < k * .3) tap(BTN[can[Math.floor(Math.random() * can.length)]], 2); return can.length ? 0 : to; }
       if (!['diam', 'jalan', 'jongkok', 'lompat', 'lari'].includes(p.st)) return 0;
+      if (last(p) && d < 26000 && r < .08 * k) { tap(JURUS); return 0; }
+      if (p.ch === 5 && p.botol && p.hp < 80 && d > 13000 && r < .05 * k) { this.q.push([away, 1], [away | BANTING, 3], [0, 20]); return 0; }
       const go = (dir, b, n = 3) => this.q.push([dir, 1], [dir | b, n], [0, 1 + Math.floor(Math.random() * this.gap)]);
       const DIR = { f: to, b: away, d: JONGKOK }, long = Object.keys(MV[p.ch]).filter(q => /^[fbd].$/.test(q) && MV[p.ch][q].x > 12000 && MV[p.ch][q].x > d - 800);
       const spin = o.st === 'melayang' && !o.gs && o.combo > 1 && Object.keys(MV[p.ch]).find(q => /^[fbd].$/.test(q) && MV[p.ch][q].gasing);
@@ -386,7 +435,7 @@
       if (shot && r < k) { if (!shot.big && shot.y - shot.r > 7000 && Math.random() < .4) this.q.push([JONGKOK, 14]); else if (Math.random() < .35 && !shot.big) this.q.push([LOMPAT | to, 3]); else this.q.push([0, 12]); return 0; }
       if ((MOVE[o.st] || o.st === 'jurus') && d < 12000 && r < k) { const m = MOVE[o.st]; this.q.push([m && m.h !== 1 && Math.random() < k * .6 ? JONGKOK : 0, 9]); return 0; }
       if (d > 8500 && long.length && r < .1 * k) { const q = long[Math.floor(Math.random() * long.length)]; go(DIR[q[0]], BTN[q[1]]); return 0; }
-      if (d > 12000 && MV[p.ch].fK.isi && r < .16 * k) { go(to, TENDANG, 12 + Math.floor(Math.random() * 26)); return 0; }
+      if (d > 12000 && MV[p.ch].fK && MV[p.ch].fK.isi && r < .16 * k) { go(to, TENDANG, 12 + Math.floor(Math.random() * 26)); return 0; }
       if (d > 17000) {
         if (r < .22 * k && p.meter >= COST) tap(JURUS); else if (r < .3) this.q.push([to, 3], [0, 2], [to, 3], [0, 6]); else if (r < .82) this.q.push([to, 14]); else this.q.push([0, 12]);
       } else if (d > 9000) {
@@ -398,5 +447,5 @@
       return 0;
     }
   }
-  root.JAGOAN = { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, HALF, COST, LEN, WINS, CH, MOVE, newMatch, clone, step, winner, guarding, Bot };
+  root.JAGOAN = { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, HALF, COST, LEN, WINS, CH, MOVE, last, newMatch, clone, step, winner, guarding, Bot };
 })(globalThis);

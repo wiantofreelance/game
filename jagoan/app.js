@@ -253,10 +253,10 @@
       const p = s.p[i], [hp, guard, meter] = [el.children[1], el.children[2], el.children[3]], h = p.hp / CH[p.ch].hp;
       hp.children[0].style.transform = hp.children[1].style.transform = `scaleX(${h})`; hp.classList.toggle('low', h < .3);
       guard.firstChild.style.transform = `scaleX(${p.guard / 100})`; guard.classList.toggle('low', p.guard < 35);
-      meter.firstChild.style.transform = `scaleX(${p.meter / 100})`; meter.className = 'meter' + (p.meter >= 100 ? ' full' : p.meter >= COST ? ' ready' : '');
+      meter.firstChild.style.transform = `scaleX(${p.meter / 100})`; meter.className = 'meter' + (p.kuat || JAGOAN.last(p) ? ' full' : p.meter >= COST ? ' ready' : '');
       const w = s.wins[i]; if (el.dataset.w !== w + '/' + s.win) { el.dataset.w = w + '/' + s.win; el.querySelector('.pips').innerHTML = Array.from({ length: s.win }, (_, k) => `<i class="${k < w ? 'on' : ''}"></i>`).join(''); }
     }
-    const m = s.p[side()].meter; $('jurus').className = m >= 100 ? 'full' : m >= COST ? 'ready' : ''; const label = m >= 100 ? 'Pamungkas!' : 'Jurus'; if ($('jurus').textContent !== label) $('jurus').textContent = label;
+    const me = s.p[side()], last = JAGOAN.last(me), look = last ? 'full' : me.meter >= COST ? 'ready' : '', J = $('jurus'); if (J.dataset.look !== look) { J.dataset.look = look; J.classList.remove('full', 'ready'); if (look) J.classList.add(look); J.setAttribute('aria-label', last ? 'Pamungkas' : 'Jurus'); J.innerHTML = icon(last ? 'P' : 'J'); }
   }
 
   /* ---------- Layar ---------- */
@@ -266,6 +266,7 @@
     $('play').hidden = !playing;
     $('menu').innerHTML = playing ? '' : `<div class="card">${{ home, wait, lobby, result: ending }[screen]()}</div>`;
     document.querySelectorAll('.pick canvas').forEach(c => SCENE.portrait(c, +c.dataset.ch));
+    if (playing) { const e = picks[side()] === 8; $('kaki').innerHTML = icon(e ? 'E' : 'K'); $('kaki').setAttribute('aria-label', e ? 'Mengelak' : 'Tendang'); $('kaki').style.background = e ? '#7be0b4' : ''; }
     if (screen === 'lobby') { paintRival(); paintLine(); }
     room();
   }
@@ -279,14 +280,16 @@
   }
   // Daftar gerakan satu jagoan, dibaca langsung dari aturannya.
   const icon = k => `<svg class="ic" aria-hidden="true"><use href="#ic-${k}"/></svg>`;
-  const KEY = { f: ['→', 'maju'], b: ['←', 'mundur'], d: ['↓', 'jongkok'], T: [icon('T'), 'tinju'], K: [icon('K'), 'tendang'], B: ['B', 'banting'] };
-  const chips = seq => `<span class="seq" role="img" aria-label="${[...seq].map(x => KEY[x][1]).join(', ')}">${[...seq].map(x => `<i class="${x}">${KEY[x][0]}</i>`).join('')}</span>`;
-  const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : '', m.gasing ? 'gasing di udara' : '', m.tarik ? 'menarik lawan' : '', m.tepis ? 'menepis lemparan' : '', m.isi ? 'tahan supaya makin kuat' : ''].filter(Boolean).join(', ') || 'kena tengah';
+  const KEY = { f: ['→', 'maju'], b: ['←', 'mundur'], d: ['↓', 'jongkok'], T: [icon('T'), 'tinju'], K: [icon('K'), 'tendang'], B: [icon('B'), 'banting'] };
+  const chips = (seq, ch) => `<span class="seq" role="img" aria-label="${[...seq].map(x => x === 'K' && ch === 8 ? 'elak' : KEY[x][1]).join(', ')}">${[...seq].map(x => x === 'K' && ch === 8 ? `<i class="K E">${icon('E')}</i>` : `<i class="${x}">${KEY[x][0]}</i>`).join('')}</span>`;
+  const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.diam ? '' : m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : '', m.gasing ? 'gasing di udara' : '', m.tarik ? 'menarik lawan' : '', m.tepis ? 'menepis lemparan' : '', m.isi ? 'tahan supaya makin kuat' : '', m.elak ? 'menghindari pukulan' : '', m.ulang ? 'terus tekan tinju supaya makin banyak' : '', m.kebal ? 'tetap maju walau dipukul' : '', m.silau ? 'penahannya silau' : '', m.kaget ? 'mengagetkan penyerang' : '', m.minum ? 'habiskan 1 botol, darah bertambah' : '', m.tumpah ? '1 botol, lantai jadi licin' : ''].filter(Boolean).join(', ') || (m.diam ? '' : 'kena tengah');
+  const KHAS = { 1: 'Tekan tombol berikutnya tepat saat pukulan selesai kena. Kalau pas, gerakannya jadi kilat dan lebih sakit.', 2: 'Saat Siaga, pukulan lawan ditangkap lalu dibalas sendiri, tetapi bisa dibanting. Sesudah membanting, tekan banting lagi untuk memborgol sampai dua kali. Korbannya lepas kalau ikut menekan banting.', 3: 'Saat bertarung dari lantai, pukulan atas lewat di atas kepala.', 5: 'Tiap kali melambungkan lawan, terkumpul satu botol jamu, paling banyak tiga. Botolnya diminum atau ditumpahkan.', 6: 'Badan Badak menahan satu pukulan sambil terus maju.', 7: 'Tiga kuda-kuda saling berpindah: encok, bangau, ular. Saat encok dan ular, pukulan atas lewat di atas kepala.', 8: 'Tidak bisa menendang. Tombol tendang dipakai mengelak, lalu tekan tinju untuk membalas. Tinju empat kali mengeluarkan Seribu Tinju.' };
   function moveList(ch) {
-    const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), stance = all.filter(([k]) => k[0] === 's').map(([k, m]) => [k.slice(1), m]), into = all.filter(([, m]) => m.kuda && m.nama).map(([k]) => k).find(k => k[0] !== 's'), row = ([k, m]) => `<li>${chips(k)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
-    return `<div class="cols"><div><h3>Rangkaian</h3><ul class="moves two">${all.filter(([k]) => k[0] !== 's' && k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul>${stance.length ? `<h3>Kuda-kuda, setelah ${MV[ch][into].nama}</h3><ul class="moves two">${stance.map(row).join('')}</ul>` : ''}${CH[ch].combo ? `<h3>Combo andalan</h3><p class="soft combo">${CH[ch].combo.map(chips).join('<b>lalu</b>')}</p>` : ''}</div>
-      <div><h3>Arah + tombol</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k)).map(row).join('')}</ul></div></div>
-      <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon('K')}</i> tendang, B banting. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
+    const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), row = ([k, m]) => `<li>${chips(k, ch)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
+    const stances = ['s', 'u', 'v'].map(z => { const into = all.find(([k, m]) => !/^[suv]/.test(k) && (m.kuda === z || (z === 's' && m.kuda === 1))), list = all.filter(([k]) => k[0] === z).map(([k, m]) => [k.slice(1), m]); return into && list.length ? `<h3>Kuda-kuda, setelah ${into[1].nama}</h3><ul class="moves two">${list.map(row).join('')}</ul>` : ''; }).join('');
+    return `<div class="cols"><div>${CH[ch].combo ? `<h3>Combo andalan</h3><p class="soft combo">${CH[ch].combo.map(x => chips(x, ch)).join('<b>lalu</b>')}</p>` : ''}<h3>Rangkaian</h3><ul class="moves two">${all.filter(([k]) => !/^[suv]/.test(k) && k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul>${stances}</div>
+      <div>${KHAS[ch] ? `<h3>Khas</h3><p class="soft">${KHAS[ch]}</p>` : ''}<h3>${ch === 8 ? 'Gerakan dasar' : 'Arah + tombol'}</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k) || k === 'K').map(row).join('')}</ul></div></div>
+      <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon(ch === 8 ? 'E' : 'K')}</i> ${ch === 8 ? 'mengelak' : 'tendang'}, <i class="key B">${icon('B')}</i> banting. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
   }
   function sheet(on) {
     const el = $('sheet'); el.hidden = !on; $('moves').textContent = on ? 'Tutup' : 'Gerakan'; if (!on) return;
@@ -303,7 +306,7 @@
     <li>Lawan yang terlempar ke ujung arena <b>menempel</b> sebentar dan bisa dipukul lagi.</li>
     <li>Memukul lawan yang sedang menyerang adalah <b>balasan</b>, kerusakannya lebih besar.</li>
     <li>Tekan kiri atau kanan <b>dua kali</b> cepat untuk melesat.</li>
-    <li>Jurus memakai tenaga. Tenaga penuh menjadi <b>pamungkas</b>.</li>
+    <li>Jurus memakai tenaga. <b>Pamungkas</b> muncul sekali tiap ronde saat darah di bawah 30%. Setelah dipakai, jagoannya lebih kuat dan lebih cepat selama 8 detik.</li>
     <li>Durasi dan jumlah ronde diatur sebelum mulai. Di room, pembuat room yang mengatur.</li></ul></details>`;
   const home = () => `<h1>Jagoan RT</h1><p>Duel 1 lawan 1 di gang kampung. Tinju, tendang, dan jurus sandal melayang.</p>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>

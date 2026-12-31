@@ -9,8 +9,10 @@ const SCENE = (() => {
     { skin: '#c98a5b', dark: '#9a6038', top: '#17808c', trim: '#ffe14d', pants: '#3b3f52', shoe: '#e9e2d2' },
     { skin: '#e0a878', dark: '#b27848', top: '#2f9e6b', trim: '#ffc93c', pants: '#7a4326', shoe: '#d9412c' },
     { skin: '#a9683f', dark: '#7d4828', top: '#f4efe2', trim: '#c8321f', pants: '#5a4a7a', shoe: '#2fb7c4' },
-    { skin: '#bd8157', dark: '#8f5a37', top: '#2b2438', trim: '#d9412c', pants: '#2b2438', shoe: '#c98f4a' }
+    { skin: '#bd8157', dark: '#8f5a37', top: '#2b2438', trim: '#d9412c', pants: '#2b2438', shoe: '#c98f4a' },
+    { skin: '#c08a5c', dark: '#91613b', top: '#241f33', trim: '#ffc93c', pants: '#7b3fa0', shoe: '#f4efe2' }
   ];
+  const KAIN = { 0: ['#d9412c', '#fff6e0', '#7d1f2a'], 5: ['#e0457b', '#ffc93c', '#9a2454'], 6: ['#ffd866', '#fff1c9', '#e0a83a'] };
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const { P, k: key, gaya, jalur, gerakan, LIMB, KEYS, mix, smooth } = GERAK;
 
@@ -25,7 +27,8 @@ const SCENE = (() => {
     h.v = Math.min(t, h.v + frames * 2.4); if (t - h.v < .02 || t < h.v) h.v = t; return h.v;
   }
   const JATUH = { 0: [[-4, 60], [-24, 66], [14, 0], [-16, 0], { hip: 34, lean: .5, hx: -4 }], 1: [[14, 58], [6, 54], [20, 0], [-14, 0], { hip: 42, lean: .62, hd: .3, hx: -9 }], 2: [[-14, 70], [-32, 86], [20, 0], [-12, 0], { hip: 46, lean: -.5, hd: -.5, hx: -5 }] };
-  function pose(p, s, sec) {
+  function pose(p, s, sec) { const q = pose0(p, s, sec); if (!q.al && !JAGOAN.MOVE[p.st]) { q.al = { 2: 1.1, 6: .8, 7: -.6 }[p.ch] || 0; } return q; }
+  function pose0(p, s, sec) {
     const t = p.t, m = JAGOAN.MOVE[p.st], bob = Math.sin(sec * 6 + p.x / 9000) * 1.6;
     if (m) return gerakan(m, p.ch, t, sec, m.isi && t < m.s ? p.isi : 0);
     switch (p.st) {
@@ -78,13 +81,13 @@ const SCENE = (() => {
     }
     return C;
   }
-  function sarung(c, C, w, X) { // X: titik dunia ke titik gambar
+  function sarung(c, C, w, X, [dasar, garis, tepi] = KAIN[0]) { // X: titik dunia ke titik gambar
     const pt = C.map(a => X(a.x, a.y)), L = [], R = [];
     pt.forEach(([x, y], n) => { const a = pt[Math.max(0, n - 1)], b = pt[Math.min(pt.length - 1, n + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, half = w / 2 * (.55 + .75 * Math.sin(Math.min(1, n / 6) * 1.57)), nx = -(b[1] - a[1]) / d * half, ny = (b[0] - a[0]) / d * half; L.push([x + nx, y + ny]); R.push([x - nx, y - ny]); });
     const line = (A, on) => A.forEach(([x, y], n) => { if (!n) return on ? c.lineTo(x, y) : c.moveTo(x, y); const [qx, qy] = A[n - 1]; c.quadraticCurveTo(qx, qy, (x + qx) / 2, (y + qy) / 2); if (n === A.length - 1) c.lineTo(x, y); });
-    c.lineJoin = c.lineCap = 'round'; c.beginPath(); line(L); line(R.slice().reverse(), 1); c.closePath(); c.fillStyle = '#d9412c'; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
-    c.save(); c.clip(); c.strokeStyle = '#fff6e0'; c.lineWidth = Math.max(1.4, w * .12); c.beginPath(); for (const n of [2, 4, 6, 8]) { c.moveTo(...L[n]); c.lineTo(...R[n]); } c.stroke();
-    c.strokeStyle = '#7d1f2a'; c.lineWidth = Math.max(1.6, w * .18); c.beginPath(); line(pt); c.stroke(); c.restore();
+    c.lineJoin = c.lineCap = 'round'; c.beginPath(); line(L); line(R.slice().reverse(), 1); c.closePath(); c.fillStyle = dasar; c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
+    c.save(); c.clip(); c.strokeStyle = garis; c.lineWidth = Math.max(1.4, w * .12); c.beginPath(); for (const n of [2, 4, 6, 8]) { c.moveTo(...L[n]); c.lineTo(...R[n]); } c.stroke();
+    c.strokeStyle = tepi; c.lineWidth = Math.max(1.6, w * .18); c.beginPath(); line(pt); c.stroke(); c.restore();
   }
 
   /* ---------- Jejak ayunan ---------- */
@@ -108,9 +111,12 @@ const SCENE = (() => {
   const path = (c, d, fill, line = 0, stroke = INK) => { const q = shape(d); if (fill) { c.fillStyle = fill; c.fill(q); } if (line) { c.lineWidth = line; c.strokeStyle = stroke; c.lineCap = c.lineJoin = 'round'; c.stroke(q); } };
 
   // Kepala menghadap kanan, pusatnya di (0,0). mood: biasa | sakit | marah | senang | pusing
-  function head(c, ch, L, mood) {
+  function head(c, ch, L, mood, ex = 0) {
+    if (ch === 3) { c.save(); c.translate(ex * 22, Math.abs(ex) * -3); c.scale(1 + Math.abs(ex) * .16, 1 - Math.abs(ex) * .08); }
     if (ch === 3) for (const [x, y, r] of [[-6, -12, 27], [-24, -4, 14], [-22, -24, 15], [-2, -34, 16], [17, -27, 14], [21, -11, 9]]) blob(c, x, y, r, r, '#34201c');
     if (ch === 3) for (const [x, y, r] of [[-6, -14, 26], [-23, -4, 12], [-21, -24, 13], [-2, -33, 14], [16, -26, 12]]) blob(c, x, y, r, r, '#34201c', 0);
+    if (ch === 3) c.restore();
+    if (ch === 8) for (const [x, y, r] of [[-15, -12, 10], [-17, -1, 7], [-9, -21, 10]]) blob(c, x, y, r, r, '#e8b44a', 2);
     if (ch === 1) blob(c, -13, -27, 11, 11, '#3a2430');
     blob(c, 0, 0, 20, 22, L.skin); blob(c, -13, 3, 5, 6, L.dark, 2);
     if (ch === 0) { path(c, 'M-20-4Q-20-14-14-18H16Q19-12 19-8Q0-14-20-4Z', '#24131f'); path(c, 'M-17-13-14-31Q2-36 16-29L18-12Q0-19-17-13Z', '#24131f', 2); path(c, 'M-15-18Q2-24 17-17', null, 2.5, L.trim); }
@@ -121,6 +127,7 @@ const SCENE = (() => {
     if (ch === 5) { path(c, 'M-20 3Q-25-24 0-24 19-24 19-8 8-18-3-18-14-12-20 3Z', '#24131f', 2); blob(c, -19, -13, 9, 11, '#24131f', 2); for (const [x, y] of [[-19, -25], [-25, -20], [-14, -20]]) blob(c, x, y, 4, 4, '#fff6e0', 1.2); blob(c, -19, -21, 2.6, 2.6, L.trim, 0); }
     if (ch === 6) { path(c, 'M-19-9Q-17-30 1-30 17-30 19-10Z', '#c9b27a', 2.5); path(c, 'M-26-6Q0-17 28-8L25-3Q0-12-24 0Z', '#c9b27a', 2.5); path(c, 'M-18-12Q0-20 19-13', null, 4, L.trim); }
     if (ch === 7) { path(c, 'M-20 4Q-25-12-16-16L-10-8Q-14-2-13 6Z', '#efe9dc', 2); path(c, 'M-20-8Q-20-26 0-27 19-26 20-10 0-18-20-8Z', '#2b2438', 2.5); path(c, 'M-19-9Q0-19 20-11', null, 4, L.trim); path(c, 'M-20-9-31-3M-20-9-29 5', null, 4, L.trim); }
+    if (ch === 8) { for (const [x, y, r] of [[-12, -18, 8], [-3, -24, 9], [7, -24, 8], [15, -18, 7]]) blob(c, x, y, r, r, '#e8b44a', 2); path(c, 'M-19-10Q0-18 20-10', null, 6, '#d9412c'); path(c, 'M-20-9-31-2M-20-9-28 7', null, 4, '#d9412c'); }
     const brow = mood === 'marah' ? 'M0-9 8-5M14-5 20-8' : mood === 'sakit' || mood === 'pusing' ? 'M-1-5 7-9M13-9 19-5' : 'M-1-8Q4-11 8-8M13-8Q17-11 20-8';
     if (mood === 'sakit') path(c, 'M0-4 6 0 0 3M19-4 13 0 19 3', null, 2.5);
     else if (mood === 'pusing') for (const x of [4, 16]) { blob(c, x, 0, 5, 5, '#fff', 1.5); path(c, `M${x} 0a1.5 1.5 0 1 1-2 2 3 3 0 1 0 1-5`, null, 1.3); }
@@ -134,6 +141,7 @@ const SCENE = (() => {
     if (ch === 5) { blob(c, -2, 9, 4, 3, '#ee8f74', 0); blob(c, -13, 10, 2.5, 2.5, L.trim, 1); blob(c, 14, 7, 1.2, 1.2, INK, 0); }
     if (ch === 6) { path(c, 'M10 9Q18 5 24 9M10 9Q3 6-3 10', null, 3); path(c, 'M4 20 9 25 13 20', INK); }
     if (ch === 7) { path(c, 'M10 8Q20 5 21 13 16 12 10 10 4 13-3 13 0 6 10 8Z', '#efe9dc', 2); path(c, 'M-4 17Q8 24 17 16L10 40Q0 34-4 17Z', '#efe9dc', 2); path(c, 'M1-9Q6-13 9-9M13-9Q17-12 21-9', null, 4, '#efe9dc'); }
+    if (ch === 8) { path(c, 'M7 2 16 6M8 7 15 1', null, 3, '#fff6e0'); path(c, 'M2 20Q8 24 14 19', null, 2.4, L.dark); if (mood === 'marah' || mood === 'senang') path(c, 'M8 13H11V16H8Z', '#5a1712'); }
     if (ch === 1) { blob(c, -2, 9, 4, 3, '#e58a72', 0); path(c, 'M-13 10V16', null, 3, L.trim); }
   }
   function torso(c, ch, L, bare) {
@@ -143,10 +151,24 @@ const SCENE = (() => {
     if (ch === 1) { path(c, 'M-10 8-11 38M12 10 13 38', null, 4, '#fff6e0'); path(c, 'M-5 3 4 20 10 3', null, 2.2); blob(c, 5, 21, 4.5, 4, L.trim, 2); }
     if (ch === 2) { path(c, 'M2 4 3 40', null, 2); path(c, 'M7 12H15V20H7Z', '#5f9148', 1.8); path(c, 'M-17 33Q0 40 19 33', null, 6, INK); path(c, 'M2 32H9V38H2Z', L.trim); path(c, 'M-10 4Q4 16 18 28', null, 3, '#e9e2d2'); }
     if (ch === 4) { path(c, 'M3 3 4 40', null, 2); path(c, 'M-15 24Q0 30 16 25', null, 5, L.trim); path(c, 'M-12 6-6 22M13 6 12 22', null, 3.5, L.trim); blob(c, 10, 14, 3.5, 3.5, '#fff', 1.5); }
-    if (ch === 5) { path(c, 'M-5 2Q3 14 10 2Z', L.skin, 2); path(c, 'M-11 5Q4 18 15 36L9 41Q-3 22-14 14Z', '#c8743a', 2); path(c, 'M-6 13-2 17M2 20 6 25', null, 2, L.trim); path(c, 'M-14 36Q0 43 15 37', null, 5, L.trim); }
+    if (ch === 5) { path(c, 'M-5 2Q3 14 10 2Z', L.skin, 2); if (!bare) { path(c, 'M-11 5Q4 18 15 36L9 41Q-3 22-14 14Z', '#e0457b', 2); path(c, 'M-6 13-2 17M2 20 6 25', null, 2, L.trim); } path(c, 'M-14 36Q0 43 15 37', null, 5, L.trim); }
     if (ch === 6) { path(c, 'M-8 2Q3 18 13 2Z', L.skin, 2); path(c, 'M-15 22Q3 28 18 22L17 41Q0 46-17 40Z', L.trim, 2); path(c, 'M-16 2-6 1-7 24-15 22Z', '#8fd0e8', 2); path(c, 'M-14 8H-8M-14 14H-8', null, 1.6, '#fff'); }
     if (ch === 7) { path(c, 'M-3 2 3 16 10 2Z', L.skin, 2); path(c, 'M3 16 4 34', null, 2, '#d8b45a'); path(c, 'M-15 33Q0 40 16 34', null, 7, L.trim); path(c, 'M-8 36-12 48M-6 37-4 48', null, 4, L.trim); for (const y of [20, 27]) blob(c, 7, y, 1.8, 1.8, '#d8b45a', 0); }
+    if (ch === 8) { path(c, 'M-4 2 4 32 11 2Z', L.skin, 2); path(c, 'M-4 2 4 32M11 2 4 32', null, 3.5, L.trim); path(c, 'M-14 33Q0 40 15 34', null, 7, L.trim); path(c, 'M-10 14-12 24M12 14 13 25', null, 2, '#5d4c80'); }
     if (ch === 3) { path(c, 'M-3 2 4 24 10 2Z', L.skin, 2); path(c, 'M2 8Q5 14 8 8', null, 1.8, L.trim); for (const [x, y] of [[-8, 14], [-6, 30], [10, 30], [12, 16], [2, 34]]) { blob(c, x, y, 3.4, 3.4, '#fff1c9', 0); blob(c, x, y, 1.3, 1.3, L.trim, 0); } }
+  }
+  // Benda di tangan: pentungan dan senter, botol jamu, sendok kuah dan tutup dandang, tongkat, sarung tinju, peluit.
+  function alat(c, ch, q, back) {
+    if (ch === 8) { blob(c, 1, 0, 13, 12, '#ffc93c'); path(c, 'M-13-6-7-7-7 7-13 6Z', '#d9412c', 2); path(c, 'M-2-6Q6-8 9-2', null, 2.4, '#fff1c9'); return true; }
+    c.save(); c.rotate(-(back ? q.a2 : q.al));
+    if (ch === 2 && back) { if (q.ex > .3) { c.globalAlpha = .5 * q.ex; path(c, 'M16-5 118-44V44L16 5Z', '#fff1a8'); c.globalAlpha = 1; } path(c, 'M-7-4H10L16-7V7L10 4H-7Z', '#8a93a8', 2.2); path(c, 'M16-6V6', null, 4, '#fff1a8'); }
+    if (ch === 2 && !back) { path(c, 'M-9 0H40', null, 11); path(c, 'M-9 0H40', null, 6.5, '#a5622f'); path(c, 'M-6 0H4', null, 6.5, '#3b2a22'); path(c, 'M31 0H33', null, 6.5, '#ffc93c'); }
+    if (ch === 6 && back) { c.scale(.62, 1); blob(c, 5, 0, 19, 20, '#b9c4cc', 2.6); blob(c, 5, 0, 12, 13, '#dfe7ea', 1.5); blob(c, 8, 0, 4, 4, INK, 0); }
+    if (ch === 6 && !back) { path(c, 'M-8 0H34', null, 7.5); path(c, 'M-8 0H34', null, 3.6, '#c9d2d6'); path(c, 'M31-9Q50-10 48 3 42 13 33 9 28 2 31-9Z', '#c9d2d6', 2.5); path(c, 'M34-4Q42-5 43 2', null, 2.2, '#c8321f'); }
+    if (ch === 7 && !back) { path(c, 'M50 0H0Q-11 0-10-8-7-14-1-10', null, 9.5); path(c, 'M50 0H0Q-11 0-10-8-7-14-1-10', null, 5, '#c98f4a'); }
+    if (ch === 5 && !back && q.ex > .3) { path(c, 'M-7-7H9V-4H18V4H9V7H-7Z', '#d99a2b', 2.3); path(c, 'M-3-7H4V7H-3Z', '#fff6e0', 1.2); path(c, 'M16-4H20V4H16Z', '#2f9e6b', 1.6); }
+    if (ch === 1 && !back && q.ex > .3) { path(c, 'M-6-9H6V-3H1A6 6 0 1 1-6-9Z', '#ffc93c', 2); for (const r of [16, 26]) { c.lineWidth = 3; c.strokeStyle = '#fff1c9'; c.globalAlpha = q.ex * .8; c.beginPath(); c.arc(4, 0, r, -.6, .6); c.stroke(); } c.globalAlpha = 1; }
+    c.restore(); return false;
   }
   function body(c, ch, q, mood) {
     const L = LOOK[ch], flare = ch === 3 ? 13 : ch === 2 ? 12 : 10;
@@ -154,14 +176,14 @@ const SCENE = (() => {
     const hip = -q.hip, sx = Math.sin(q.lean), sy = Math.cos(q.lean), nx = q.hx + sx * 40, ny = hip - sy * 40, fx = nx + 2 + q.tw * 7, bx = nx - sx * 6 + 1 - q.tw * 7;
     const foot = ([x, y]) => { c.save(); c.translate(x, -y); c.rotate(-.95 * smooth((y - 22) / 42)); path(c, 'M-7-5Q-7-10 0-10L12-6Q17-4 16 0H-7Z', L.shoe, 2.5); if (ch === 0) path(c, 'M-2-10 4-3 9-7', null, 2, '#fff6e0'); c.restore(); };
     const leg = (x, f, w) => { limb(c, q.hx + x, hip, f[0], -f[1] - 6, Math.max(28, Math.hypot(f[0] - q.hx - x, f[1] + 6 - q.hip) / 2), -1, w, L.pants); foot(f); };
-    limb(c, bx, ny + 8, q.hb[0], -q.hb[1], Math.max(21, Math.hypot(q.hb[0] - bx, q.hb[1] + ny + 8) / 2), 1, 10, L.dark); blob(c, q.hb[0], -q.hb[1], 7.5, 7.5, L.dark);
+    limb(c, bx, ny + 8, q.hb[0], -q.hb[1], Math.max(21, Math.hypot(q.hb[0] - bx, q.hb[1] + ny + 8) / 2), 1, 10, L.dark); { c.save(); c.translate(q.hb[0], -q.hb[1]); if (!alat(c, ch, q, true)) blob(c, 0, 0, 7.5, 7.5, L.dark); c.restore(); }
     leg(-5, q.fb, flare); leg(5, q.ff, flare + 1);
     c.save(); c.translate(nx, ny); c.rotate(q.lean - q.hx * .004); torso(c, ch, L, q.h > .3); c.restore();
-    c.save(); c.translate(nx + sx * 20 + 3, ny - sy * 17); c.rotate(q.lean * .6 + q.hd); head(c, ch, L, mood); c.restore();
+    c.save(); c.translate(nx + sx * 20 + 3, ny - sy * 17); c.rotate(q.lean * .6 + q.hd); head(c, ch, L, mood, q.ex); c.restore();
     const len = Math.max(21, Math.hypot(q.hf[0] - fx, q.hf[1] + ny + 9) / 2);
     const [ex, ey] = limb(c, fx, ny + 9, q.hf[0], -q.hf[1], len, 1, 11, L.skin);
     if (ch !== 0) limb(c, fx, ny + 9, (ex + fx) / 2, (ey + ny + 9) / 2, 6, 1, 12, L.top); // lengan baju
-    c.translate(q.hf[0], -q.hf[1]); blob(c, 0, 0, 9, 9, L.skin); path(c, 'M2-4h5M3 0h5M2 4h5', null, 1.6);
+    c.translate(q.hf[0], -q.hf[1]); if (!alat(c, ch, q, false)) { blob(c, 0, 0, 9, 9, L.skin); path(c, 'M2-4h5M3 0h5M2 4h5', null, 1.6); }
     c.restore();
     // Pangkal kain: pundak belakang, berpindah ke tangan saat sarung dipakai.
     const lx = lerp(nx - 9, q.hf[0], q.h), ly = lerp(ny + 5, -q.hf[1], q.h) + 50, cr = Math.cos(q.rot), sr = Math.sin(q.rot);
@@ -169,6 +191,7 @@ const SCENE = (() => {
   }
   function shot(c, b, sec) {
     const r = b.r / 100;
+    if (b.licin) { c.globalAlpha = Math.min(1, (360 - b.t) / 40); blob(c, 0, 1, 30, 6, '#e0a83a', 2); blob(c, -8, 0, 9, 2, '#ffe38a', 0); c.globalAlpha = 1; return; }
     if (b.big) { for (let i = 3; i > 0; i--) { c.globalAlpha = .22; blob(c, -Math.sign(b.vx) * i * 16, 0, r * (1.15 - i * .14), r * (1.15 - i * .14), i % 2 ? '#ffc93c' : '#ff7a59', 0); } c.globalAlpha = .55; blob(c, 0, 0, r + Math.sin(sec * 30) * 4, r + Math.sin(sec * 30) * 4, '#ffe38a', 0); c.globalAlpha = 1; }
     c.scale(r / 16, r / 16);
     if (b.ch === 1) for (let i = 1; i < 4; i++) { c.globalAlpha = .7 - i * .17; path(c, `M${-Math.sign(b.vx) * i * 12}-${8 + i * 4}q${Math.sign(b.vx) * 9} ${8 + i * 4} 0 ${16 + i * 8}`, null, 3.5, '#fff1c9'); } c.globalAlpha = 1;
@@ -180,6 +203,7 @@ const SCENE = (() => {
     else if (b.ch === 5) { path(c, 'M-4-17H4V-8Q9-5 9 1V16H-9V1Q-9-5-4-8Z', '#d99a2b', 2.5); path(c, 'M-7 3H7V11H-7Z', '#fff6e0', 1.5); path(c, 'M-4-17H4V-13H-4Z', '#2f9e6b', 2); }
     else if (b.ch === 6) { blob(c, 0, 0, 15, 15, '#a58068', 3); blob(c, -5, -5, 4, 3, '#cdb09a', 0); for (const [x, y] of [[5, 3], [-4, 6], [4, -7], [-9, 1]]) blob(c, x, y, 1.6, 1.6, '#7d5a45', 0); }
     else if (b.ch === 7) { path(c, 'M-17 0H15M15 0Q21-1 20-8 16-13 11-9', null, 9); path(c, 'M-17 0H15M15 0Q21-1 20-8 16-13 11-9', null, 4.5, '#c98f4a'); }
+    else if (b.ch === 8) { blob(c, 2, 0, 14, 13, '#ffc93c', 3); path(c, 'M-17-8-9-9-9 9-17 8Z', '#d9412c', 2.4); path(c, 'M-2-7Q8-9 11-2', null, 2.6, '#fff1c9'); }
     else { for (let i = 0; i < 7; i++) blob(c, Math.cos(i * .9) * 10, Math.sin(i * .9) * 10, 7, 7, '#34201c', 2); blob(c, 0, 0, 12, 12, '#34201c', 0); path(c, 'M-6-3q4-5 8 0M-2 6q4-5 8 0', null, 2.2, '#8a5b48'); }
   }
 
@@ -234,6 +258,12 @@ const SCENE = (() => {
     if (e.k === 'jatuh') { for (let i = 0; i < 8; i++) bits.push({ k: 'titik', x: x + (i - 4) * 9, y: 3, vx: (i - 4) * 22, vy: 40, r: 6, life: .4, t: 0, color: '#b9a4b8' }); shake = Math.max(shake, 4); }
     if (e.k === 'tembok') { bits.push({ k: 'bintang', x, y, r: 34, life: .3, t: 0 }); burst(x, y, 14, ['#b9a4b8', '#fff', '#ffc93c'], 210); shake = 9; }
     if (e.k === 'gas' || e.k === 'rem') { const d = Math.sign(s.p[e.w].dir); for (let i = 0; i < 4; i++) bits.push({ k: 'asap', x: x - d * 22, y: 8, vx: -d * (30 + i * 22), vy: 26 + i * 8, r: 6 + i * 2, life: .5, t: 0 }); }
+    const say = (text, color) => { bits = bits.filter(b => b.k !== 'teks'); bits.push({ k: 'teks', x: s.p[e.w].x / 100, y: 150, text, life: 1, t: 0 }); if (color) burst(s.p[e.w].x / 100, 80, 12, color, 150); };
+    if (e.k === 'pas') { burst(x, 70, 9, ['#fff', '#ffe38a', '#ff8fb8'], 170); bits.push({ k: 'pusar', x, y: 60, r: 40, life: .3, t: 0 }); }
+    if (e.k === 'tangkis') { bits.push({ k: 'tameng', x, y, r: 44, life: .35, t: 0 }); say('Ditangkis!', ['#8fe3ec', '#fff']); shake = 5; }
+    if (e.k === 'borgol') { say('Borgol ×' + (e.n + 1), ['#fff', '#b9c4cc']); shake = 4; }
+    if (e.k === 'minum') say('Segar!', ['#7be0b4', '#ffe38a']); if (e.k === 'habis') say('Botolnya kosong'); if (e.k === 'tumpah') burst(x, 6, 12, ['#e0a83a', '#ffe38a'], 120);
+    if (e.k === 'pamungkas') { burst(x || s.p[e.w].x / 100, 70, 26, ['#ffc93c', '#ff7a59', '#fff'], 260); shake = 7; }
     if (e.k === 'tabrak') { bits.push({ k: 'bintang', x, y, r: 30, life: .25, t: 0 }); burst(x, y, 16, ['#ffc93c', '#8fe3ec', '#fff'], 200); }
     if (e.k === 'pamungkas') flash = .43;
     if (e.k === 'ko') { shake = 14; bits.push({ k: 'putih', life: .25, t: 0 }); }
@@ -286,13 +316,17 @@ const SCENE = (() => {
       const mood = p.st === 'pecah' ? 'pusing' : hurt ? 'sakit' : p.st === 'menang' ? 'senang' : JAGOAN.MOVE[p.st] || ['jurus', 'pamungkas', 'banting'].includes(p.st) ? 'marah' : 'biasa';
       const jit = s.stop && p.st === 'kena' && !still.matches ? Math.sin(sec * 90) * 2.5 : 0;
       at(p.x / 100 + jit, p.y / 100, () => {
+        if (p.kuat) { // kekuatan pamungkas: nyala api di sekeliling badan
+          const w = Math.min(1, p.kuat / 50); for (let n = 0; n < 16; n++) { const g = (sec * 1.5 + n * .37) % 1, z = Math.sin(n * 2.4 + sec * 3) * 34; c.globalAlpha = .75 * w * (1 - g); blob(c, z * (1 - g * .4), -14 - g * 140, 19 * (1 - g * .6), 27 * (1 - g * .5), n % 2 ? '#ffc93c' : '#ff5b3e', 0); } c.globalAlpha = 1;
+        }
         if (p.st === 'pamungkas' && p.t < 14) { c.globalAlpha = .5; blob(c, 0, -62, 58 + Math.sin(sec * 30) * 6, 76, '#ffc93c', 0); c.globalAlpha = 1; }
         c.save(); if (p.inv && Math.floor(sec * 16) % 2) c.globalAlpha = .55; c.scale(turn, 1); const hang = body(c, p.ch, q, mood);
-        if (p.ch === 0) { const X = p.x / 100, Y = p.y / 100, tip = [X + turn * q.tx, Y + q.ty], C = sway(i, X + turn * hang[0], Y + hang[1], tip, q, p.dir, dt); sarung(c, C, q.w, (x, y) => [(x - X) / turn, Y - y]); }
-        if (m && !m.anim.endsWith('U') && !still.matches) { const u = GERAK.phase(m, p.t); if (u > .6 && u < 1.8 && !s.stop && q.h < .5) { const e = /K$/.test(p.st) ? q.ff : q.hf; T.push({ x: p.x / 100 + p.dir * e[0], y: p.y / 100 + e[1] + (e === q.ff ? 6 + q.up : e === q.hf ? q.up : 0), a: 0 }); } }
+        if (p.ch === 6 && q.h < .3) cloth[i] = null; else if (KAIN[p.ch]) { const X = p.x / 100, Y = p.y / 100, tip = [X + turn * q.tx, Y + q.ty], C = sway(i, X + turn * hang[0], Y + hang[1], tip, q, p.dir, dt); sarung(c, C, q.w, (x, y) => [(x - X) / turn, Y - y], KAIN[p.ch]); }
+        if (m && m.ulang && p.t > m.s && p.t < m.s + m.a) for (let n = 0; n < 7; n++) { const z = Math.floor(sec * 24) + n * 7, g = Math.sin(z * 12.9) * 43758.5, h = g - Math.floor(g), v = Math.sin(z * 7.3) * .5 + .5; c.globalAlpha = .28 + h * .4; c.save(); c.translate(38 + h * 48, -62 - v * 56 - (foe.y > 1500 ? Math.min(58, foe.y / 100 * .7) : 0)); alat(c, 8, q); c.restore(); } c.globalAlpha = 1;
+        if (m && !m.anim.endsWith('U') && !still.matches) { const u = GERAK.phase(m, p.t); if (u > .6 && u < 1.8 && !s.stop && !m.diam && !m.ulang && q.h < .5) { const e = /K$/.test(p.st) ? q.ff : p.ch === 2 || p.ch === 6 || p.ch === 7 ? [q.hf[0] + Math.cos(q.al) * 40, q.hf[1] + Math.sin(q.al) * 40] : q.hf; T.push({ x: p.x / 100 + p.dir * e[0], y: p.y / 100 + e[1] + (e === q.ff ? 6 : 0) + q.up, a: 0 }); } }
         c.restore();
         if (p.st === 'pecah') for (let j = 0; j < 3; j++) { const g = sec * 5 + j * 2.1; path(c, `M${Math.cos(g) * 24} ${-146 + Math.sin(g) * 6}l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z`, '#ffc93c', 1.5); }
-        if (tag && tag[i]) { c.font = '800 13px "Nunito Sans",sans-serif'; c.textAlign = 'center'; const y = [-172, -178, -172, -196, -172, -170, -170, -168][p.ch], tw = c.measureText(tag[i]).width + 14; c.fillStyle = i ? '#d9412c' : '#17808c'; c.beginPath(); c.roundRect(-tw / 2, y - 13, tw, 19, 6); c.fill(); c.beginPath(); c.moveTo(-5, y + 5); c.lineTo(5, y + 5); c.lineTo(0, y + 12); c.fill(); c.fillStyle = '#fff'; c.fillText(tag[i], 0, y + 1); }
+        if (tag && tag[i]) { c.font = '800 13px "Nunito Sans",sans-serif'; c.textAlign = 'center'; const y = [-172, -178, -172, -196, -172, -170, -170, -150, -172][p.ch], tw = c.measureText(tag[i]).width + 14; c.fillStyle = i ? '#d9412c' : '#17808c'; c.beginPath(); c.roundRect(-tw / 2, y - 13, tw, 19, 6); c.fill(); c.beginPath(); c.moveTo(-5, y + 5); c.lineTo(5, y + 5); c.lineTo(0, y + 12); c.fill(); c.fillStyle = '#fff'; c.fillText(tag[i], 0, y + 1); }
       });
     }
     for (const b of s.shots) at((b.x - (b.t ? b.vx * (1 - al) : 0)) / 100, b.y / 100, () => shot(c, b, sec));
@@ -313,7 +347,7 @@ const SCENE = (() => {
     }
   }
   // Satu pose tanpa permainan, untuk gambar pilihan karakter dan untuk memeriksa gerakan.
-  function still1(c, ch, q, mood) { const hang = body(c, ch, q, mood); if (ch === 0) { cloth[2] = null; let C; for (let n = 0; n < (q.g > .9 ? 1 : 40); n++) C = sway(2, hang[0], hang[1], [q.tx, q.ty], q, 1, 1 / 60); sarung(c, C, q.w, (x, y) => [x, -y]); } }
+  function still1(c, ch, q, mood) { const hang = body(c, ch, q, mood); if (KAIN[ch] && (ch !== 6 || q.h > .3)) { cloth[2] = null; let C; for (let n = 0; n < (q.g > .9 ? 1 : 40); n++) C = sway(2, hang[0], hang[1], [q.tx, q.ty], q, 1, 1 / 60); sarung(c, C, q.w, (x, y) => [x, -y], KAIN[ch]); } }
   function portrait(cv, ch) {
     const c = cv.getContext('2d'), n = cv.width; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, cv.height);
     c.translate(n * .46, cv.height * .97); c.scale(n / 104, n / 104);
