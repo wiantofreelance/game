@@ -13,7 +13,7 @@
     { name: 'Mbak Jamu', hp: 99, walk: 345, pow: 99, info: 'Combo udara panjang, dan bisa meracik jamu', racik: 1, combo: ['bT', 'T', 'fT', 'TTT'], shot: { name: 'Botol Jamu', v: 640, y: 8600, vy: 260, g: 28, r: 1600, dmg: 11 } },
     { name: 'Mang Bakso', hp: 103, walk: 290, pow: 101, info: 'Tahan banting, sekali pukul terasa berat', combo: ['bK', 'T', 'fK', 'TTT'], shot: { name: 'Bakso Urat', v: 620, y: 7000, vy: 300, g: 65, r: 1900, dmg: 11 } },
     { name: 'Engkong Silat', hp: 97, walk: 300, pow: 86, info: 'Tongkat dan tiga kuda-kuda, paling sulit dikuasai', rendah: 'sv', combo: ['dTK', 'T', 'fT', 'TTTT'], shot: { name: 'Tongkat Terbang', v: 860, y: 8600, vy: 0, g: 0, r: 1800, dmg: 9 } },
-    { name: 'Bang Jotos', hp: 99, walk: 375, pow: 82, info: 'Tidak bisa menendang, tapi tinjunya tidak ada habisnya', lempar: 9, combo: ['bT', 'T', 'fT', 'TTTT'], shot: { name: 'Sarung Tinju Nyasar', v: 780, y: 8800, vy: 0, g: 0, r: 1700, dmg: 10 } }
+    { name: 'Salam Binjai', hp: 99, walk: 375, pow: 82, info: 'Tidak bisa menendang, tapi tinjunya tidak ada habisnya', lempar: 9, combo: ['bT', 'T', 'fT', 'TTTT'], shot: { name: 'Sarung Tinju Nyasar', v: 780, y: 8800, vy: 0, g: 0, r: 1700, dmg: 10 } }
   ];
   /* Gerakan. h = tinggi serangan: 2 atas (lewat di atas orang jongkok), 1 tengah (menembus tahan jongkok), 0 bawah (menembus tahan berdiri).
      s mulai kena, a lama kena, r pulih, gd = kerusakan pertahanan, x jangkauan, step = langkah maju.
@@ -109,7 +109,7 @@
       uT: mv(2, 7, 3, 11, 5, 12, 18, 240, 12800, 240, 'Patuk Bangau', { ...AIR, kuda: 'u' }), uTT: mv(1, 8, 3, 12, 5, 12, 20, 260, 12800, 300, 'Patuk Dua', { ...AIR, kuda: 'u' }), uTTT: fin('dorong', 'Sayap Terbuka', { x: 12800, ...AIR }), uK: mv(1, 10, 4, 18, 10, 24, 22, 900, 10400, 460, 'Tendang Bangau', KD), uB: mv(0, 9, 3, 9, 4, 10, 18, 220, 9000, 240, 'Bangau Jadi Ular', { ...LOW, kuda: 'v' }),
       vT: mv(0, 8, 3, 12, 5, 10, 18, 240, 12000, 300, 'Gigit Ular', { ...LOW, kuda: 'v' }), vK: mv(0, 11, 5, 21, 8, 16, 22, 420, 11400, 360, 'Ekor Ular', { ...KD, ...LOW }), vB: mv(1, 10, 4, 10, 6, 14, 20, 300, 9000, 300, 'Ular Bangun Tidur', { kuda: 's' })
     },
-    { // Bang Jotos: hanya tinju. Tombol tendang untuk mengelak.
+    { // Salam Binjai: hanya tinju. Tombol tendang untuk mengelak.
       T: mk(2, 4, 3, 7, 5, 10, 15, 260, 7600, 320), TT: mk(2, 5, 3, 7, 4, 9, 16, 240, 7900, 380), TTT: { ...T2m, s: 5, r: 8, dmg: 4 }, TTTT: mv(1, 7, 44, 20, 2, 4, 18, 90, 9200, 200, 'Seribu Tinju', { ulang: 4, ...AIR }),
       fT: mv(1, 9, 4, 15, 9, 22, 21, 420, 8400, 520, 'Hook Muter', { gasing: 1, ...AIR }), fTT: mv(1, 8, 4, 19, 8, 22, 24, 1000, 8800, 520, 'Lurus Pulang', { ...KD, ...AIR }), bT: mv(1, 10, 4, 16, 8, 20, 24, 200, 8200, 360, 'Uppercut Jemuran', { lift: 1350, cl: 1350 }), bTT: fin('palu', 'Jatuh Tempo', AIR),
       dT: mv(0, 6, 3, 10, 4, 10, 17, 280, 7800, 300, 'Sodok Perut', LOW), dTT: { ...T2m, s: 6, dmg: 4 }, dTTT: up('uppercut', 'Lompat Kodok'),

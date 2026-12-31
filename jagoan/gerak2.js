@@ -1,4 +1,4 @@
-/* Pose Bu Yayuk, Pak Hansip, Mas Kribo, Mbak Jamu, Mang Bakso, Engkong Silat, dan Bang Jotos. Ditulis singkat supaya mudah diubah:
+/* Pose Bu Yayuk, Pak Hansip, Mas Kribo, Mbak Jamu, Mang Bakso, Engkong Silat, dan Salam Binjai. Ditulis singkat supaya mudah diubah:
    a tangan depan, b tangan belakang, c kaki depan, d kaki belakang (x,y), p tinggi pinggul, l condong, r berputar, u terangkat, x pinggul maju, w bahu memutar, n kepala,
    s sudut benda di tangan depan, v sudut benda di tangan belakang, e tambahan (rambut maju, sinar senter, botol, peluit), S kain ditarik ke x,y dengan lengkungan.
    Bagian yang tidak ditulis mengikuti sikap DASAR. Tiap gerakan: ancang-ancang | (antara) | kena | (lanjutan). @ mengatur waktunya. */
@@ -87,7 +87,7 @@
     uT: 'a24,132 b-40,118 c16,46 d-2,0 p54 s1|a68,112 b-42,122 c20,50 d-2,0 p54 l.26 s.1 x7', uTT: 'a20,120 b-20,130 c18,46 d-2,0 p54 s1|a60,84 b-46,106 c22,44 d-2,0 p52 l.4 s-.2 x9', uTTT: 'a10,80 b-6,78 c10,40 d-2,0 p46 s1|a64,132 b-50,132 c38,0 d-24,0 p47 l.1 s.4 x9', uK: 'a40,116 b-40,116 c14,56 d-2,0 p55 s.3|a28,132 b-48,100 c80,104 d-4,0 p58 l-.34 s.5 x5', uB: 'a36,100 b-34,90 c20,30 p42 s0|a50,26 b-32,70 c40,0 d-34,0 p23 l.6 s-.1',
     vT: 'a16,60 b-30,60 p24 c36,0 d-32,0 s0|a68,40 b-34,66 p22 l.7 c42,0 d-36,0 s0 x7', vK: 'a30,30 b-20,20 p22 w-1 c6,4 s-.2|a10,24 b-36,10 p17 l-.62 c92,8 d-14,0 s-.6 w1', vB: 'a30,30 p24 c30,0 l.8 s-1|a48,68 b-16,56 p38 l.62 c22,0 s-.6 x5'
   });
-  // Bang Jotos: tinju saja, kaki lincah, tendang diganti mengelak.
+  // Salam Binjai: tinju saja, kaki lincah, tendang diganti mengelak.
   moves(8, {
     T: 'a14,97 w-.3|a70,102 b12,94 c24,0 l.18 w.9 x7', TT: 'b4,92 w.4|a16,97 b72,97 c24,0 d-20,5 l.28 w-1 x9', TTT: 'a-8,76 p42 w-.7|a48,78 b14,96 c28,0 d-18,6 p42 l.32 w1 x12', TTTT: 'a4,92 b-4,88 p42 w-.4|a64,98 b30,86 c30,0 d-22,0 p42 l.24 x10',
     fT: 'a-16,92 w-1 l-.06|a56,110 b8,94 c30,0 d-14,8 l.12 w1.3 x12 p47', fTT: 'b-22,82 w1 l-.12 x-4|a10,84 b80,94 c38,0 d-30,6 p42 l.4 w-1.2 x16', bT: 'a14,40 p30 l.36 b14,82|a32,148 b10,88 c20,0 d-12,10 p57 l-.14 u4 x6 w.6', bTT: 'b-6,142 a18,90 p52 l-.16|a10,70 b52,58 c32,0 d-22,4 p38 l.54 w-1 x12',

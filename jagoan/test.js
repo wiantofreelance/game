@@ -69,7 +69,7 @@ for (let c = 0; c < CH.length; c++) for (const a of Object.keys(MV[c]).filter(k 
 { const go = n => { const s = ready(4, 1, 6000); s.p[1].x = s.p[0].x + 8500 + n * 260; run(s, 120, i => i < 2 + n ? KANAN | TENDANG : 0, KANAN); return CH[1].hp - s.p[1].hp; }; assert(go(34) > go(2), 'gas ' + go(34) + ' ' + go(2)); const s = ready(4, 1, 30000), ev = run(s, 40, i => i < 20 ? KANAN | TENDANG : KIRI | TENDANG); assert(has(ev, 'rem') && !has(ev, 'kena')); }
 // Kibasan sarung menghalau lemparan.
 { let ok = 0; for (let w = 0; w < 50; w++) { const s = ready(0, 1, 24000); s.p[1].meter = 60; const g = i => i < w ? KIRI : i < w + 3 ? KIRI | TENDANG : KIRI; const ev = run(s, 70, g, tap(JURUS)); if (has(ev, 'tabrak') && s.p[0].hp === CH[0].hp) ok++; } assert(ok > 4, 'tepis ' + ok); }
-// Bang Jotos: empat kali tinju jadi Seribu Tinju, terus ditekan makin banyak, dan tidak punya tendangan.
+// Salam Binjai: empat kali tinju jadi Seribu Tinju, terus ditekan makin banyak, dan tidak punya tendangan.
 { const go = more => { const s = ready(8, 1, 6000), ev = run(s, 170, i => i < (more ? 110 : 24) && i % 6 < 3 ? TINJU : 0, KANAN); return ev.filter(e => e.k === 'kena').length; }; assert(go(0) >= 10 && go(1) > go(0) + 4, 'seribu tinju ' + go(0) + ' ' + go(1)); for (const k in MV[8]) if (/K$/.test(k)) assert(MV[8][k].diam, k); }
 { const s = ready(8, 1, 6000), ev = run(s, 40, i => i < 3 ? TENDANG : 0, i => i >= 1 && i < 4 ? TINJU : 0); assert(!has(ev, 'kena') && !has(ev, 'tahan'), 'elak'); }
 // Pak Hansip: Siaga menangkap pukulan, dan borgol bisa dilepas.
