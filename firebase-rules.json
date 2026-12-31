@@ -9,6 +9,14 @@
           ".validate": "$id.matches(/^[A-Za-z0-9_-]{3,40}$/) && newData.child('id').val() === $id && newData.child('at').isNumber() && newData.child('at').val() <= now + 86400000"
         }
       }
+    },
+    "buka": {
+      "$hari": {
+        "$id": {
+          ".write": "!data.exists() && newData.exists()",
+          ".validate": "$hari.matches(/^20[0-9][0-9]-[01][0-9]-[0-3][0-9]$/) && $id.matches(/^[0-2][0-9]-[0-5][0-9]-[0-5][0-9]_[A-Z0-9]{4}$/) && newData.isString() && newData.val().matches(/^[A-Za-z ]{3,20}, (HP|Komputer)$/)"
+        }
+      }
     }
   }
 }
