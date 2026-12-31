@@ -54,6 +54,7 @@ const SOUND = (() => {
     tabrak: t => { hiss(2000, t, .2, .4); tone(400, t, .25, .2, 'square', 100); },
     kosong: t => tone(150, t, .1, .1, 'square', 120),
     gas: t => tone(90, t, .35, .2, 'sawtooth', 240), rem: t => hiss(3200, t, .18, .2, 6), tembok: t => { tone(80, t, .25, .5, 'sine', 35); hiss(500, t, .18, .5, .5); },
+    kue: t => hiss(2600, t, .06, .2, 2), klakson: t => [0, .16].forEach(z => { tone(415, t + z, .13, .16, 'square'); tone(523, t + z, .13, .12, 'square'); }),
     pas: t => [988, 1319].forEach((f, i) => tone(f, t + i * .05, .12, .12, 'square')), tangkis: t => { tone(1500, t, .3, .2, 'triangle', 1450); hiss(4000, t, .1, .3, 3); },
     borgol: t => { tone(1900, t, .06, .15, 'square'); tone(1500, t + .08, .08, .15, 'square'); }, minum: t => [420, 520, 640].forEach((f, i) => tone(f, t + i * .09, .08, .16, 'sine', f * 1.4)), habis: t => tone(200, t, .15, .1, 'square', 130), tumpah: t => hiss(1200, t, .3, .3, 1.5),
     pamungkas: t => { tone(180, t, .45, .22, 'sawtooth', 1100); [523, 784, 1047].forEach((f, i) => tone(f, t + .1 + i * .08, .25, .12, 'square')); },

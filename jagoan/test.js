@@ -56,7 +56,7 @@ function route(c, o, x, list, wall = 0) {
   const hits = ev.filter(e => e.k === 'kena'); return { s, ev, hits, c: Math.max(0, ...hits.map(h => h.c)), lost: CH[o].hp - s.p[1].hp, nm: hits.map(h => h.c + (h.nm || '-')) };
 }
 // Combo utama: pembuka, isian, gasing, penutup. Kerusakannya terasa tetapi tidak lebih dari 45% darah.
-for (const [c, list, min] of [[0, ['dTT', 'T', 'fT', 'TTB'], 6], [4, ['bK', 'KKKK'], 4], [4, ['bK', 'KKK', 'fK'], 4], ...[1, 2, 3, 5, 6, 7, 8].map(c => [c, CH[c].combo, 4])]) {
+for (const [c, list, min] of [[0, ['dTT', 'T', 'fT', 'TTB'], 6], [4, ['bK', 'KKKK'], 4], [4, ['bK', 'KKK', 'fK'], 4], ...[1, 2, 3, 5, 6, 7, 8, 9].map(c => [c, CH[c].combo, 4])]) {
   const r = route(c, 1, 6000, list); console.log(CH[c].name, list.join(' '), r.nm.join(' '), r.lost); assert(r.c >= min && (c === 1 || r.ev.filter(e => e.gs).length === 1) && r.lost >= 20 && r.lost <= 45, 'combo utama');
 }
 for (let c = 0; c < CH.length; c++) for (const a of Object.keys(MV[c]).filter(k => MV[c][k].lift && !/^[suv]/.test(k))) for (const b of Object.keys(MV[c]).filter(k => !/^[suv]/.test(k))) { const r = route(c, 1, 5600, [a, b, b, b]); assert((r.c <= 10 || c === 8) && r.lost <= 62, CH[c].name + a + b + r.c + ' ' + r.lost); }
@@ -72,7 +72,7 @@ for (let c = 0; c < CH.length; c++) for (const a of Object.keys(MV[c]).filter(k 
 // Salam Binjai: empat kali tinju jadi Seribu Tinju, terus ditekan makin banyak, dan tidak punya tendangan.
 { const go = more => { const s = ready(8, 1, 6000), ev = run(s, 170, i => i < (more ? 110 : 24) && i % 6 < 3 ? TINJU : 0, KANAN); return ev.filter(e => e.k === 'kena').length; }; assert(go(0) >= 10 && go(1) > go(0) + 4, 'seribu tinju ' + go(0) + ' ' + go(1)); for (const k in MV[8]) if (/K$/.test(k)) assert(MV[8][k].diam, k); }
 { const s = ready(8, 1, 6000), ev = run(s, 40, i => i < 3 ? TENDANG : 0, i => i >= 1 && i < 4 ? TINJU : 0); assert(!has(ev, 'kena') && !has(ev, 'tahan'), 'elak'); }
-// Pak Hansip: Siaga menangkap pukulan, dan borgol bisa dilepas.
+// Pak Ded: Siaga menangkap pukulan, dan borgol bisa dilepas.
 { const s = ready(2, 1, 6000); Object.assign(s.p[0], { st: 'kuda', t: 3, seq: 's' }); const ev = run(s, 50, 0, tap(TENDANG)); assert(has(ev, 'tangkis') && s.p[0].hp === CH[2].hp && s.p[1].hp < CH[1].hp, 'siaga'); }
 { const go = lepas => { const s = ready(2, 1, 5600), ev = run(s, 110, i => i < 3 || (i > 8 && i % 8 < 3) ? BANTING : 0, i => lepas && i > 12 && i % 6 < 3 ? BANTING : 0); return [ev.filter(e => e.k === 'borgol').length, CH[1].hp - s.p[1].hp]; }; const a = go(0), b = go(1); assert(a[0] === 2 && b[0] < 2 && b[1] < a[1], 'borgol ' + a + ' ' + b); }
 // Mbak Jamu: melambungkan memberi botol, diminum menambah darah, ditumpahkan membuat yang lari terpeleset.
@@ -80,6 +80,9 @@ for (let c = 0; c < CH.length; c++) for (const a of Object.keys(MV[c]).filter(k 
 // Mang Bakso tetap maju, Bu Yayuk mengejar hitungan.
 { const s = ready(6, 1, 6400), ev = run(s, 40, perform(s, 'fT', 0), i => i >= 2 && i < 5 ? TINJU : 0); assert(ev.some(e => e.kebal) && s.p[1].hp < CH[1].hp, 'badan badak'); }
 { const s = ready(1, 0, 6000); let ev = [], q = 0; for (let i = 0; i < 60; i++) { const p = s.p[0], m = MOVE[p.st]; if (m && p.t === m.s + m.a && !s.stop) q = 3; step(s, i < 3 || q-- > 0 ? TINJU : 0, KANAN); ev.push(...s.ev); } assert(has(ev, 'pas'), 'hitungan'); }
+// Acek Kue Gunting: keempat kue keluar, tidak berurutan sama, dan yang dilempar tergantung keadaan (acak).
+{ const all = new Set(), first = new Set(); for (let w = 0; w < 24; w++) { const s = ready(9, 1, 30000); run(s, w); let last = ''; for (let k = 0; k < 5; k++) { s.p[0].meter = 100; s.shots = []; const e = run(s, 60, tap(JURUS)).find(e => e.k === 'kue'); assert(e && e.nm !== last, 'kue berulang'); last = e.nm; all.add(last); if (!k) first.add(last); } } assert.strictEqual(all.size, 4); assert(first.size >= 3, 'kue kurang acak'); }
+{ for (const [n, kue] of JAGOAN.KUE.entries()) { let ok = 0; for (let w = 0; w < 60 && !ok; w++) { const s = ready(9, 1, 20000); run(s, w); const ev = run(s, 90, tap(JURUS), KANAN); ok = ev.some(e => e.k === 'kena' && e.nm === kue.nama); } assert(ok, kue.nama + ' tidak pernah kena'); } }
 // Kuda-kuda: tidak menahan serangan, selesai sendiri.
 { const s = ready(4, 1, 30000); run(s, 30, perform(s, 'bT', 0)); assert.strictEqual(s.p[0].st, 'kuda'); run(s, 80); assert.strictEqual(s.p[0].st, 'diam'); }
 { const s = ready(); run(s, 60 * 60 + 5); assert.deepStrictEqual([s.phase, ...s.wins], ['usai', 1, 1]); } // waktu habis, seri
@@ -94,12 +97,12 @@ for (const len of LEN) for (const win of WINS) {
 {
   globalThis.matchMedia = () => ({ matches: false }); require('./gerak.js'); require('./gerak2.js');
   const SCENE = new Function(require('fs').readFileSync(__dirname + '/scene.js', 'utf8') + ';return SCENE')();
-  const look = new Map(), body = (q, r) => GERAK.LIMB.reduce((n, k) => n + Math.hypot(q[k][0] - r[k][0], q[k][1] - r[k][1]), 0) + Math.abs(q.hip - r.hip) + Math.abs(q.al - r.al) * 25 + (q.h > .5 ? Math.abs(q.tx - r.tx) + Math.abs(q.ty - r.ty) : 0);
+  const look = new Map(), body = (q, r) => GERAK.LIMB.reduce((n, k) => n + Math.hypot(q[k][0] - r[k][0], q[k][1] - r[k][1]), 0) + Math.abs(q.hip - r.hip) + Math.abs(q.al - r.al) * 25 + Math.abs(q.rot - r.rot) * 60 + Math.abs(q.up - r.up) + Math.abs(q.ex - r.ex) * 25 + (q.h > .5 ? Math.abs(q.tx - r.tx) + Math.abs(q.ty - r.ty) : 0);
   for (const st in MOVE) { const m = MOVE[st], ch = parseInt(st) || 0, p = t => ({ st, t, x: 0, y: 0, ch, dir: 1, isi: 0 });
     assert(GERAK.ANIM[m.anim], st + ' belum digambar: ' + m.anim); assert(body(SCENE.pose(p(m.s), {}, 1), SCENE.pose({ ...p(0), st: 'diam' }, {}, 1)) > (m.diam ? 25 : 50), st + ' terlalu mirip sikap diam');
     if (/^\d/.test(st)) look.set(m.anim, SCENE.pose(p(m.s), {}, 1));
     let q = SCENE.pose(p(0), {}, 1); for (let t = .5; t < m.s + m.a + m.r; t += .5) { const r = SCENE.pose(p(t), {}, 1); for (const k of GERAK.LIMB) assert(r[k].every(Number.isFinite) && Math.hypot(r[k][0] - q[k][0], r[k][1] - q[k][1]) < 44, st + ' melompat di ' + t + ' ' + k); q = r; }
-    if (/K$|gU/.test(st) && !m.diam && !['2dK', '7dK'].includes(st) && SCENE.pose(p(m.s), {}, 1).h < .5) for (const late of [0, 8, m.s + m.a + 4]) { SCENE.reset(); let n = 0; for (let t = late; t < m.s + m.a + m.r; t++) { const a = p(t), v = SCENE.show(0, a, t, 1); const r = SCENE.pose({ ...a, t: v }, {}, 1); if (Math.max(r.ff[0], r.fb[0]) >= 50 || Math.max(r.ff[1], r.fb[1]) > 28) n++; } assert(n >= (late > m.s ? 2 : 4), st + ' kakinya tidak keluar, terlambat ' + late + ': ' + n); }
+    if (/K$|gU/.test(st) && !m.diam && !['2dK', '7dK', '9fK', '9sK'].includes(st) && SCENE.pose(p(m.s), {}, 1).h < .5) for (const late of [0, 8, m.s + m.a + 4]) { SCENE.reset(); let n = 0; for (let t = late; t < m.s + m.a + m.r; t++) { const a = p(t), v = SCENE.show(0, a, t, 1); const r = SCENE.pose({ ...a, t: v }, {}, 1); if (Math.max(r.ff[0], r.fb[0]) >= 50 || Math.max(r.ff[1], r.fb[1]) > 28) n++; } assert(n >= (late > m.s ? 2 : 4), st + ' kakinya tidak keluar, terlambat ' + late + ': ' + n); }
   }
   // Semua jagoan tidak berbagi gerakan dengan siapa pun, dan tiap gerakannya berbeda saat kena.
   for (let c = 0; c < CH.length; c++) { const mine = new Set(Object.values(MV[c]).map(m => m.anim)); assert(mine.size >= 15, CH[c].name + ' ' + mine.size); MV.forEach((l, o) => { if (o !== c) for (const k in l) assert(!mine.has(l[k].anim), l[k].anim); }); }

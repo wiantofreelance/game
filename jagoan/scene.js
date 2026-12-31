@@ -4,15 +4,16 @@ const SCENE = (() => {
   const LOOK = [
     { skin: '#b97445', dark: '#8f5530', top: '#fff6e0', trim: '#d9412c', pants: '#2f4a86', shoe: '#d9412c' },
     { skin: '#d99a6c', dark: '#a9683f', top: '#e0457b', trim: '#ffc93c', pants: '#7b2a62', shoe: '#fff6e0' },
-    { skin: '#c4855a', dark: '#8f5a37', top: '#4d7a3a', trim: '#ffc93c', pants: '#35552a', shoe: '#24131f' },
+    { skin: '#c4855a', dark: '#8f5a37', top: '#2b2935', trim: '#c9d2d6', pants: '#201e29', shoe: '#4a4757' },
     { skin: '#8f5530', dark: '#6b3c20', top: '#f08a24', trim: '#2fb7c4', pants: '#fff1c9', shoe: '#7b3fa0' },
     { skin: '#c98a5b', dark: '#9a6038', top: '#17808c', trim: '#ffe14d', pants: '#3b3f52', shoe: '#e9e2d2' },
     { skin: '#e0a878', dark: '#b27848', top: '#2f9e6b', trim: '#ffc93c', pants: '#7a4326', shoe: '#d9412c' },
     { skin: '#a9683f', dark: '#7d4828', top: '#f4efe2', trim: '#c8321f', pants: '#5a4a7a', shoe: '#2fb7c4' },
     { skin: '#bd8157', dark: '#8f5a37', top: '#2b2438', trim: '#d9412c', pants: '#2b2438', shoe: '#c98f4a' },
-    { skin: '#c08a5c', dark: '#91613b', top: '#241f33', trim: '#ffc93c', pants: '#7b3fa0', shoe: '#f4efe2' }
+    { skin: '#c08a5c', dark: '#91613b', top: '#241f33', trim: '#ffc93c', pants: '#7b3fa0', shoe: '#f4efe2' },
+    { skin: '#e2b184', dark: '#b27f55', top: '#f7f3e6', trim: '#d9301f', pants: '#3f6a96', shoe: '#2f9e6b' }
   ];
-  const KAIN = { 0: ['#d9412c', '#fff6e0', '#7d1f2a'], 5: ['#e0457b', '#ffc93c', '#9a2454'], 6: ['#ffd866', '#fff1c9', '#e0a83a'] };
+  const KAIN = { 0: ['#d9412c', '#fff6e0', '#7d1f2a'], 5: ['#e0457b', '#ffc93c', '#9a2454'], 6: ['#ffd866', '#fff1c9', '#e0a83a'], 9: ['#fbf8ee', '#6cae54', '#dcd5c0'] };
   const lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const { P, k: key, gaya, jalur, gerakan, LIMB, KEYS, mix, smooth } = GERAK;
 
@@ -27,7 +28,7 @@ const SCENE = (() => {
     h.v = Math.min(t, h.v + frames * 2.4); if (t - h.v < .02 || t < h.v) h.v = t; return h.v;
   }
   const JATUH = { 0: [[-4, 60], [-24, 66], [14, 0], [-16, 0], { hip: 34, lean: .5, hx: -4 }], 1: [[14, 58], [6, 54], [20, 0], [-14, 0], { hip: 42, lean: .62, hd: .3, hx: -9 }], 2: [[-14, 70], [-32, 86], [20, 0], [-12, 0], { hip: 46, lean: -.5, hd: -.5, hx: -5 }] };
-  function pose(p, s, sec) { const q = pose0(p, s, sec); if (!q.al && !JAGOAN.MOVE[p.st]) { q.al = { 2: 1.1, 6: .8, 7: -.6 }[p.ch] || 0; } return q; }
+  function pose(p, s, sec) { const q = pose0(p, s, sec); if (!q.al && !JAGOAN.MOVE[p.st]) { q.al = { 2: 1.1, 6: .8, 7: -.6, 9: .5 }[p.ch] || 0; } return q; }
   function pose0(p, s, sec) {
     const t = p.t, m = JAGOAN.MOVE[p.st], bob = Math.sin(sec * 6 + p.x / 9000) * 1.6;
     if (m) return gerakan(m, p.ch, t, sec, m.isi && t < m.s ? p.isi : 0);
@@ -118,10 +119,11 @@ const SCENE = (() => {
     if (ch === 3) c.restore();
     if (ch === 8) for (const [x, y, r] of [[-15, -12, 10], [-17, -1, 7], [-9, -21, 10]]) blob(c, x, y, r, r, '#e8b44a', 2);
     if (ch === 1) blob(c, -13, -27, 11, 11, '#3a2430');
-    blob(c, 0, 0, 20, 22, L.skin); blob(c, -13, 3, 5, 6, L.dark, 2);
+    if (ch === 2) path(c, 'M-15-22H16Q21-22 21-17V15Q21 23 13 23H-11Q-20 23-20 15V-17Q-20-22-15-22Z', L.skin, 2.5); else blob(c, 0, 0, 20, 22, L.skin); blob(c, -13, 3, 5, 6, L.dark, 2);
     if (ch === 0) { path(c, 'M-20-4Q-20-14-14-18H16Q19-12 19-8Q0-14-20-4Z', '#24131f'); path(c, 'M-17-13-14-31Q2-36 16-29L18-12Q0-19-17-13Z', '#24131f', 2); path(c, 'M-15-18Q2-24 17-17', null, 2.5, L.trim); }
     if (ch === 1) { path(c, 'M-20 2Q-24-24 0-24 18-24 19-9 6-17-6-14-14-10-20 2Z', '#3a2430', 2); path(c, 'M-20-9Q0-18 19-10', null, 5, L.trim); }
-    if (ch === 2) { path(c, 'M-21-6Q-21-29 1-29 21-29 21-8Q0-15-21-6Z', '#35552a', 2.5); path(c, 'M18-9 29-6', null, 5); path(c, 'M3-24 5-19 10-19 6-16 8-11 3-14-2-11 0-16-4-19 1-19Z', L.trim); }
+    if (ch === 2) { path(c, 'M-23 5V-17L-21-25-14-24-10-29-3-26 3-30 9-26 16-28 19-23 24-20V-10L17-14 11-11 5-14-2-11-9-13-13-7-16 5Z', '#f3f0e8', 2.5); path(c, 'M-16-19-10-23M-6-18 1-23M6-19 13-23M-19-9-17-13', null, 1.7, '#b9b2a4'); }
+    if (ch === 9) { path(c, 'M-20 5Q-24-10-19-13H-9L-12 4Z', '#4a4148', 2); path(c, 'M-21-9Q-22-30 0-31 19-31 20-12 0-17-21-9Z', '#d9301f', 2.5); path(c, 'M12-16Q27-19 33-10 22-9 12-11Z', '#b3211a', 2.5); path(c, 'M-2-30Q-4-22-2-15', null, 1.8, '#8f1a14'); blob(c, 0, -31, 2.4, 2, '#b3211a', 1.5); }
     if (ch === 3) path(c, 'M-19-5Q-10-17 18-13 8-24-6-22-18-18-19-5Z', '#34201c');
     if (ch === 4) { path(c, 'M-23 8Q-28-31 0-32 25-31 23-9L18-11Q2-16-9-9L-11 11Z', L.top, 2.5); path(c, 'M-22-13Q0-27 22-15', null, 4, L.trim); path(c, 'M3-24Q24-27 29-13L20-11Q14-17 2-16Z', '#bfe9ee', 2); path(c, 'M-10 9Q-4 20 5 21', null, 3); }
     if (ch === 5) { path(c, 'M-20 3Q-25-24 0-24 19-24 19-8 8-18-3-18-14-12-20 3Z', '#24131f', 2); blob(c, -19, -13, 9, 11, '#24131f', 2); for (const [x, y] of [[-19, -25], [-25, -20], [-14, -20]]) blob(c, x, y, 4, 4, '#fff6e0', 1.2); blob(c, -19, -21, 2.6, 2.6, L.trim, 0); }
@@ -141,6 +143,7 @@ const SCENE = (() => {
     if (ch === 5) { blob(c, -2, 9, 4, 3, '#ee8f74', 0); blob(c, -13, 10, 2.5, 2.5, L.trim, 1); blob(c, 14, 7, 1.2, 1.2, INK, 0); }
     if (ch === 6) { path(c, 'M10 9Q18 5 24 9M10 9Q3 6-3 10', null, 3); path(c, 'M4 20 9 25 13 20', INK); }
     if (ch === 7) { path(c, 'M10 8Q20 5 21 13 16 12 10 10 4 13-3 13 0 6 10 8Z', '#efe9dc', 2); path(c, 'M-4 17Q8 24 17 16L10 40Q0 34-4 17Z', '#efe9dc', 2); path(c, 'M1-9Q6-13 9-9M13-9Q17-12 21-9', null, 4, '#efe9dc'); }
+    if (ch === 9) { path(c, 'M2 9Q0 13 2 17M17 8Q20 12 18 16', null, 1.8, L.dark); blob(c, -2, 9, 4, 3, '#ec9c78', 0); }
     if (ch === 8) { path(c, 'M7 2 16 6M8 7 15 1', null, 3, '#fff6e0'); path(c, 'M2 20Q8 24 14 19', null, 2.4, L.dark); if (mood === 'marah' || mood === 'senang') path(c, 'M8 13H11V16H8Z', '#5a1712'); }
     if (ch === 1) { blob(c, -2, 9, 4, 3, '#e58a72', 0); path(c, 'M-13 10V16', null, 3, L.trim); }
   }
@@ -149,7 +152,8 @@ const SCENE = (() => {
     path(c, `M${-14 * w} 38Q${-17 * w} 8-9 2H11Q${19 * w} 12 ${15 * w} 40Q0 46 ${-14 * w} 38Z`, L.top, 2.5);
     if (ch === 0) { path(c, 'M-4 2Q2 12 8 2Z', L.skin, 2); path(c, 'M-15 35Q0 42 16 36', null, 5, L.trim); if (!bare) { path(c, 'M-12 6Q8 18 15 34L8 40Q-2 20-14 15Z', L.trim, 2); path(c, 'M-4 13-8 19M6 23 1 28', null, 2.2, '#fff6e0'); } }
     if (ch === 1) { path(c, 'M-10 8-11 38M12 10 13 38', null, 4, '#fff6e0'); path(c, 'M-5 3 4 20 10 3', null, 2.2); blob(c, 5, 21, 4.5, 4, L.trim, 2); }
-    if (ch === 2) { path(c, 'M2 4 3 40', null, 2); path(c, 'M7 12H15V20H7Z', '#5f9148', 1.8); path(c, 'M-17 33Q0 40 19 33', null, 6, INK); path(c, 'M2 32H9V38H2Z', L.trim); path(c, 'M-10 4Q4 16 18 28', null, 3, '#e9e2d2'); }
+    if (ch === 2) { path(c, 'M-8 2 3 13 12 2 8 0H-5Z', '#3f3c4c', 2); path(c, 'M3 13 4 34', null, 2, '#55516a'); for (const y of [18, 25]) blob(c, 6, y, 1.7, 1.7, L.trim, 0); path(c, 'M-12 14H-5V22H-12Z', '#3a3746', 1.6); path(c, 'M-17 33Q0 40 19 33', null, 6, INK); path(c, 'M1 32H9V38H1Z', L.trim, 1.5); }
+    if (ch === 9) { path(c, 'M-6 2Q3 16 11 2Z', L.skin, 2); path(c, 'M-11 3-6 1Q-3 18-6 27L-13 26Q-11 14-11 3Z', '#8fd0e8', 2); path(c, 'M-12 21-7 22', null, 1.8, '#fff'); path(c, 'M-15 33Q0 40 16 34', null, 4, '#5b3324'); path(c, 'M2 30H15V41H2Z', '#5b3324', 2); path(c, 'M2 34H15', null, 1.6, '#ffc93c'); }
     if (ch === 4) { path(c, 'M3 3 4 40', null, 2); path(c, 'M-15 24Q0 30 16 25', null, 5, L.trim); path(c, 'M-12 6-6 22M13 6 12 22', null, 3.5, L.trim); blob(c, 10, 14, 3.5, 3.5, '#fff', 1.5); }
     if (ch === 5) { path(c, 'M-5 2Q3 14 10 2Z', L.skin, 2); if (!bare) { path(c, 'M-11 5Q4 18 15 36L9 41Q-3 22-14 14Z', '#e0457b', 2); path(c, 'M-6 13-2 17M2 20 6 25', null, 2, L.trim); } path(c, 'M-14 36Q0 43 15 37', null, 5, L.trim); }
     if (ch === 6) { path(c, 'M-8 2Q3 18 13 2Z', L.skin, 2); path(c, 'M-15 22Q3 28 18 22L17 41Q0 46-17 40Z', L.trim, 2); path(c, 'M-16 2-6 1-7 24-15 22Z', '#8fd0e8', 2); path(c, 'M-14 8H-8M-14 14H-8', null, 1.6, '#fff'); }
@@ -157,10 +161,23 @@ const SCENE = (() => {
     if (ch === 8) { path(c, 'M-4 2 4 32 11 2Z', L.skin, 2); path(c, 'M-4 2 4 32M11 2 4 32', null, 3.5, L.trim); path(c, 'M-14 33Q0 40 15 34', null, 7, L.trim); path(c, 'M-10 14-12 24M12 14 13 25', null, 2, '#5d4c80'); }
     if (ch === 3) { path(c, 'M-3 2 4 24 10 2Z', L.skin, 2); path(c, 'M2 8Q5 14 8 8', null, 1.8, L.trim); for (const [x, y] of [[-8, 14], [-6, 30], [10, 30], [12, 16], [2, 34]]) { blob(c, x, y, 3.4, 3.4, '#fff1c9', 0); blob(c, x, y, 1.3, 1.3, L.trim, 0); } }
   }
+  // Gerobak motor kue gunting: motor bebek dengan kotak kaca di belakang. Titik nol di tanah, tengah motor.
+  function gerobak(c, spin) {
+    const wheel = x => { blob(c, x, -13, 13, 13, '#2c2833', 3); blob(c, x, -13, 7.5, 7.5, '#c9d2d6', 1.5); for (let n = 0; n < 3; n++) { const g = spin + n * 1.05; path(c, `M${(x - Math.cos(g) * 7).toFixed(0)} ${(-13 - Math.sin(g) * 7).toFixed(0)}L${(x + Math.cos(g) * 7).toFixed(0)} ${(-13 + Math.sin(g) * 7).toFixed(0)}`, null, 1.4); } };
+    path(c, 'M-50-24H-20L-4-16', null, 6); wheel(-36); wheel(44);
+    path(c, 'M44-13 33-56', null, 8); path(c, 'M44-13 33-56', null, 4, '#b9c4cc'); path(c, 'M22-58 38-64', null, 5.5); path(c, 'M33-56Q41-55 42-47L35-44Z', '#ffe38a', 2);
+    path(c, 'M34-52Q30-26 14-22H-8Q-22-24-26-34L-22-42H2Q8-26 16-28 24-34 27-54Z', '#d9301f', 2.5); path(c, 'M-26-41Q-12-47 4-42L2-37H-24Z', '#2c2833', 2); path(c, 'M31-19Q44-33 57-20', null, 5, '#d9301f'); path(c, 'M-34-10H-58', null, 6); path(c, 'M-34-10H-56', null, 3, '#b9c4cc');
+    path(c, 'M-76-76H-24V-36H-76Z', '#dff1f3', 2.8); path(c, 'M-76-49H-24V-36H-76Z', '#d9301f', 2.2); path(c, 'M-81-84H-19L-23-75H-77Z', '#d9301f', 2.5);
+    for (const [x, y, r] of [[-68, -54, 5], [-59, -55, 5.5], [-49, -54, 5]]) blob(c, x, y, r, r - 1, '#8a4d2a', 1.5); path(c, 'M-43-59H-36V-50H-43Z', '#b87333', 1.5); path(c, 'M-34-58H-27V-50H-34Z', '#f7f3e6', 1.5); path(c, 'M-72-62-66-70M-68-60-60-71', null, 2, '#fff');
+    c.fillStyle = '#fff1c9'; c.font = '400 7px "Bowlby One",sans-serif'; c.textAlign = 'center'; c.fillText('KUE GUNTING', -50, -40);
+  }
+  const RIDE = { v: 0 };
   // Benda di tangan: pentungan dan senter, botol jamu, sendok kuah dan tutup dandang, tongkat, sarung tinju, peluit.
   function alat(c, ch, q, back) {
     if (ch === 8) { blob(c, 1, 0, 13, 12, '#ffc93c'); path(c, 'M-13-6-7-7-7 7-13 6Z', '#d9412c', 2); path(c, 'M-2-6Q6-8 9-2', null, 2.4, '#fff1c9'); return true; }
+    if (ch === 9 && back) return false;
     c.save(); c.rotate(-(back ? q.a2 : q.al));
+    if (ch === 9 && q.h < .3 && q.ex < .75) for (const z of [1, -1]) { c.save(); c.translate(9, 0); c.rotate(z * q.a2 * .5); path(c, `M0 0 34 ${-z * 2} 32 ${z * 3} 0 ${z * 4}Z`, '#d5dde1', 2.2); path(c, `M0 0-9 ${z * 5}`, null, 5, '#d9301f'); c.beginPath(); c.ellipse(-13, z * 7, 6, 4.5, z * .5, 0, 7); c.lineWidth = 5.5; c.strokeStyle = INK; c.stroke(); c.lineWidth = 2.6; c.strokeStyle = '#d9301f'; c.stroke(); c.restore(); }
     if (ch === 2 && back) { if (q.ex > .3) { c.globalAlpha = .5 * q.ex; path(c, 'M16-5 118-44V44L16 5Z', '#fff1a8'); c.globalAlpha = 1; } path(c, 'M-7-4H10L16-7V7L10 4H-7Z', '#8a93a8', 2.2); path(c, 'M16-6V6', null, 4, '#fff1a8'); }
     if (ch === 2 && !back) { path(c, 'M-9 0H40', null, 11); path(c, 'M-9 0H40', null, 6.5, '#a5622f'); path(c, 'M-6 0H4', null, 6.5, '#3b2a22'); path(c, 'M31 0H33', null, 6.5, '#ffc93c'); }
     if (ch === 6 && back) { c.scale(.62, 1); blob(c, 5, 0, 19, 20, '#b9c4cc', 2.6); blob(c, 5, 0, 12, 13, '#dfe7ea', 1.5); blob(c, 8, 0, 4, 4, INK, 0); }
@@ -173,6 +190,7 @@ const SCENE = (() => {
   function body(c, ch, q, mood) {
     const L = LOOK[ch], flare = ch === 3 ? 13 : ch === 2 ? 12 : 10;
     c.save(); c.translate(0, -q.up - 50); c.rotate(q.rot); c.translate(0, 50);
+    if (ch === 9 && q.ex > .05) { c.save(); c.globalAlpha *= Math.min(1, q.ex * 1.3); c.translate((1 - q.ex) * -70, 0); gerobak(c, RIDE.v); c.restore(); }
     const hip = -q.hip, sx = Math.sin(q.lean), sy = Math.cos(q.lean), nx = q.hx + sx * 40, ny = hip - sy * 40, fx = nx + 2 + q.tw * 7, bx = nx - sx * 6 + 1 - q.tw * 7;
     const foot = ([x, y]) => { c.save(); c.translate(x, -y); c.rotate(-.95 * smooth((y - 22) / 42)); path(c, 'M-7-5Q-7-10 0-10L12-6Q17-4 16 0H-7Z', L.shoe, 2.5); if (ch === 0) path(c, 'M-2-10 4-3 9-7', null, 2, '#fff6e0'); c.restore(); };
     const leg = (x, f, w) => { limb(c, q.hx + x, hip, f[0], -f[1] - 6, Math.max(28, Math.hypot(f[0] - q.hx - x, f[1] + 6 - q.hip) / 2), -1, w, L.pants); foot(f); };
@@ -189,15 +207,25 @@ const SCENE = (() => {
     const lx = lerp(nx - 9, q.hf[0], q.h), ly = lerp(ny + 5, -q.hf[1], q.h) + 50, cr = Math.cos(q.rot), sr = Math.sin(q.rot);
     return [cr * lx - sr * ly, -(sr * lx + cr * ly - 50 - q.up)];
   }
+  // Uyen, Chai Thao Koe, Pokpia, Chee Chong Fan
+  function kue(c, k) {
+    if (k === 0) { for (let n = 0; n < 22; n++) { const g = n * .2856, l = 17 + n % 3 * 2; path(c, `M${(Math.cos(g) * 10).toFixed(1)} ${(Math.sin(g) * 10).toFixed(1)}Q${(Math.cos(g + .1) * 15).toFixed(1)} ${(Math.sin(g + .1) * 15).toFixed(1)} ${(Math.cos(g + .25) * l).toFixed(1)} ${(Math.sin(g + .25) * l).toFixed(1)}`, null, 2.6, n % 2 ? '#5f3218' : '#a0602c'); } blob(c, 0, 0, 13, 13, '#8a4d2a', 2); path(c, 'M-8-4Q-3-9 3-6M-6 4Q1 0 8 4M-2 9Q3 6 7 8M2-2Q6-5 9-2', null, 1.8, '#c98f4a'); }
+    else if (k === 1) { path(c, 'M-16-11Q0-13 16-11 18 0 16 11 0 13-16 11-18 0-16-11Z', '#a8642f', 2.8); path(c, 'M-12-7H12V7H-12Z', '#c4843f'); for (const [x, y] of [[-7, -3], [2, 3], [8, -4], [-3, 5], [4, -5]]) blob(c, x, y, 1.7, 1.4, '#7b4220', 0); }
+    else if (k === 2) { path(c, 'M-17-7Q-20 0-17 7H14Q20 6 20 0T14-7Z', '#d98e35', 2.6); blob(c, 15, 0, 4.5, 7, '#f0bf6a', 2); path(c, 'M15-3Q18 0 15 3', null, 1.5, '#8a4d2a'); path(c, 'M-12-3H6M-9 3H9', null, 2, '#f4c573'); }
+    else { path(c, 'M-18-7Q-10-11-2-8 8-11 18-7 20 0 18 7 8 11 0 8-10 11-18 7-20 0-18-7Z', '#fdfaf0', 2.6); path(c, 'M-14-1Q-4-5 4-1T16-1M-13 4Q0 1 13 4', null, 1.6, '#d2cab4'); for (const [x, y] of [[-8, -4], [3, 4], [9, -4]]) path(c, `M${x} ${y}h4`, null, 2.2, '#6cae54'); }
+  }
   function shot(c, b, sec) {
     const r = b.r / 100;
     if (b.licin) { c.globalAlpha = Math.min(1, (360 - b.t) / 40); blob(c, 0, 1, 30, 6, '#e0a83a', 2); blob(c, -8, 0, 9, 2, '#ffe38a', 0); c.globalAlpha = 1; return; }
+    if (b.ch === 9 && b.big) c.translate(0, b.y / 100 - r); // gerobak melaju di tanah
     if (b.big) { for (let i = 3; i > 0; i--) { c.globalAlpha = .22; blob(c, -Math.sign(b.vx) * i * 16, 0, r * (1.15 - i * .14), r * (1.15 - i * .14), i % 2 ? '#ffc93c' : '#ff7a59', 0); } c.globalAlpha = .55; blob(c, 0, 0, r + Math.sin(sec * 30) * 4, r + Math.sin(sec * 30) * 4, '#ffe38a', 0); c.globalAlpha = 1; }
+    if (b.ch === 9 && b.big) { c.translate(0, r); c.scale(Math.sign(b.vx) * .95, .95); gerobak(c, b.t * .4); return; }
     c.scale(r / 16, r / 16);
     if (b.ch === 1) for (let i = 1; i < 4; i++) { c.globalAlpha = .7 - i * .17; path(c, `M${-Math.sign(b.vx) * i * 12}-${8 + i * 4}q${Math.sign(b.vx) * 9} ${8 + i * 4} 0 ${16 + i * 8}`, null, 3.5, '#fff1c9'); } c.globalAlpha = 1;
     if (b.ch === 1) { c.scale(Math.sign(b.vx), 1); path(c, 'M0-11H18V-2H10A11 11 0 1 1 0-11Z', '#ffc93c', 2.5); blob(c, 0, 1, 4, 4, INK, 0); return; }
     c.rotate(b.t * .32 * Math.sign(b.vx));
-    if (b.ch === 0) { path(c, 'M-15-6Q-6-10 4-8 16-9 16 0T4 8Q-6 10-15 6-18 0-15-6Z', '#d9412c', 2.5); path(c, 'M9 0-2-7M9 0-2 7', null, 3.5, '#fff6e0'); }
+    if (b.ch === 9) kue(c, b.kue);
+    else if (b.ch === 0) { path(c, 'M-15-6Q-6-10 4-8 16-9 16 0T4 8Q-6 10-15 6-18 0-15-6Z', '#d9412c', 2.5); path(c, 'M9 0-2-7M9 0-2 7', null, 3.5, '#fff6e0'); }
     else if (b.ch === 2) { blob(c, 0, 0, 16, 16, '#b0713a', 3); blob(c, 0, 0, 10, 10, '#e2ab6b', 2); path(c, 'M-7 0H7', null, 4.5); }
     else if (b.ch === 4) { path(c, 'M-15 9Q-19-15 1-16 18-15 15 3L4 0Q-4 0-5 10Z', '#17808c', 3); path(c, 'M-14-5Q0-15 14-6', null, 3.5, '#ffe14d'); path(c, 'M3-9Q17-9 17 2L5-1Z', '#bfe9ee', 2); }
     else if (b.ch === 5) { path(c, 'M-4-17H4V-8Q9-5 9 1V16H-9V1Q-9-5-4-8Z', '#d99a2b', 2.5); path(c, 'M-7 3H7V11H-7Z', '#fff6e0', 1.5); path(c, 'M-4-17H4V-13H-4Z', '#2f9e6b', 2); }
@@ -259,6 +287,7 @@ const SCENE = (() => {
     if (e.k === 'tembok') { bits.push({ k: 'bintang', x, y, r: 34, life: .3, t: 0 }); burst(x, y, 14, ['#b9a4b8', '#fff', '#ffc93c'], 210); shake = 9; }
     if (e.k === 'gas' || e.k === 'rem') { const d = Math.sign(s.p[e.w].dir); for (let i = 0; i < 4; i++) bits.push({ k: 'asap', x: x - d * 22, y: 8, vx: -d * (30 + i * 22), vy: 26 + i * 8, r: 6 + i * 2, life: .5, t: 0 }); }
     const say = (text, color) => { bits = bits.filter(b => b.k !== 'teks'); bits.push({ k: 'teks', x: s.p[e.w].x / 100, y: 150, text, life: 1, t: 0 }); if (color) burst(s.p[e.w].x / 100, 80, 12, color, 150); };
+    if (e.k === 'kue') say(e.nm); if (e.k === 'klakson') for (const r of [30, 48, 66]) bits.push({ k: 'tameng', x: x + s.p[e.w].dir * 40, y: 62, r, life: .35, t: 0 });
     if (e.k === 'pas') { burst(x, 70, 9, ['#fff', '#ffe38a', '#ff8fb8'], 170); bits.push({ k: 'pusar', x, y: 60, r: 40, life: .3, t: 0 }); }
     if (e.k === 'tangkis') { bits.push({ k: 'tameng', x, y, r: 44, life: .35, t: 0 }); say('Ditangkis!', ['#8fe3ec', '#fff']); shake = 5; }
     if (e.k === 'borgol') { say('Borgol ×' + (e.n + 1), ['#fff', '#b9c4cc']); shake = 4; }
@@ -321,12 +350,12 @@ const SCENE = (() => {
         }
         if (p.st === 'pamungkas' && p.t < 14) { c.globalAlpha = .5; blob(c, 0, -62, 58 + Math.sin(sec * 30) * 6, 76, '#ffc93c', 0); c.globalAlpha = 1; }
         c.save(); if (p.inv && Math.floor(sec * 16) % 2) c.globalAlpha = .55; c.scale(turn, 1); const hang = body(c, p.ch, q, mood);
-        if (p.ch === 6 && q.h < .3) cloth[i] = null; else if (KAIN[p.ch]) { const X = p.x / 100, Y = p.y / 100, tip = [X + turn * q.tx, Y + q.ty], C = sway(i, X + turn * hang[0], Y + hang[1], tip, q, p.dir, dt); sarung(c, C, q.w, (x, y) => [(x - X) / turn, Y - y], KAIN[p.ch]); }
+        RIDE.v = -turn * p.dir * p.x / 1300 + sec * 4; if ((p.ch === 6 || p.ch === 9) && q.h < .3) cloth[i] = null; else if (KAIN[p.ch]) { const X = p.x / 100, Y = p.y / 100, tip = [X + turn * q.tx, Y + q.ty], C = sway(i, X + turn * hang[0], Y + hang[1], tip, q, p.dir, dt); sarung(c, C, q.w, (x, y) => [(x - X) / turn, Y - y], KAIN[p.ch]); }
         if (m && m.ulang && p.t > m.s && p.t < m.s + m.a) for (let n = 0; n < 7; n++) { const z = Math.floor(sec * 24) + n * 7, g = Math.sin(z * 12.9) * 43758.5, h = g - Math.floor(g), v = Math.sin(z * 7.3) * .5 + .5; c.globalAlpha = .28 + h * .4; c.save(); c.translate(38 + h * 48, -62 - v * 56 - (foe.y > 1500 ? Math.min(58, foe.y / 100 * .7) : 0)); alat(c, 8, q); c.restore(); } c.globalAlpha = 1;
-        if (m && !m.anim.endsWith('U') && !still.matches) { const u = GERAK.phase(m, p.t); if (u > .6 && u < 1.8 && !s.stop && !m.diam && !m.ulang && q.h < .5) { const e = /K$/.test(p.st) ? q.ff : p.ch === 2 || p.ch === 6 || p.ch === 7 ? [q.hf[0] + Math.cos(q.al) * 40, q.hf[1] + Math.sin(q.al) * 40] : q.hf; T.push({ x: p.x / 100 + p.dir * e[0], y: p.y / 100 + e[1] + (e === q.ff ? 6 : 0) + q.up, a: 0 }); } }
+        if (m && !m.anim.endsWith('U') && !still.matches) { const u = GERAK.phase(m, p.t); if (u > .6 && u < 1.8 && !s.stop && !m.diam && !m.ulang && q.h < .5 && !(p.ch === 9 && q.ex > .5)) { const e = /K$/.test(p.st) ? q.ff : p.ch === 2 || p.ch === 6 || p.ch === 7 || p.ch === 9 ? [q.hf[0] + Math.cos(q.al) * 40, q.hf[1] + Math.sin(q.al) * 40] : q.hf; T.push({ x: p.x / 100 + p.dir * e[0], y: p.y / 100 + e[1] + (e === q.ff ? 6 : 0) + q.up, a: 0 }); } }
         c.restore();
         if (p.st === 'pecah') for (let j = 0; j < 3; j++) { const g = sec * 5 + j * 2.1; path(c, `M${Math.cos(g) * 24} ${-146 + Math.sin(g) * 6}l2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1z`, '#ffc93c', 1.5); }
-        if (tag && tag[i]) { c.font = '800 13px "Nunito Sans",sans-serif'; c.textAlign = 'center'; const y = [-172, -178, -172, -196, -172, -170, -170, -150, -172][p.ch], tw = c.measureText(tag[i]).width + 14; c.fillStyle = i ? '#d9412c' : '#17808c'; c.beginPath(); c.roundRect(-tw / 2, y - 13, tw, 19, 6); c.fill(); c.beginPath(); c.moveTo(-5, y + 5); c.lineTo(5, y + 5); c.lineTo(0, y + 12); c.fill(); c.fillStyle = '#fff'; c.fillText(tag[i], 0, y + 1); }
+        if (tag && tag[i]) { c.font = '800 13px "Nunito Sans",sans-serif'; c.textAlign = 'center'; const y = [-172, -178, -172, -196, -172, -170, -170, -150, -172, -172][p.ch], tw = c.measureText(tag[i]).width + 14; c.fillStyle = i ? '#d9412c' : '#17808c'; c.beginPath(); c.roundRect(-tw / 2, y - 13, tw, 19, 6); c.fill(); c.beginPath(); c.moveTo(-5, y + 5); c.lineTo(5, y + 5); c.lineTo(0, y + 12); c.fill(); c.fillStyle = '#fff'; c.fillText(tag[i], 0, y + 1); }
       });
     }
     for (const b of s.shots) at((b.x - (b.t ? b.vx * (1 - al) : 0)) / 100, b.y / 100, () => shot(c, b, sec));
@@ -347,7 +376,7 @@ const SCENE = (() => {
     }
   }
   // Satu pose tanpa permainan, untuk gambar pilihan karakter dan untuk memeriksa gerakan.
-  function still1(c, ch, q, mood) { const hang = body(c, ch, q, mood); if (KAIN[ch] && (ch !== 6 || q.h > .3)) { cloth[2] = null; let C; for (let n = 0; n < (q.g > .9 ? 1 : 40); n++) C = sway(2, hang[0], hang[1], [q.tx, q.ty], q, 1, 1 / 60); sarung(c, C, q.w, (x, y) => [x, -y], KAIN[ch]); } }
+  function still1(c, ch, q, mood) { const hang = body(c, ch, q, mood); if (KAIN[ch] && (![6, 9].includes(ch) || q.h > .3)) { cloth[2] = null; let C; for (let n = 0; n < (q.g > .9 ? 1 : 40); n++) C = sway(2, hang[0], hang[1], [q.tx, q.ty], q, 1, 1 / 60); sarung(c, C, q.w, (x, y) => [x, -y], KAIN[ch]); } }
   function portrait(cv, ch) {
     const c = cv.getContext('2d'), n = cv.width; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, n, cv.height);
     c.translate(n * .46, cv.height * .97); c.scale(n / 104, n / 104);

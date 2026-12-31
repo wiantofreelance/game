@@ -1,16 +1,16 @@
-/* Pose Bu Yayuk, Pak Hansip, Mas Kribo, Mbak Jamu, Mang Bakso, Engkong Silat, dan Salam Binjai. Ditulis singkat supaya mudah diubah:
+/* Pose Bu Yayuk, Pak Ded, Mas Kribo, Mbak Jamu, Mang Bakso, Engkong Silat, Salam Binjai, dan Acek Kue Gunting. Ditulis singkat supaya mudah diubah:
    a tangan depan, b tangan belakang, c kaki depan, d kaki belakang (x,y), p tinggi pinggul, l condong, r berputar, u terangkat, x pinggul maju, w bahu memutar, n kepala,
    s sudut benda di tangan depan, v sudut benda di tangan belakang, e tambahan (rambut maju, sinar senter, botol, peluit), S kain ditarik ke x,y dengan lengkungan.
    Bagian yang tidak ditulis mengikuti sikap DASAR. Tiap gerakan: ancang-ancang | (antara) | kena | (lanjutan). @ mengatur waktunya. */
 (function (root) {
   'use strict';
   const { P, k, ANIM, GAYA, jalur, LIMB, KEYS, mix, smooth } = root.GERAK, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max;
-  const DASAR = { 1: 'a24,92 b12,88 c13,0 d-13,0 p49 l.02', 2: 'a25,64 b6,64 c16,0 d-16,0 p49 l-.1 s.6 v-.5', 3: 'a24,74 b-8,76 c16,0 d-17,0 p47 l-.05', 5: 'a26,86 b-14,66 c12,0 d-15,0 p48 l.03', 6: 'a30,72 b18,84 c22,0 d-23,0 p45 l.06 s.9 v0', 7: 'a28,50 b-15,60 c11,0 d-14,0 p44 l.34 n-.3 s-1.3', 8: 'a27,86 b15,82 c17,0 d-17,0 p46 l.1' };
+  const DASAR = { 1: 'a24,92 b12,88 c13,0 d-13,0 p49 l.02', 2: 'a25,64 b6,64 c16,0 d-16,0 p49 l-.1 s.6 v-.5', 3: 'a24,74 b-8,76 c16,0 d-17,0 p47 l-.05', 5: 'a26,86 b-14,66 c12,0 d-15,0 p48 l.03', 6: 'a30,72 b18,84 c22,0 d-23,0 p45 l.06 s.9 v0', 7: 'a28,50 b-15,60 c11,0 d-14,0 p44 l.34 n-.3 s-1.3', 8: 'a27,86 b15,82 c17,0 d-17,0 p46 l.1', 9: 'a28,84 b8,72 c15,0 d-17,0 p47 l.06 s.5 v.3' };
   const NAME = { p: 'hip', l: 'lean', r: 'rot', u: 'up', x: 'hx', w: 'tw', n: 'hd', s: 'al', v: 'a2', e: 'ex' }, HAND = { a: 'hf', b: 'hb', c: 'ff', d: 'fb' };
   function pos(ch, text) {
     const q = P([24, 84], [14, 78], [15, 0], [-15, 0]);
     for (const [, key, x, y, z] of (DASAR[ch] + ' ' + text).matchAll(/([a-zS])(-?[\d.]+)(?:,(-?[\d.]+))?(?:,(-?[\d.]+))?/g)) {
-      if (HAND[key]) q[HAND[key]] = [+x, +y]; else if (key === 'S') Object.assign(q, { h: 1, g: 1, tx: +x, ty: +y, b: +z || 0, l: Math.max(60, Math.min(100, Math.hypot(+x, +y - 80) * .7)), w: ch === 6 ? 6 : 9 }); else q[NAME[key]] = +x;
+      if (HAND[key]) q[HAND[key]] = [+x, +y]; else if (key === 'S') Object.assign(q, { h: 1, g: 1, tx: +x, ty: +y, b: +z || 0, l: Math.max(60, Math.min(100, Math.hypot(+x, +y - 80) * .7)), w: ch === 6 ? 6 : ch === 9 ? 10 : 9 }); else q[NAME[key]] = +x;
     }
     return q;
   }
@@ -36,7 +36,7 @@
     dT: 'a8,58 b10,64 p28 l.24|a58,30 b-22,72 p26 l.5 c26,0 d-22,0', dTK: 'a18,70 c10,54 p42 l-.1|a-14,84 b-40,76 c88,72 p50 l-.74 x8', dK: 'a22,110 b-22,110 p36|a40,80 b-40,80 c80,3 d-64,3 p13 l.05',
     sT: 'a-6,96 c4,30 p50 w-.8|a42,92 b-26,96 c32,0 p46 l.3 w1 x18', sK: 'c-8,0 d18,40 p52|a34,64 b30,58 c50,56 d-10,4 p62 u8 l.1 x12|@1.5 a30,64 b26,58 c54,62 d-10,6 p62 u10 l.04 x14', sB: 'a48,86 b44,76 p46 l.24|a20,132 b10,128 p54 l-.22 c18,0 x2'
   });
-  // Pak Hansip: gerak pendek dan kaku, pentungan yang bekerja.
+  // Pak Ded: gerak pendek dan kaku, pentungan yang bekerja.
   moves(2, {
     T: 'a-4,86 s2.2 w-.5|a50,92 b2,70 s.1 c22,0 l.08 w.7 x4', TT: 'a-6,130 s2.4 p51 l-.2|a50,66 s-.35 b-10,72 c30,0 p42 l.34 x10', K: 'a22,84 c14,40 p52 l-.16|a4,88 b-14,72 s1.7 c74,52 p53 l-.34 d-8,0', TK: 'c10,24 p47 s1.5|a26,92 b14,80 s1.4 c52,46 p52 l.02 x9',
     TKT: 'a-18,74 b-20,70 l-.4 s2.3 x-6|a-20,66 b-26,62 s2.6 c36,0 p43 l.92 x12', TKK: 'c34,96 p55 l-.3|a20,84 b-10,76 c40,128 p58 l-.36 s1.8|a34,72 b4,70 c66,30 p46 l.2 s.7', KK: 'c4,10 p50|a34,70 b22,66 s2 c36,58 p55 l.12 x8',
@@ -97,6 +97,19 @@
     dK: 'p30 a22,72 b14,70 l.3|a26,58 b18,58 p18 l.34 c24,0 d-24,0|@1.7 a26,60 b18,58 p20 l.5 c24,0 d-24,0', dKT: 'b6,28 p20 l.5 w.6|a16,84 b30,144 c22,0 d-14,12 p57 l-.2 w-.8 u8'
   });
 
+  // Acek Kue Gunting: s arah gunting, v bukaan gunting, e gerobak motornya muncul.
+  moves(9, {
+    T: 'a6,92 w-.5 s.3 v.7|a64,88 b-14,80 c28,0 d-22,0 l.24 w.8 x8 s.3 v0', K: 'c20,40 a20,80 p50|a10,94 b-22,82 c74,64 d-8,0 p52 l-.32 s1.2', TT: 'b-6,90 w.6 a34,92 v.6|a12,78 b62,88 c26,0 d-22,0 l.3 w-1 x9 s.9 v.1', TTT: 'a0,66 p42 v.8 w-.7 s-.2|a52,74 b-10,80 c30,0 d-24,0 p42 l.36 w1 x11 s-.1 v0',
+    TTTT: 'a4,140 b-8,128 s1.9 v.8 p52 l-.22|a52,56 b16,64 s-.6 v0 c36,0 d-26,0 p37 l.52 x13', TTK: 'p34 c6,6 a26,66|a30,72 b-30,48 c70,6 d-14,0 p31 l-.3 s.9', TTKT: 'p30 a16,30 b10,34 s0 l.42|a28,142 b34,128 s1.4 v.7 c18,0 d-14,6 p57 l-.1 u5', TTKK: 'w-1 a-16,84 b24,90 c-12,16|a-30,76 b22,108 s2.4 c78,104 d0,0 p56 l-.66 w1',
+    TK: 'c8,24 p46|a42,92 b34,84 s1 c50,58 d-14,0 p53 l-.02 x11', TKT: 'a10,64 b6,60 p38 x-6 v.7|a56,72 b54,84 s.3 v0 c36,0 d-30,0 p39 l.3 x16', TKK: 'c10,56 p49 l-.24 w-.7|a-2,78 b-38,90 s2 c92,66 d-12,0 p48 l-.72 x9', KK: 'c2,16 p47 l.14|a22,100 b-4,88 s1.3 c60,34 d-10,0 p50 l-.12 x9', KKT: 'a-26,96 w-1 l-.18 s2.4 v.6|a60,118 b-28,68 s.7 v.1 c28,0 d-24,0 p46 l.2 w1.1 x10', KKK: 'c38,110 p57 l-.42 a-6,90|a36,76 b-8,82 s.6 c72,34 d-16,0 p44 l.18 x9|@1.7 a36,70 b-8,80 s.4 c66,2 d-18,0 p41 l.32 x10',
+    KT: 'a-2,84 b-10,76 w-.9|a38,70 b-20,88 s.9 v.4 c32,0 d-26,0 p41 l.44 w.9 x13', KTT: 'a10,34 s1 p31 l.44|a40,144 b-10,82 s1.5 v0 c20,0 d-16,8 p58 l.02 u6', KTK: 'p27 w-.9 c-4,8 a24,56|a4,54 b-38,20 s1.6 c86,5 d-10,0 p24 l-.5 w.8',
+    fT: 'a-20,86 w-1 l-.12 s2.6 v.8|a66,88 b-18,96 s.15 v0 c36,0 d-24,6 p43 l.26 w1.2 x13', fTT: 'a24,96 v.9 s.4 w-.6|a70,74 b24,60 s-.15 v0 c42,0 d-30,0 p38 l.42 w1 x16',
+    bT: 'a30,66 b26,62 e.2 x-8 p44|a34,64 b28,60 s.6 c16,16 d-2,14 p47 l.04 e1 r-.24 u8|@1.7 a34,64 b28,60 s.6 c16,16 d-2,14 p47 l.02 e1', bB: 'a-14,106 w-1 S-56,96,14|a10,128 S24,160,18|a58,92 b-8,74 c34,0 l.24 x9 S138,84,10|@2 a2,72 b-6,64 c26,0 d-34,0 p37 l-.38 x-12 S66,66,0',
+    fK: 'a32,64 b28,60 s.6 c16,16 d-2,14 p46 l.14 e.8|a36,62 b30,58 s.6 c18,15 d0,14 p44 l.36 e1|a30,72 b26,68 s.6 c18,16 d0,14 p48 l-.02 e1 r-.3 u12 x4|@1.8 a34,64 b28,60 s.6 c16,16 d-2,14 p46 l.14 e1 x5', bK: 'p34 a34,56 b28,52 l.4 c-10,8|a16,112 b-24,96 s2 c50,118 d-6,2 p59 l-.42 u5', bKT: 'a2,148 b-14,136 s1.7 v.7 p53 l-.2|a58,46 b34,74 s-.9 v.7 c34,0 d-24,0 p35 l.58 x12',
+    dT: 'a10,52 p29 l.24 v.8|a54,18 b0,58 s-.2 v0 c22,0 d-24,0 p25 l.48', dTT: 'a8,20 b4,40 s-.3 p24 l.5|a22,136 b-26,60 s1.9 c30,40 d-10,8 p59 l-.18 u9', dTK: 'c14,54 p46 l-.16 a30,72|a28,72 b-34,86 s.8 v.6 c88,82 d-12,0 p50 l-.68 x10', dK: 'p25 c10,4 a18,64|a8,66 b-26,24 s1.4 v.8 c84,16 d62,2 p17 l-.72 x-4',
+    sT: 'a18,104 b28,60 s.9 v.8 c16,16 d-2,14 p47 e1|a64,92 b26,62 s-.1 v0 c18,16 d-2,14 p46 l.34 e1 w.8 x6', sK: 'a34,60 b28,56 s.6 c16,16 d-6,14 p44 l.4 e1 x-6|a40,54 b-30,116 s.6 c12,16 d-14,18 p48 l.62 e1 r.3 u16 x8|@1.8 a34,62 b28,58 s.6 c16,16 d-4,14 p45 l.3 e1 x8', sB: 'a32,66 b28,62 s.6 c16,16 d-2,14 p46 l-.1 e1|a34,60 b-22,104 s.6 v.9 c16,16 d-2,14 p46 l.24 e1 n.1'
+  });
+
   // Sikap khas: berdiri, berjalan, kuda-kuda, membanting, dan menang.
   const walk = (ch, step, lift, up, swing) => p => { const q = pos(ch, ''), a = p.x / step * p.dir, s = sin(a), c = cos(a); q.ff = [2 + s * up, max(0, c) * lift]; q.fb = [-2 - s * up, max(0, -c) * lift]; q.hip += abs(c) * 2 - 1; q.hf = [q.hf[0] - s * swing, q.hf[1]]; q.hb = [q.hb[0] + s * swing, q.hb[1]]; q.tw = -s * swing / 18; return q; };
   const line = (ch, list) => list.map(([t, x]) => k(t, 0, 0, 0, 0, pos(ch, x)));
@@ -122,5 +135,9 @@
     banting: throwing(7, 'a46,56 b50,82 c24,0 l.4', ['a40,60 b48,80 l.3', 'a26,44 b36,60 w-1 l.6 p36', 'a10,60 b10,130 l-.2 p50 s-1.8', 'a26,48 b58,34 c26,0 l.6 p38', '']), menang: idle(7, (q, t) => { const u = smooth(sin(t * 2.2) * 3), s = sin(t * 9); q.lean = mix(.34, -.16, u); q.hf = [mix(28, 20, u), mix(50, 144, u)]; q.al = mix(-1.3, 1.5 + s * .3, u); q.hip = mix(44, 50, u); q.hd = mix(-.3, 0, u); }) };
   GAYA[8] = { diam: idle(8, (q, t) => { const s = sin(t * 7), c = cos(t * 3.5); q.hip = 45 + abs(s) * 3; q.up = abs(s) * 1.5; q.lean = .1 + c * .05; q.hf = [27 + c * 3, 86 + s * 2]; q.hb = [15 - c * 2, 82 - s * 2]; q.hx = c * 3; }), jalan: p => { const q = walk(8, 520, 6, 9, 2)(p); q.ff[0] += 13; q.fb[0] -= 13; return q; }, kuda: idle(8, () => {}),
     banting: throwing(8, 'a48,88 b44,82 c28,0 l.3 x6', ['a40,90 b36,84 l.24 x4', 'a34,74 b28,70 p38 l.3', 'a20,120 b10,118 p52 l-.2', 'a66,84 b60,76 c38,0 p40 l.4 x12', '']), menang: idle(8, (q, t) => { const s = sin(t * 8); q.hf = [30, 140 + s * 6]; q.hb = [-26, 140 - s * 6]; q.up = abs(s) * 7; q.hip = 48; }) };
+  const NAIK = 'a34,64 b28,60 s.6 c16,16 d-2,14 p46 l.06 e1';
+  GAYA[9] = { diam: idle(9, (q, t) => { const b = sin(t * 3), g = max(0, sin(t * 2.6)); q.hip = 47 + b; q.hf = [29, 84 + b * 2]; q.hb = [8, 72 - b]; q.al = .5 + b * .06; q.a2 = g > .55 ? abs(sin(t * 13)) * .6 : .3; }), jalan: walk(9, 780, 9, 18, 8),
+    kuda: idle(9, (q, t) => { const r = sin(t * 34) * .5; Object.assign(q, pos(9, NAIK)); q.hip += r; q.up = r * .4 + .4; q.hf[1] += r; q.hb = [6, 92 + sin(t * 5) * 5]; }),
+    banting: throwing(9, 'a52,86 b46,78 c26,0 l.24 x5 v.7', ['a48,88 b42,82 v.6', 'a30,62 b26,58 p34 l.32', 'a14,140 b-8,138 s1.8 p52 l-.16', 'a62,46 b52,42 c34,0 p35 l.6 x9 s-.5', '']), menang: idle(9, (q, t) => { const w = smooth(sin(t * 2.6) * 2); Object.assign(q, pos(9, NAIK)); q.rot = -.36 * w; q.up = 13 * w; q.hb = [-16, 128 + sin(t * 9) * 6]; }) };
   root.GERAK.pos = pos; root.GERAK.DASAR = DASAR;
 })(globalThis);
