@@ -95,6 +95,8 @@ const MAP = (() => {
   const R = .34, STEP = .45;
   // Tinggi pijakan tertinggi yang masih bisa dilangkahi dari ketinggian y
   function floor(x, z, y, r = R * .7) { let top = -9; for (let i = 0, j = 0; i < nM; i++, j += 6) if (x + r > M[j] && x - r < M[j + 3] && z + r > M[j + 2] && z - r < M[j + 5]) { const t = M[j + 4]; if (t <= y + STEP + 1e-6 && t > top) top = t; } return top; }
+  // Atas benda padat yang sudah dimasuki kaki dari samping saat melompat. Tanpa ini orang jatuh ke dalam tangga atau peti dan terkurung.
+  function perch(x, z, y, r = R * .7) { let top = -9; for (let i = 0, j = 0; i < nS; i++, j += 6) if (S[j + 1] <= y && S[j + 4] > top && S[j + 4] <= y + STEP + 1e-6 && x + r > S[j] && x - r < S[j + 3] && z + r > S[j + 2] && z - r < S[j + 5]) top = S[j + 4]; return top; }
   const roof = (x, z, y, h) => { let low = 99; for (let i = 0, j = 0; i < nM; i++, j += 6) if (x + R * .7 > M[j] && x - R * .7 < M[j + 3] && z + R * .7 > M[j + 2] && z - R * .7 < M[j + 5] && M[j + 1] >= y + h - .3 && M[j + 1] < low) low = M[j + 1]; return low; };
   function slide(p, dx, dz, h) { // geser per sumbu, berhenti di benda padat
     const lo = p.y + STEP, hi = p.y + h; let stop = false;
@@ -125,6 +127,6 @@ const MAP = (() => {
     while (open.length) { const i = take(); if (i === b.id) break; if (done[i]) continue; done[i] = 1; const n = nodes[i]; for (const t of n.to) { if (done[t]) continue; const m = nodes[t], c = g[i] + Math.hypot(m.x - n.x, m.z - n.z) * (1 + (spice ? spice(m) : 0)); if (c < g[t]) { g[t] = c; prev[t] = i; f[t] = c + Math.hypot(m.x - b.x, m.z - b.z); open.push(t); up(open.length - 1); } } }
     const out = []; for (let i = b.id; i >= 0; i = prev[i]) out.push(nodes[i]); return out[out.length - 1] === a ? out.reverse() : [];
   }
-  return { B, solid, HX, HZ, GX, VX, G, G2, RT, TOP, ROOM, AIR, R, SKY, RSKY, VSKY, WINDOWS, DOORS, SLOPES, SPAWN, ray, clear, floor, roof, slide, build, path, nearest };
+  return { B, solid, HX, HZ, GX, VX, G, G2, RT, TOP, ROOM, AIR, R, SKY, RSKY, VSKY, WINDOWS, DOORS, SLOPES, SPAWN, ray, clear, floor, perch, roof, slide, build, path, nearest };
 })();
 if (typeof module !== 'undefined') module.exports = MAP;

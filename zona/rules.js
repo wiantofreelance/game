@@ -73,7 +73,7 @@ const RULES = (() => {
       const sn = Math.sin(k.yaw), cs = Math.cos(k.yaw), wx = (cs * mx - sn * mz) * v, wz = (-sn * mx - cs * mz) * v, a = Math.min(1, dt * (k.air ? 2.5 : 13)); k.vx += (wx - k.vx) * a; k.vz += (wz - k.vz) * a; k.run = run && l > .1;
       const ox = k.x, oz = k.z; M.slide(k, k.vx * dt, k.vz * dt, tall(k)); const got = Math.hypot(k.x - ox, k.z - oz) / dt; k.speed = got; if (got < Math.hypot(k.vx, k.vz) * .5) { k.vx = (k.x - ox) / dt; k.vz = (k.z - oz) / dt; }
       if (i.jump && !k.air && !k.duck) { k.vy = 4.7; k.air = true; }
-      const f = M.floor(k.x, k.z, k.air ? k.y - .43 + Math.max(0, -k.vy * dt) : k.y);
+      let f = M.floor(k.x, k.z, k.air ? k.y - .43 + Math.max(0, -k.vy * dt) : k.y); if (k.air && k.vy <= 0) f = Math.max(f, M.perch(k.x, k.z, k.y));
       if (k.air) { k.vy -= 13.5 * dt; k.y += k.vy * dt; if (k.vy > 0 && M.roof(k.x, k.z, k.y, tall(k)) < k.y + tall(k)) k.vy = 0; if (k.y <= f && k.vy <= 0) { k.y = f; k.air = false; if (k.vy < -4) this.ev.push({ k: 'mendarat', id: k.id }); k.vy = 0; } }
       else if (f < k.y - .5) { k.air = true; k.vy = 0; } else k.y = f;
       if (!k.air && got > .6) { k.walk += got * dt; if (k.walk - k.foot > (k.run ? 2.5 : 1.9)) { k.foot = k.walk; if (!k.duck) this.ev.push({ k: 'langkah', id: k.id, run: k.run }); } }
