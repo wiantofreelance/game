@@ -3,7 +3,7 @@
 const BOLA = (() => {
   'use strict';
   const L = 52.5, W = 34, RB = .11, GW = 3.66, GH = 2.44, DEEP = 1.9, G = 9.81, AIR = .012, FULL = .8, STEP = 1 / 120;
-  const JOG = 5.8, RUN = 8.3, hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), slow = v => 1.1 + .3 * v;
+  const JOG = 5.8, RUN = 8.3, KICK = .42, hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), slow = v => 1.1 + .3 * v;
 
   // Kecepatan awal supaya bola menggelinding sejauh d dan masih secepat end saat sampai
   function rollFor(d, end) { let a = end, b = 40; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; let v = m, s = 0; while (s < d && v > end) { s += v * .02; v -= slow(v) * .02; } if (s < d) a = m; else b = m; } return b; }
@@ -13,11 +13,11 @@ const BOLA = (() => {
   function create() {
     const g = { t: 0, men: [], score: [0, 0], ev: [], wait: 0, goal: false, ball: { x: 0, y: RB, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, own: 0, last: 0 } }, b = g.ball, man = id => g.men.find(m => m.id === id);
     const say = (k, o) => { g.ev.push({ k, ...o }); if (g.ev.length > 60) g.ev.shift(); };
-    g.add = (id, team) => { if (man(id)) return man(id); const n = g.men.filter(m => m.team === team).length, s = team ? 1 : -1, m = { id, team, x: s * 6, z: n * 5, vx: 0, vz: 0, face: team ? Math.PI : 0, ax: 0, az: 0, run: false, mod: false, act: null, cool: 0, kick: 0, stride: 0 }; g.men.push(m); return m; };
+    g.add = (id, team) => { if (man(id)) return man(id); const n = g.men.filter(m => m.team === team).length, s = team ? 1 : -1, m = { id, team, x: s * 6, z: n * 5, vx: 0, vz: 0, face: team ? Math.PI : 0, ax: 0, az: 0, run: false, mod: false, act: null, cool: 0, kick: 0, ph: 0, sx: 0, sz: 0, gx: 0, gz: 0, spin: 0, lead: team ? Math.PI : 0 }; g.men.push(m); return m; };
     g.remove = id => { g.men = g.men.filter(m => m.id !== id); if (b.own === id) b.own = 0; };
     g.stick = (id, x, z, run, mod) => { const m = man(id); if (!m) return; const l = hyp(x, z), q = l < .12 ? 0 : Math.min(1, (l - .12) / .8) / l; m.ax = x * q; m.az = z * q; m.run = run; m.mod = mod; };
     g.down = (id, key) => { const m = man(id); if (m && 'XOKS'.includes(key)) m.act = { key, age: 0, pow: null, left: .45, mod: m.mod, run: m.run }; };
-    g.up = (id, key, hold) => { const m = man(id), a = m && m.act; if (a && a.key === key && a.pow === null) a.pow = clamp(hold / FULL, 0, 1); };
+    g.up = (id, key, hold) => { const m = man(id), a = m && m.act; if (a && a.key === key && a.pow === null) { a.pow = clamp(hold / FULL, 0, 1); a.off = a.age; } };
     g.reset = () => { Object.assign(b, { x: 0, y: RB, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, own: 0 }); g.wait = 0; g.goal = false; };
 
     // Rekan yang paling sesuai dengan arah analog
@@ -35,23 +35,28 @@ const BOLA = (() => {
         if (mod) { const th = .8, s2 = lobFor(Math.max(6, d * (.8 + .25 * p)), th); v = s2 * Math.cos(th); up = s2 * Math.sin(th); }
         else { if (run) { v *= .86; const side = Math.sign(tz - b.z) || 1; spin = -side * .3; } const T = (Math.exp(AIR * d) - 1) / (AIR * v); up = (ty - b.y) / T + G * T / 2 * (1 + AIR * d / 6); if (spin) dir -= spin * T / 2; }
       }
-      Object.assign(b, { vx: Math.cos(dir) * v, vz: Math.sin(dir) * v, vy: up, spin, own: 0, last: m.id }); m.cool = .38; m.kick = .32; m.act = null; say('kick', { id: m.id, key: a.key, v: hyp(v, up) });
+      Object.assign(b, { vx: Math.cos(dir) * v, vz: Math.sin(dir) * v, vy: up, spin, own: 0, last: m.id }); m.cool = .38; m.kick = KICK; m.act = null; say('kick', { id: m.id, key: a.key, v: hyp(v, up) });
     }
 
+    /* Percepatan tidak pernah melompat: analog dihaluskan sangat singkat, lalu percepatan mengejar target.
+       Terasa langsung bergerak, tetapi berangkat, berbelok, dan berhentinya mengalir. */
     function walk(m, h) {
-      const has = b.own === m.id, top = (m.run ? RUN : JOG) * (has ? .93 : 1), tx = m.ax * top, tz = m.az * top; let dx = tx - m.vx, dz = tz - m.vz; const d = hyp(dx, dz), on = hyp(m.ax, m.az) > .01, lim = (on ? 24 - 1.2 * hyp(m.vx, m.vz) : 26) * h; if (d > lim) { dx *= lim / d; dz *= lim / d; } m.vx += dx; m.vz += dz;
-      const sp = hyp(m.vx, m.vz); if (on) { const e = wrap(Math.atan2(m.az, m.ax) - m.face), r = (17 - sp) * h; m.face = wrap(m.face + clamp(e, -r, r)); }
-      m.x = clamp(m.x + m.vx * h, -L - 3, L + 3); m.z = clamp(m.z + m.vz * h, -W - 2.5, W + 2.5); m.stride += sp * h; m.cool = Math.max(0, m.cool - h); m.kick = Math.max(0, m.kick - h);
-      if (m.act) { const a = m.act; a.age += h; if (a.pow === null && a.age >= FULL) a.pow = 1; if (a.pow !== null) { if (has && a.age >= .06) strike(m); else if (!has && (a.left -= h) <= 0) m.act = null; } }
+      const has = b.own === m.id, q = 1 - Math.exp(-h / .022); m.sx += (m.ax - m.sx) * q; m.sz += (m.az - m.sz) * q; const on = hyp(m.ax, m.az) > .01, top = (m.run ? RUN : JOG) * (has ? .93 : 1), ex = m.sx * top - m.vx, ez = m.sz * top - m.vz, sp0 = hyp(m.vx, m.vz);
+      let wx = ex * 9.5, wz = ez * 9.5; const w = hyp(wx, wz), turn = on && sp0 > 1 && (m.vx * m.sx + m.vz * m.sz) < .7 * sp0 * hyp(m.sx, m.sz), lim = turn ? 27 : on ? 21 - sp0 : 24; if (w > lim) { wx *= lim / w; wz *= lim / w; } const j = 1 - Math.exp(-h / .032); m.gx += (wx - m.gx) * j; m.gz += (wz - m.gz) * j; m.vx += m.gx * h; m.vz += m.gz * h; if (!on && hyp(m.vx, m.vz) < .04) m.vx = m.vz = m.gx = m.gz = 0;
+      const sp = hyp(m.vx, m.vz); { const aim = on ? sp > 1.5 ? Math.atan2(m.vz * .6 + m.sz * sp * .4, m.vx * .6 + m.sx * sp * .4) : Math.atan2(m.sz, m.sx) : m.face, e = wrap(aim - m.face), k = 15; m.spin += (k * k * e - 2 * k * m.spin) * h; m.spin = clamp(m.spin, -13, 13); m.face = wrap(m.face + m.spin * h); }
+      m.x = clamp(m.x + m.vx * h, -L - 3, L + 3); m.z = clamp(m.z + m.vz * h, -W - 2.5, W + 2.5); m.ph += sp * h / (1.1 + .37 * sp); m.cool = Math.max(0, m.cool - h); m.kick = Math.max(0, m.kick - h);
+      if (m.act) { const a = m.act; a.age += h; if (a.pow === null && a.age >= FULL) { a.pow = 1; a.off = a.age; } if (a.pow !== null) { if (has && a.age >= .1 && a.age - a.off >= .03) strike(m); else if (!has && (a.left -= h) <= 0) m.act = null; } }
     }
     function touch() {
       const own = man(b.own); let best = null, near = 9;
       for (const m of g.men) { if (m === own || m.cool) continue; const fx = m.x + Math.cos(m.face) * .35, fz = m.z + Math.sin(m.face) * .35, d = hyp(b.x - fx, b.z - fz); if (b.y > .9 || d >= near) continue; if (own) { if (own.team === m.team || !(m.act && m.act.key === 'X') || d > 1.35) continue; } else if (d > .85) continue; best = m; near = d; }
       if (!best) return; if (own) { own.cool = .45; best.act = null; say('steal', { id: best.id }); }
-      const rel = hyp(b.vx - best.vx, b.vz - best.vz); if (rel > 21) { b.vx = b.vx * .25 + best.vx; b.vz = b.vz * .25 + best.vz; b.vy = Math.abs(b.vy) * .3; best.cool = .12; say('touch', { v: rel }); return; } if (!own && rel > 4) say('touch', { v: rel }); b.own = b.last = best.id; b.spin = 0;
+      const rel = hyp(b.vx - best.vx, b.vz - best.vz); if (rel > 21) { b.vx = b.vx * .25 + best.vx; b.vz = b.vz * .25 + best.vz; b.vy = Math.abs(b.vy) * .3; best.cool = .12; say('touch', { v: rel }); return; } if (!own && rel > 4) say('touch', { v: rel }); b.own = b.last = best.id; b.spin = 0; best.lead = hyp(b.x - best.x, b.z - best.z) > .25 ? Math.atan2(b.z - best.z, b.x - best.x) : best.face;
     }
+    // Bola digiring dengan dorongan kaki kanan tiap satu putaran langkah. Pegas teredam membuat kecepatannya selalu bersambung.
     function carry(m, h) {
-      const sp = hyp(m.vx, m.vz), ahead = .48 + sp * .055 + (sp > 1 ? (.5 + .5 * Math.sin(m.stride * (m.run ? 1.9 : 2.5))) * sp * .05 : 0), tx = m.x + Math.cos(m.face) * ahead, tz = m.z + Math.sin(m.face) * ahead; let dx = (tx - b.x) * 15, dz = (tz - b.z) * 15; const d = hyp(dx, dz); if (hyp(tx - b.x, tz - b.z) > 2.2) { b.own = 0; return; } if (d > 11) { dx *= 11 / d; dz *= 11 / d; } b.vx = m.vx + dx; b.vz = m.vz + dz; b.x += b.vx * h; b.z += b.vz * h; if (b.y > RB + .01 || b.vy > 0) { b.vy = Math.min(b.vy, 0) - 30 * h; b.y = Math.max(RB, b.y + b.vy * h); } else { b.y = RB; b.vy = 0; }
+      const sp = hyp(m.vx, m.vz), e = wrap(m.face - m.lead), ahead = .43 + sp * .045 + sp * (m.run ? .06 : .035) * (.5 - .5 * Math.cos((m.ph + .63) * 2 * Math.PI)), k = 19; m.lead = wrap(m.lead + clamp(e * 16, -14, 14) * h); const tx = m.x + Math.cos(m.lead) * ahead, tz = m.z + Math.sin(m.lead) * ahead; if (hyp(tx - b.x, tz - b.z) > 2.2) { b.own = 0; return; }
+      let gx = k * k * (tx - b.x) + 2 * k * (m.vx - b.vx), gz = k * k * (tz - b.z) + 2 * k * (m.vz - b.vz); const g2 = hyp(gx, gz); if (g2 > 260) { gx *= 260 / g2; gz *= 260 / g2; } b.vx += gx * h; b.vz += gz * h; b.x += b.vx * h; b.z += b.vz * h; if (b.y > RB + .01 || b.vy > 0) { b.vy = Math.min(b.vy, 1) - 26 * h; b.y = Math.max(RB, b.y + b.vy * h); } else { b.y = RB; b.vy = 0; }
     }
     function bar(px, py, cx, cy, vx, vy) { const dx = px - cx, dy = py - cy, d = hyp(dx, dy), R = RB + .06; if (d >= R || d < 1e-6) return null; const nx = dx / d, ny = dy / d, q = vx * nx + vy * ny; return [cx + nx * R, cy + ny * R, q < 0 ? vx - 1.65 * q * nx : vx, q < 0 ? vy - 1.65 * q * ny : vy, q < -2]; }
     function fly(h) {
@@ -74,6 +79,6 @@ const BOLA = (() => {
     };
     return g;
   }
-  return { create, L, W, RB, GW, GH, DEEP, STEP, FULL, JOG, RUN };
+  return { create, L, W, RB, GW, GH, DEEP, STEP, FULL, JOG, RUN, KICK };
 })();
 if (typeof module !== 'undefined') module.exports = BOLA;

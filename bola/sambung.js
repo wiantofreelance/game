@@ -43,7 +43,7 @@ const LINK = (() => {
     function gone(p, left) { if (!p.on) return; p.on = false; p.in.letGo(); shut(p.pc); p.pc = p.ch = null; p.via = p.path = ''; if (left) pads.splice(pads.indexOf(p), 1); on.drop(p); on.change(); }
     const timer = setInterval(() => { const now = performance.now(); for (const p of pads.slice()) { if (p.on && now - p.in.at > 9000 && p.in.at > 0) gone(p, false); else if (p.pc && p.via === 'rtc') look(p, p.pc); } }, 2500), slow = setTimeout(() => { if (!up && !over) { end(); on.fail('Room belum bisa dibuat. Periksa internet, lalu coba lagi.'); } }, 20000);
     function end() { over = true; clearInterval(timer); clearTimeout(slow); for (const p of pads) { if (p.conn) p.conn.send({ t: 'bye' }); shut(p.pc); } setTimeout(() => net.end(), 300); }
-    return { code, pads, end, tell, buzz(p, ms) { if (p.ch && p.ch.readyState === 'open') { try { p.ch.send(new Uint8Array([3, Math.min(255, ms / 4)]).buffer); } catch { /* sedang putus */ } } } };
+    return { code, pads, end, tell, redial() { for (const p of pads) if (p.on && p.via === 'relay') p.conn.send({ t: 'redial' }); }, buzz(p, ms) { if (p.ch && p.ch.readyState === 'open') { try { p.ch.send(new Uint8Array([3, Math.min(255, ms / 4)]).buffer); } catch { /* sedang putus */ } } } };
   }
 
   // HP. on: { open(hi), lost(), home(teks), path(), buzz(ms) }
@@ -70,13 +70,13 @@ const LINK = (() => {
       else if (m.t === 'pong') { const b = raw(m.b); if (b && S.via === 'relay') echo(b); }
       else if (m.t === 'answer' && m.n === n) { const c = pc; try { await c.setRemoteDescription({ type: 'answer', sdp: String(m.sdp) }); if (pc !== c) return; ready = true; for (const x of wait.splice(0)) c.addIceCandidate(x).catch(() => { }); } catch { /* akan dicoba lagi */ } }
       else if (m.t === 'ice' && m.n === n && m.c) { if (ready) pc.addIceCandidate(m.c).catch(() => { }); else wait.push(m.c); }
-      else if (m.t === 'full') { end(); on.home('Stik sudah penuh. Maksimal 4 HP.'); } else if (m.t === 'bye') { end(); on.home('Komputer menutup room.'); }
+      else if (m.t === 'redial') { if (!live()) dial(); } else if (m.t === 'full') { end(); on.home('Stik sudah penuh. Maksimal 4 HP.'); } else if (m.t === 'bye') { end(); on.home('Komputer menutup room.'); }
     }
     // Dipanggil tiap ada perubahan (now = true) dan secara berkala. Perantara dibatasi supaya tidak dianggap membanjiri.
     function push(now) {
       if (over || !S.open) return; const t = performance.now(); if (t - heard > 20000) { end(); return on.home('Sambungan ke komputer hilang. Pastikan halamannya masih terbuka, lalu masukkan kodenya lagi.'); }
-      if (live()) { if (S.via !== 'rtc') { S.via = 'rtc'; S.hist = []; on.path(); } const gap = pad.bits || pad.x || pad.y ? 15 : 45; if (!now && t - sent < gap) return; sent = t; try { ch.send(pad.pack(t)); } catch { /* sedang putus */ } return; }
-      if (S.via === 'rtc') { S.via = 'relay'; S.hist = []; on.path(); } if (conn && t - tryAt > 9000) dial(); if (!conn || t - sent < (now ? 35 : 110)) return; sent = t; conn.send({ t: 'in', b: b64(pad.pack(t)) });
+      if (live()) { if (S.via !== 'rtc') { S.via = 'rtc'; S.hist = []; on.path(); } const gap = pad.bits || pad.x || pad.y ? 15 : 45; if (t - sent < (now === 'gerak' ? 7 : now ? 0 : gap)) return; sent = t; try { ch.send(pad.pack(t)); } catch { /* sedang putus */ } return; }
+      if (S.via === 'rtc') { S.via = 'relay'; S.hist = []; on.path(); } if (conn && t - tryAt > 9000) dial(); if (!conn || t - sent < (now === true ? 20 : pad.bits || pad.x || pad.y ? 50 : 160)) return; sent = t; conn.send({ t: 'in', b: b64(pad.pack(t)) });
     }
     const timer = setInterval(() => push(false), 8), slow = setTimeout(() => { if (!S.open && !over) { end(); on.home(`Room ${code} tidak ditemukan. Periksa kodenya, dan pastikan komputer masih membuka halamannya.`); } }, 15000);
     function end() { if (over) return; over = true; clearInterval(timer); clearTimeout(slow); if (conn) conn.send({ t: 'leave' }); shut(pc); const l = tries; setTimeout(() => l.forEach(c => c.end()), 300); }
