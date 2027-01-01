@@ -73,7 +73,7 @@ h3{font:800 16px/1.2 "Nunito Sans",sans-serif;margin:10px 0 7px;color:var(--gold
 #toast.on{opacity:1}
 @media(min-width:900px){#menu{align-content:safe center;justify-items:end;padding-right:6vw}#hud{max-width:1100px;margin:auto}.hp{height:26px}}
 @media(max-height:480px){
-  #menu{align-content:safe center}.card{padding:14px 18px;gap:10px;width:min(740px,100%)}.pick{grid-template-columns:repeat(11,1fr);gap:5px}.pick button{font-size:12px;border-width:2px}.card h1{font-size:30px}.pick canvas{max-width:62px}#shout{top:26%;font-size:44px}#clock{font-size:26px}
+  #menu{align-content:safe center}.card{padding:14px 18px;gap:10px;width:min(740px,100%)}.pick{grid-template-columns:repeat(12,1fr);gap:5px}.pick button{font-size:12px;border-width:2px}.card h1{font-size:30px}.pick canvas{max-width:62px}#shout{top:26%;font-size:44px}#clock{font-size:26px}
   .code{font-size:32px}
   .touch #pad{background:none;padding:0 max(14px,env(safe-area-inset-right)) 12px max(14px,env(safe-area-inset-left));pointer-events:none}
   #move,#hit{flex:0 1 224px;pointer-events:auto}#hit{grid-template-rows:56px 74px;align-self:end}#move{flex-basis:250px;height:160px;touch-action:none}#base{width:136px;height:136px;background:#2c1e47b3}#pad button,#knob{opacity:.86}

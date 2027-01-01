@@ -1,11 +1,11 @@
-/* Pose Bu Yayuk, Pak Ded, Mas Kribo, Mbak Jamu, Mang Bakso, Engkong Silat, Salam Binjai, Acek Kue Gunting, dan Barong. Ditulis singkat supaya mudah diubah:
+/* Pose Bu Yayuk, Pak Ded, Mas Kribo, Mbak Jamu, Mang Bakso, Engkong Silat, Salam Binjai, Acek Kue Gunting, Barong, dan Mpu Macan. Ditulis singkat supaya mudah diubah:
    a tangan depan, b tangan belakang, c kaki depan, d kaki belakang (x,y), p tinggi pinggul, l condong, r berputar, u terangkat, x pinggul maju, w bahu memutar, n kepala,
    s sudut benda di tangan depan, v sudut benda di tangan belakang, e tambahan (rambut maju, sinar senter, botol, peluit), S kain ditarik ke x,y dengan lengkungan.
    Bagian yang tidak ditulis mengikuti sikap DASAR. Tiap gerakan: ancang-ancang | (antara) | kena | (lanjutan). @ mengatur waktunya. */
 (function (root) {
   'use strict';
   const { P, k, ANIM, GAYA, jalur, LIMB, KEYS, mix, smooth } = root.GERAK, sin = Math.sin, cos = Math.cos, abs = Math.abs, max = Math.max;
-  const DASAR = { 1: 'a24,92 b12,88 c13,0 d-13,0 p49 l.02', 2: 'a25,64 b6,64 c16,0 d-16,0 p49 l-.1 s.6 v-.5', 3: 'a24,74 b-8,76 c16,0 d-17,0 p47 l-.05', 5: 'a26,86 b-14,66 c12,0 d-15,0 p48 l.03', 6: 'a30,72 b18,84 c22,0 d-23,0 p45 l.06 s.9 v0', 7: 'a28,50 b-15,60 c11,0 d-14,0 p44 l.34 n-.3 s-1.3', 8: 'a27,86 b15,82 c17,0 d-17,0 p46 l.1', 9: 'a28,84 b8,72 c15,0 d-17,0 p47 l.06 s.5 v.3', 10: 'a37,64 b10,70 c21,0 d-21,0 p44 l.14', korban: 'a22,70 b-16,74 c10,4 d-10,2 p50' };
+  const DASAR = { 1: 'a24,92 b12,88 c13,0 d-13,0 p49 l.02', 2: 'a25,64 b6,64 c16,0 d-16,0 p49 l-.1 s.6 v-.5', 3: 'a24,74 b-8,76 c16,0 d-17,0 p47 l-.05', 5: 'a26,86 b-14,66 c12,0 d-15,0 p48 l.03', 6: 'a30,72 b18,84 c22,0 d-23,0 p45 l.06 s.9 v0', 7: 'a28,50 b-15,60 c11,0 d-14,0 p44 l.34 n-.3 s-1.3', 8: 'a27,86 b15,82 c17,0 d-17,0 p46 l.1', 9: 'a28,84 b8,72 c15,0 d-17,0 p47 l.06 s.5 v.3', 10: 'a37,64 b10,70 c21,0 d-21,0 p44 l.14', 11: 'a33,70 b20,90 c20,0 d-22,0 p43 l.1', korban: 'a22,70 b-16,74 c10,4 d-10,2 p50' };
   const NAME = { p: 'hip', l: 'lean', r: 'rot', u: 'up', x: 'hx', w: 'tw', n: 'hd', s: 'al', v: 'a2', e: 'ex' }, HAND = { a: 'hf', b: 'hb', c: 'ff', d: 'fb' };
   function pos(ch, text) {
     const q = P([24, 84], [14, 78], [15, 0], [-15, 0]);
@@ -149,6 +149,15 @@
     dT: 'a16,20 b6,30 p24 l.52|a46,136 b-28,58 c26,0 d-22,0 p55 l-.2 x8 w.8 e1.4', dTT: 'a-36,110 w-1 l-.16|a60,98 b-26,98 c34,0 d-26,0 p42 l.28 w1.2 x14', dK: 'p24 a26,58 b-20,40 c-6,6|a36,34 b-24,58 c88,4 d-22,4 p18 l-.2 w.9 e.6',
     B: 'a42,104 b36,96 l.06|a62,74 b48,98 c36,0 d-28,0 p37 l.42 x12 e.8', fB: 'a20,60 b10,56 p32 l.5 x-6|a66,56 b62,46 c26,8 d-46,16 p32 l.94 x22 u6', dB: 'a34,64 b28,60 p30 l.4|a56,34 b50,28 c34,0 d-28,0 p24 l.66 x9', bB: 'a22,96 b26,90 p44|a44,112 b40,78 c14,0 d-30,0 p39 l-.14 w-.3 x-6 e.8'
   });
+  // Mpu Macan: silat cakar, badan mengalir dan rendah, tangan selalu melengkung.
+  moves(11, {
+    T: 'a-4,104 w-.7|a66,80 b6,92 c30,0 d-24,0 p41 l.22 w.8 x7', TT: 'b-14,112 w.7|a10,58 b64,74 c34,0 d-26,0 p38 l.36 w-1 x10', TTT: 'a-20,44 w-.9 p36|a50,112 b-16,64 c34,0 d-28,0 p43 l.1 w1.1 x12', TTTT: 'a10,150 b-12,150 p55 l-.24 u6|a62,36 b58,48 c44,0 d-32,0 p26 l.62 x14', TTK: 'p26 a20,40 w-.8|a-20,20 b-34,46 c88,8 d-8,0 p25 l-.3 w.5 x2',
+    TK: 'c6,26 p45 a40,92|a44,62 b-12,100 c54,40 d-14,0 p50 l.02 x12', TKT: 'a22,18 b14,30 p24 l.54|a40,148 b-22,48 c26,0 d-20,8 p57 l-.1 u6 w.9', TKK: 'w-1 a-24,80 c-14,20|a-38,60 b34,110 c82,92 d-2,0 p54 l-.6 w.9', K: 'c18,48 a30,100 p49|a30,104 b-30,92 c78,58 d-12,0 p50 l-.34 x3', KK: 'c6,22 p46 b30,96|a-16,74 b44,92 c62,88 d-10,0 p55 l-.3 w-.8 x8',
+    KKT: 'a0,70 b-6,62 p37 x-6 l-.06|a66,76 b58,92 c40,0 d-32,0 p35 l.3 x18', KKK: 'c34,126 p57 l-.42 a14,94|a30,92 b-34,92 c76,36 d-18,0 p42 l-.02 x10', KT: 'a-24,76 w-1|a46,58 b-30,84 c36,0 d-28,0 p34 l.46 w1.1 x15', KTK: 'c10,58 p48 l-.2|a24,112 b-40,64 c96,80 d-12,0 p49 l-.74 x9 w.6',
+    fT: 'a-20,118 b-26,104 l-.24 p44 x-6|a64,106 b68,60 c46,0 d-36,4 p38 l.44 x22', bT: 'a30,116 b-20,116 p48 l-.1|a50,32 b28,18 c40,0 d-34,0 p26 l.72 n-.4 x6', fK: 'p28 l.4 c10,8 a30,50|a30,66 b-22,110 c92,50 d-34,34 p50 l-.28 u20 x10', bK: 'p32 l.34 a30,44 b24,40|a-24,30 b-34,24 c44,136 d20,96 p54 l-1.2 u18', bKT: 'a-6,150 b-20,132 p56 l-.2 u4|a54,30 b20,104 c38,0 d-28,0 p30 l.66 x12 w.6',
+    dT: 'a6,70 p28 l.2 w-.6|a60,10 b-10,70 c34,0 d-28,0 p23 l.64 w.8 x4', dTT: 'a16,14 b30,20 p20 l.7|a46,128 b44,144 c28,16 d-12,8 p58 l.02 u14 x6', dK: 'p26 a10,40 c0,6 w-.8|a-26,10 b30,64 c82,14 d-20,2 p22 l-.56 w-.5',
+    sT: 'a26,20 b16,14 p20 l.84 x-8|a68,78 b62,64 c30,24 d-50,26 p44 l.74 u16 x18', sK: 'a30,12 b20,8 p20 l.9|a14,4 b28,4 c86,20 d-10,2 p24 l-.1 w-1 x6', sB: 'a-10,96 b-16,84 p36 l-.1|a62,84 b-18,110 c40,0 d-28,0 p34 l.2 e1 x8|@1.7 a14,62 b-22,90 c34,0 d-32,0 p33 l-.16 e1 x-8'
+  });
   const adegan = (ch, text) => text.split('|').map(x => { const i = x.indexOf(':'); return k(+x.slice(0, i), 0, 0, 0, 0, pos(ch, x.slice(i + 1))); });
   // Bantingan: [pose Barong, pose lawan], tiap bagian "frame:pose". Letak lawan diatur di rules.js. Telentang = r-1.57 u-34.
   const TIDUR = 'r-1.57 u-34 a30,96 b-26,98 c12,2 d-6,0', JUNGKIR = 'r3.14 u26 a20,120 b-20,118 c8,10 d-8,4', GENDONG = 'r-1.45 u2 a34,90 b-20,104 c16,10 d-8,-2', B = {
@@ -182,6 +191,12 @@
     terjang: p => { const m = globalThis.JAGOAN.TERJANG, a = (p.t - m.s) * .46, s = sin(a), c = cos(a), lari = pos(10, 'a58,84 b50,66 p42 l.56 x6 e1.6'); lari.ff = [4 + s * 32, 2 + max(0, c) * 20]; lari.fb = [-4 - s * 32, 2 + max(0, -c) * 20]; lari.hip += abs(c) * 4; lari.hf[1] += s * 4; lari.hb[1] -= s * 4;
       if (p.t < m.s) return jalur([{ u: 0, ...pos(10, '') }, { u: m.s - 2, ...pos(10, 'a-16,58 b-28,70 c30,0 d-28,0 p30 l.44 x-8 e.8') }, { u: m.s, ...pos(10, 'a10,64 b0,66 c30,0 d-28,0 p34 l.5 x-2 e1.2') }], p.t); const w = smooth((p.t - m.s - m.a) / 10); if (!w) return lari; const rem = pos(10, 'a46,50 b-20,76 c38,0 d-20,0 p30 l-.16 e.6'); for (const n of LIMB) lari[n] = [mix(lari[n][0], rem[n][0], w), mix(lari[n][1], rem[n][1], w)]; for (const n of KEYS) lari[n] = mix(lari[n], rem[n], w); return lari; },
     gulat: p => { const g = GULAT[p.gl][0], l = g[g.length - 1], rest = pos(10, ''); return p.hit ? jalur([l, { ...rest, u: l.u + 16 }], p.t) : jalur(g, p.t); } };
+  const RAYAP = 'a48,30 b26,16 c36,0 d-34,0 p25 l.74 n-.44';
+  GAYA[11] = { diam: idle(11, (q, t) => { const s = sin(t * 2.2), c = cos(t * 2.2); q.hf = [33 + c * 4, 70 + s * 6]; q.hb = [20 - c * 4, 90 - s * 5]; q.hip = 43 + s; q.hx = c * 2; q.tw = s * .16; }), jalan: walk(11, 800, 8, 21, 8),
+    kuda: idle(11, (q, t) => { const s = sin(t * 4); Object.assign(q, pos(11, RAYAP)); q.hf = [48 + s * 5, 30 + max(0, cos(t * 4)) * 9]; q.hx = s * 2; q.hip += abs(s) * 1.5; }),
+    banting: throwing(11, 'a54,86 b46,70 c30,0 l.28 x8', ['a46,90 b42,72', 'a20,64 b30,52 p32 l.34 w-.6', 'a10,140 b20,130 p54 l-.2', 'a64,34 b52,44 c38,0 p30 l.64 x10', '']),
+    menang: idle(11, (q, t) => { const s = sin(t * 2.4); Object.assign(q, pos(11, 'a24,50 b-18,50 c16,26 d-14,26 p24 l0 n0')); q.up = 24 + s * 5; q.ex = .7 + s * .3; }),
+    macan: p => jalur([{ u: 0, ...pos(11, 'a20,84 b18,78 c16,0 d-16,0 p45 l0 e.3') }, { u: 10, ...pos(11, 'a18,92 b16,86 c18,0 d-18,0 p38 l.1 n.2 e1') }, { u: 76, ...pos(11, 'a40,26 b24,18 c30,0 d-30,0 p26 l.66 n-.2 e.8') }, { u: 96, ...pos(11, '') }], p.t) };
   root.GERAK.GULAT = GULAT; root.GERAK.korban = (id, t) => jalur(GULAT[id][1], t);
   root.GERAK.pos = pos; root.GERAK.DASAR = DASAR;
 })(globalThis);

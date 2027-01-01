@@ -47,6 +47,8 @@ const SOUND = (() => {
     pecah: t => { [1900, 1400, 2600].forEach((f, i) => hiss(f, t + i * .05, .16, .4, 3)); tone(700, t, .4, .2, 'sawtooth', 90); },
     tangkap: t => hiss(500, t, .08, .3),
     banting: t => { tone(120, t, .35, .6, 'sine', 32); hiss(300, t, .25, .6, .5); },
+    jelma: t => { tone(70, t, .7, .5, 'sawtooth', 150); tone(48, t + .05, .8, .45, 'sawtooth', 92); hiss(300, t, .6, .5, .6); }, isi: t => { tone(110, t, .6, .2, 'sawtooth', 880); tone(165, t, .6, .14, 'sine', 1320); }, // auman dan mengumpulkan tenaga
+    laser: t => { hiss(1800, t, .55, .6, .4); tone(900, t, .55, .3, 'sawtooth', 120); tone(60, t, .6, .6, 'sine', 30); }, kembali: t => hiss(700, t, .25, .25, .6),
     sambung: t => { tone(310, t, .07, .3, 'sine', 180); tone(430, t + .07, .1, .28, 'sine', 240); }, lepas: t => { tone(600, t, .08, .16, 'square', 900); hiss(2600, t, .08, .3); }, // kendang dan lepas
     jatuh: t => { tone(95, t, .18, .35, 'sine', 40); hiss(250, t, .12, .25); },
     jurus: t => tone(330, t, .2, .12, 'square', 660),

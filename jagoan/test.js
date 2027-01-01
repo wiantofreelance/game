@@ -1,7 +1,7 @@
 // Jalankan: node test.js
 require('./rules.js'); require('./net.js');
 const assert = require('assert');
-const { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, LEN, WINS, MV, GULAT, MOVE, CH, newMatch, clone, step, Bot, winner, HALF } = JAGOAN;
+const { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, LEN, WINS, MV, GULAT, JELMA, MOVE, CH, newMatch, clone, step, Bot, winner, HALF } = JAGOAN;
 const ready = (a = 0, b = 0, x = 7000) => { const s = newMatch(a, b); while (s.phase !== 'tarung') step(s, 0, 0); s.p[0].x = -x / 2; s.p[1].x = x / 2; return s; };
 const run = (s, n, a = 0, b = 0) => { const ev = []; for (let i = 0; i < n; i++) { step(s, typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b); ev.push(...s.ev); } return ev; };
 const tap = b => i => i < 3 ? b : 0, has = (ev, k) => ev.some(e => e.k === k);
@@ -113,6 +113,18 @@ for (let c = 0; c < CH.length; c++) for (const a of Object.keys(MV[c]).filter(k 
   { const r = route(10, 1, 6000, CH[10].combo); assert(r.ev.some(e => e.k === 'banting' && e.nm === 'Comot Bintang'), 'combo udara berakhir dengan bantingan'); }
   { const s = ready(10, 0, 9000); s.shots.push({ o: 1, ch: 0, big: 0, x: 14000, y: 8600, vx: -300, vy: 0, g: 0, r: 1500, dmg: 10, t: 0, stun: 24 }); s.p[1].x = s.p[0].x + 6000; run(s, 120, perform(s, 'B', 0), KANAN); assert(s.p[1].st !== 'dibanting', 'korban tidak tertinggal saat ada lemparan'); }
 }
+// Mpu Macan: jurus biasa bola ungu, pamungkas menjelma lalu menembakkan laser yang bisa ditahan dan dilompati, sesudahnya kembali jadi petapa.
+{
+  const main = (pam, lawan, side = 0, x = 24000) => { const s = ready(side ? 1 : 11, side ? 11 : 1, x), a = tap(JURUS); if (pam) s.p[side].hp = 20; const ev = run(s, 260, side ? lawan : a, side ? a : lawan); for (const p of s.p) assert(['diam', 'jongkok', 'jalan'].includes(p.st) && p.y === 0, 'macan tertinggal ' + p.st); return { ev, lost: CH[1].hp - s.p[1 - side].hp, hp: s.p[side].hp }; };
+  for (const side of [0, 1]) {
+    const mundur = side ? KIRI : KANAN, b = main(0, mundur, side), l = main(1, mundur, side), t = main(1, 0, side);
+    assert(has(b.ev, 'tembak') && !has(b.ev, 'jelma') && b.lost >= 9, 'bola ungu tanpa menjelma'); assert(!has(l.ev, 'tembak') && ['jelma', 'isi', 'laser', 'kembali'].every(k => l.ev.filter(e => e.k === k).length === 1) && l.lost >= 18 && l.lost <= 24, 'laser ' + l.lost);
+    assert(has(t.ev, 'tahan') && t.lost === 3, 'laser bisa ditahan ' + t.lost); assert(main(1, mundur, side, 36000).lost > 15, 'laser sepanjang arena');
+  }
+  let lolos = 0; for (let w = 30; w < 100; w++) { if (!main(1, i => i >= w && i < w + 3 ? LOMPAT : 0).lost) lolos++; assert.strictEqual(main(1, i => i >= w - 30 && i < w - 27 ? TENDANG : 0, 0, 6000).hp, 20, 'harimau tidak bisa dipukul'); } assert(lolos >= 3, 'laser bisa dilompati ' + lolos);
+  { const s = ready(11, 9, 24000); s.p[0].hp = 20; s.shots.push({ o: 1, ch: 9, big: 0, x: 30000, y: 8600, vx: -250, vy: 0, g: 0, r: 1700, dmg: 10, t: 0, stun: 24, kue: 1 }); run(s, 160, tap(JURUS)); assert(!s.shots.length && s.p[0].hp === 20, 'laser menghapus lemparan'); }
+  { const s = ready(11, 11, 20000); s.p[0].hp = s.p[1].hp = 20; run(s, 260, tap(JURUS), tap(JURUS)); assert(s.p.every(p => p.st === 'diam'), 'dua harimau'); }
+}
 // Kuda-kuda: tidak menahan serangan, selesai sendiri.
 { const s = ready(4, 1, 30000); run(s, 30, perform(s, 'bT', 0)); assert.strictEqual(s.p[0].st, 'kuda'); run(s, 80); assert.strictEqual(s.p[0].st, 'diam'); }
 { const s = ready(); run(s, 60 * 60 + 5); assert.deepStrictEqual([s.phase, ...s.wins], ['usai', 1, 1]); } // waktu habis, seri
@@ -128,7 +140,7 @@ for (const len of LEN) for (const win of WINS) {
   globalThis.matchMedia = () => ({ matches: false }); require('./gerak.js'); require('./gerak2.js');
   const SCENE = new Function(require('fs').readFileSync(__dirname + '/scene.js', 'utf8') + ';return SCENE')();
   // Semua kejadian bisa digambar, dan app.js selalu mengirim keadaan permainannya.
-  { const lihat = new Set(); for (let c = 0; c < CH.length; c++) for (let k = 0; k < 4; k++) { const s = newMatch(c, (c + k + 1) % CH.length), x = new Bot(2), y = new Bot(2); while (s.phase !== 'tamat') { step(s, x.next(s, 0), y.next(s, 1)); for (const e of s.ev) { SCENE.event(e, s); lihat.add(e.k); } } } for (const k of ['pamungkas', 'kue', 'gas', 'sambung', 'banting']) assert(lihat.has(k), 'kejadian ' + k); assert(!/SCENE\.event\(e\)/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), 'keadaan permainan harus ikut dikirim'); SCENE.reset(); }
+  { const lihat = new Set(); for (let c = 0; c < CH.length; c++) for (let k = 0; k < 4; k++) { const s = newMatch(c, (c + k + 1) % CH.length), x = new Bot(2), y = new Bot(2); while (s.phase !== 'tamat') { step(s, x.next(s, 0), y.next(s, 1)); for (const e of s.ev) { SCENE.event(e, s); lihat.add(e.k); } } } for (const k of ['pamungkas', 'kue', 'gas', 'sambung', 'banting', 'jelma', 'laser']) assert(lihat.has(k), 'kejadian ' + k); assert(!/SCENE\.event\(e\)/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), 'keadaan permainan harus ikut dikirim'); SCENE.reset(); }
   const look = new Map(), body = (q, r) => GERAK.LIMB.reduce((n, k) => n + Math.hypot(q[k][0] - r[k][0], q[k][1] - r[k][1]), 0) + Math.abs(q.hip - r.hip) + Math.abs(q.al - r.al) * 25 + Math.abs(q.rot - r.rot) * 60 + Math.abs(q.up - r.up) + Math.abs(q.ex - r.ex) * 25 + (q.h > .5 ? Math.abs(q.tx - r.tx) + Math.abs(q.ty - r.ty) : 0);
   for (const st in MOVE) { const m = MOVE[st], ch = parseInt(st) || 0, p = t => ({ st, t, x: 0, y: 0, ch, dir: 1, isi: 0 });
     assert(GERAK.ANIM[m.anim], st + ' belum digambar: ' + m.anim); assert(body(SCENE.pose(p(m.s), {}, 1), SCENE.pose({ ...p(0), st: 'diam' }, {}, 1)) > (m.diam ? 25 : 50), st + ' terlalu mirip sikap diam');
