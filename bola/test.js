@@ -33,4 +33,10 @@ let allGoals = 0; for (const seed of [31, 62, 93]) { let s = seed; const r = () 
 { // Rebutan: dari depan bola terjangkau, dari belakang badan lawan menghalangi, dan hasilnya selalu sama
   for (let s = 1; s < 9; s++) for (const [x, ok] of [[1.25, true], [-.45, false]]) { const [g, m] = at(0, 0); g.seed(s); const o = g.add(2, 1); Object.assign(o, { x, z: 0, face: x > 0 ? Math.PI : 0 }); A.equal(g.can(o) > 0, ok); g.tackle(o); A.equal(g.ball.own === 1, !ok); }
 }
+{ // Menggiring tidak bisa menembus badan lawan, pelan atau sprint, tepat di tengah atau agak menyamping
+  for (const fast of [false, true]) for (const z of [0, .1, .25, -.2]) { const [g, m] = at(-8, 0); const o = g.add(2, 1); Object.assign(o, { x: 0, z, ai: true, wx: 0, wz: 0, face: Math.PI }); let min = 9, leg = 9; run(g, 2.5, () => { g.stick(1, 1, 0, fast, false); min = Math.min(min, Math.hypot(o.x - m.x, o.z - m.z)); if (g.ball.own === 1) leg = Math.min(leg, Math.hypot(g.ball.x - o.x, g.ball.z - o.z)); }); A(min > .5, 'badan menembus ' + min); A(leg > .25, 'bola menembus kaki ' + leg); }
+}
+{ // X saat bola lambung = oper pakai kepala ke teman; □ = sundulan ke gawang
+  for (const [key, x] of [['X', 0], ['K', 44]]) { const g = B.create(), m = g.add(1, 0), o = g.add(3, 0); Object.assign(m, { x, z: 0, face: 0 }); Object.assign(o, { x: x + 7, z: 5, ai: true }); Object.assign(g.ball, { x: x - 9, z: 0, y: 1.5, vx: 12, vz: 0, vy: 3.9, own: 0 }); g.ev.length = 0; g.stick(1, 1, key === 'X' ? .5 : 0, false, false); g.stick(1, 0, 0); g.down(1, key); run(g, .1); g.up(1, key, .1); let y = 0; for (let i = 0; i < 200 && !m.nod; i++) { y = g.ball.y; g.step(); } A(m.nod > 0 && y > 1.35, key + ' disundul'); if (key === 'X') { run(g, 2); A.equal(g.ball.own, 3, 'sundulan sampai ke teman'); } else { run(g, 1); A(g.goal || g.ball.x > 52, 'sundulan ke gawang'); } }
+}
 console.log('Semua tes Liga Kampung lulus');
