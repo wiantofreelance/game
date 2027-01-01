@@ -419,7 +419,7 @@
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
   const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
-  const home = () => `<h1>Joget Kribo</h1><p>Ketik panahnya, lalu joget tepat di ketukan ke-4. Untuk 1 sampai ${MAX} orang.</p>
+  const home = () => `<h1>Ayo Party</h1><p>Ketik panahnya, lalu joget tepat di ketukan ke-4. Untuk 1 sampai ${MAX} orang.</p>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room</button><button class="btn" data-do="solo">Lawan bot</button></div>

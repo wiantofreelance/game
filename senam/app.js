@@ -239,7 +239,7 @@
   }
   const soundBtn = () => `<button class="btn line" data-do="sound">Suara: ${SOUND.on ? 'nyala' : 'mati'}</button>`;
   const boardBtn = '<button class="btn line" data-do="board">Leaderboard</button>';
-  const home = () => `<h1>Senam Kribo</h1><p>Tirukan gerakan dan tempo Bu Yayuk. Benar semua, kribo membesar satu kali.</p>
+  const home = () => `<h1>Joget Kribo</h1><p>Tirukan gerakan dan tempo Bu Yayuk. Benar semua, kribo membesar satu kali.</p>
     <label>Nama Anda<input id="name" maxlength="14" autocomplete="nickname" value="${esc(myName)}"></label>
     <div class="row"><label>Kode room<input id="code" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 digit" value="${esc(typed)}"></label><button class="btn main" data-do="join">Masuk room</button></div>
     <div class="row"><button class="btn" data-do="create">Buat room duel</button><button class="btn" data-do="solo">Lawan bot</button></div>
@@ -254,7 +254,7 @@
     return `<h2>${w > 0 ? 'Anda murid teladan!' : w < 0 ? `${esc(name)} menang!` : 'Seri, sama kribonya!'}</h2>
       <div class="versus"><div><b>${esc(myName)}</b><strong>${a}</strong> puff</div><div><small>Menang</small><br><b>${wins[0]} : ${wins[1]}</b></div><div><b>${esc(name)}</b><strong>${b}</strong> puff</div></div>
       <p>${a ? `Tempo Anda rata-rata meleset ${p.miss} milidetik.` : 'Dengarkan jarak antar bunyinya, lalu tirukan.'}${game.byTempo ? ' Seri, jadi ditentukan oleh tempo.' : ''}${game.record ? ' <b>Rekor baru Anda!</b>' : ''}</p>
-      <div class="row">${role && game.gone && !link ? '' : `<button class="btn main" data-do="again">Senam lagi</button>`}${boardBtn}<button class="btn line" data-do="leave">Keluar</button></div>`;
+      <div class="row">${role && game.gone && !link ? '' : `<button class="btn main" data-do="again">Joget lagi</button>`}${boardBtn}<button class="btn line" data-do="leave">Keluar</button></div>`;
   };
   function readName() {
     myName = cleanName($('name').value);

@@ -1,4 +1,4 @@
-/* Aturan Joget Kribo: deretan panah, penilaian ketukan, dan skor. Tidak menyentuh layar atau suara.
+/* Aturan Ayo Party: deretan panah, penilaian ketukan, dan skor. Tidak menyentuh layar atau suara.
    Satu ronde = 4 ketukan besar (8 ketukan musik). Panah muncul di ketukan 1, JOGET ditekan tepat di ketukan 4. */
 (function (root) {
   'use strict';

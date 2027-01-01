@@ -1,4 +1,4 @@
-/* Aturan Senam Kribo. Tiap ronde 12 ketukan: 4 contoh instruktur, 4 giliran pemain, 4 hasil.
+/* Aturan Joget Kribo. Tiap ronde 12 ketukan: 4 contoh instruktur, 4 giliran pemain, 4 hasil.
    Yang dinilai urutan gerakan dan jarak waktu antar gerakan. Semua benar: kribo naik satu tingkat. */
 (function (root) {
   'use strict';
