@@ -23,4 +23,14 @@ let allGoals = 0; for (const seed of [31, 62, 93]) { let s = seed; const r = () 
 { // Kehalusan: kecepatan pemain dan bola yang digiring tidak pernah melompat, walaupun kiriman analog datang tidak teratur
   const [g, m] = at(0, 0); let pb = [0, 0], pm = [0, 0], jb = 0, jm = 0, s = 5, next = 0; const r = () => (s = s * 16807 % 2147483647) / 2147483647; run(g, 14, t => { if (t >= next) { next = t + .01 + r() * .09; const a = Math.floor(t * 1.2) * 1.9; g.stick(1, Math.cos(a), Math.sin(a), t % 5 > 2, false); } const b = g.ball; if (t > .1) { jb = Math.max(jb, Math.hypot(b.vx - pb[0], b.vz - pb[1])); jm = Math.max(jm, Math.hypot(m.vx - pm[0], m.vz - pm[1])); } pb = [b.vx, b.vz]; pm = [m.vx, m.vz]; A.equal(b.own, 1); }); A(jm < .26 && jb < 1.3, 'lompatan kecepatan ' + [jm, jb]);
   const [h, n] = at(-40, 0); h.stick(1, 1, 0, false, false); let t = 0; while (n.vx < 4.6 && t < 2) { h.step(); t += B.STEP; } A(t < .36, 'mulai lari ' + t); }
+{ // Tanda X kuning: titik jatuh yang diramal sama dengan tempat bola benar-benar memantul
+  for (let s = 0; s < 80; s++) { const g = B.create(); g.seed(s + 1); Object.assign(g.ball, { x: -10, z: 0, y: .11, vx: (s % 7 - 3) * 5, vz: (s % 5 - 2) * 5, vy: 5 + s % 9, spin: (s % 3 - 1) * .6 }); run(g, .08); const l = g.land(); A(l); let b = null; for (let i = 0; i < 900 && !b; i++) { const v = g.ball.vy; g.step(); if (v < 0 && g.ball.vy >= 0) b = g.ball; } A(Math.hypot(b.x - l[0], b.z - l[1]) < .4, 'tanda jatuh meleset'); }
+  const g = B.create(); Object.assign(g.ball, { x: 0, z: 0, y: .11, vx: 9, vy: 0, vz: 0 }); A.equal(g.land(), null);
+}
+{ // Operan berangkat 0,1 detik sesudah tombol ditekan, lama atau sebentar ditahan
+  for (const hold of [.04, .15, .3]) { const [g] = at(0, 0); g.down(1, 'X'); let t = 0; while (g.ball.own === 1 && t < 1) { g.step(); t += B.STEP; if (Math.abs(t - hold) < B.STEP / 2) g.up(1, 'X', hold); } A(t < .115, 'operan telat ' + t); }
+}
+{ // Rebutan: dari depan bola terjangkau, dari belakang badan lawan menghalangi, dan hasilnya selalu sama
+  for (let s = 1; s < 9; s++) for (const [x, ok] of [[1.25, true], [-.45, false]]) { const [g, m] = at(0, 0); g.seed(s); const o = g.add(2, 1); Object.assign(o, { x, z: 0, face: x > 0 ? Math.PI : 0 }); A.equal(g.can(o) > 0, ok); g.tackle(o); A.equal(g.ball.own === 1, !ok); }
+}
 console.log('Semua tes Liga Kampung lulus');
