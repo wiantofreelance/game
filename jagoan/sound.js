@@ -47,6 +47,11 @@ const SOUND = (() => {
     pecah: t => { [1900, 1400, 2600].forEach((f, i) => hiss(f, t + i * .05, .16, .4, 3)); tone(700, t, .4, .2, 'sawtooth', 90); },
     tangkap: t => hiss(500, t, .08, .3),
     banting: t => { tone(120, t, .35, .6, 'sine', 32); hiss(300, t, .25, .6, .5); },
+    hentak: t => { tone(90, t, .25, .5, 'sine', 36); hiss(300, t, .2, .4); }, pohon: t => { tone(70, t, .4, .6, 'sine', 180); hiss(500, t, .4, .6, .5); tone(300, t + .05, .25, .14, 'triangle', 760); }, ledak: t => { hiss(260, t, .7, .9, .4); hiss(1400, t, .25, .5, .5); tone(75, t, .6, .7, 'sine', 24); },
+    tuntas: t => { tone(3400, t, .4, .1, 'triangle', 2900); hiss(6000, t, .12, .35, .8); tone(2100, t + .1, .5, .07, 'sine', 2050); },
+    tusuk: t => { tone(2600, t, .5, .12, 'triangle', 5200); tone(3900, t, .6, .06, 'sine', 4300); hiss(5200, t, .18, .4, .8); hiss(900, t + .03, .3, .35, .6); },
+    seruduk: t => { hiss(1200, t, .3, .35, .6); tone(140, t, .35, .2, 'sawtooth', 420); }, terbang: t => { tone(220, t, .35, .18, 'sine', 900); hiss(900, t, .3, .25); }, tukik: t => { tone(1100, t, .28, .16, 'sine', 180); hiss(2200, t, .25, .25); }, pusaran: t => { hiss(700, t, .2, .32, .7); tone(260, t, .16, .1, 'triangle', 180); },
+    siram: t => { hiss(3200, t, .35, .4, .8); hiss(1500, t + .05, .3, .3, 1.2); }, pusing: t => { tone(1250, t, .5, .22, 'triangle', 1180); tone(1870, t, .4, .1, 'triangle', 1800); }, oleng: t => [0, 1, 2, 3, 4].forEach(n => tone(n % 2 ? 300 : 460, t + n * .11, .13, .16, 'sine', n % 2 ? 460 : 300)), pedas: t => { tone(600, t, .5, .16, 'sawtooth', 1500); hiss(2400, t + .1, .4, .25, 1.5); },
     jelma: t => { tone(70, t, .7, .5, 'sawtooth', 150); tone(48, t + .05, .8, .45, 'sawtooth', 92); hiss(300, t, .6, .5, .6); }, isi: t => { tone(110, t, .6, .2, 'sawtooth', 880); tone(165, t, .6, .14, 'sine', 1320); }, // auman dan mengumpulkan tenaga
     laser: t => { hiss(1800, t, .55, .6, .4); tone(900, t, .55, .3, 'sawtooth', 120); tone(60, t, .6, .6, 'sine', 30); }, kembali: t => hiss(700, t, .25, .25, .6),
     sambung: t => { tone(310, t, .07, .3, 'sine', 180); tone(430, t + .07, .1, .28, 'sine', 240); }, lepas: t => { tone(600, t, .08, .16, 'square', 900); hiss(2600, t, .08, .3); }, // kendang dan lepas
