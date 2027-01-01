@@ -15,7 +15,7 @@ function run(seed, mode, n, lag, jit, lost = 0, slots = 6, off = []) {
     // Bot di layar tamu harus mengikuti jejak bot yang sebenarnya
     if (t > 3) for (const c of guests) for (const k of c.g.men) if (k.bot && k.hp > 0 && k.q && k.q.s.length > 1) { let d = 9; for (const h of hist) if (h[k.id][2] === k.n) d = Math.min(d, Math.hypot(h[k.id][0] - k.x, h[k.id][1] - k.z)); if (d < 9) err.push(d); }
   }
-  err.sort((a, b) => a - b); const last = JSON.parse(JSON.stringify(host.full())); for (const c of guests) { c.g.adopt(last); c.g.men.forEach((k, i) => { assert.equal(k.kills, host.men[i].kills); assert.equal(k.n, host.men[i].n); assert(Number.isFinite(k.x + k.y + k.z + k.yaw)); }); assert.deepEqual(c.g.score, host.score); }
+  err.sort((a, b) => a - b); const last = JSON.parse(JSON.stringify(host.full())); for (const c of guests) { c.g.adopt(last); c.g.men.forEach((k, i) => { assert.equal(k.kills, host.men[i].kills); assert.deepEqual(k.vs, host.men[i].vs); assert.equal(k.n, host.men[i].n); assert(Number.isFinite(k.x + k.y + k.z + k.yaw)); }); assert.deepEqual(c.g.score, host.score); }
   assert(host.over, 'tidak selesai'); const people = host.men.filter(k => !k.bot && !k.off);
   return { mode, lag, lost, skor: host.score.join(' '), orang: people.map(k => k.kills + '/' + k.deaths).join(' '), meleset95: +err[err.length * .95 | 0].toFixed(2), tandaKena: mark, sah: sure, klaim: claims, ditolak: why, KBperDetik: +(bytes / t / 1024).toFixed(1), jeda: +Math.max(...guests.flatMap(c => c.g.men.map(k => k.q ? k.q.lag : 0))).toFixed(2) };
 }

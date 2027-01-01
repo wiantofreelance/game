@@ -33,7 +33,7 @@ const RULES = (() => {
       this.r = rand; this.level = LEVELS[level]; this.time = 0; this.endless = mins === 0; this.left = this.endless ? 0 : mins ? mins * 60 : big ? LONG : TIME; // tanpa batas waktu, left menghitung maju
       this.score = Array(this.free ? per * 2 : 2).fill(0); this.over = null; this.ev = []; this.men = [];
       const pool = NAMES.filter(n => !list || !list.some(p => p.name === n)).sort(() => rand() - .5); let id = 0;
-      for (const side of [0, 1]) for (let i = 0; i < per; i++) { const p = list && list[id], off = p ? !!p.off : i >= many(side), me = p ? !p.bot && !off : solo && !side && !i, team = this.free ? id : side, w = rand(); this.men.push({ id: id++, name: p && p.name ? p.name : me ? name : off ? '' : pool.pop(), team, off, bot: !me && !off, far: !!p && id - 1 !== mine && !(host && p.bot), n: 0, fired: [], main: p && MAIN.includes(p.main) ? p.main : me ? main : w < .45 ? 0 : w < .7 ? 2 : w < .86 ? 3 : 4, kills: 0, deaths: 0, assists: 0, hits: {}, ai: { path: [], at: 0, aware: 0, burst: 0, rest: 0, side: 1, err: [0, 0], next: 0, still: 0, seen: null, skill: .85 + rand() * .3 } }); }
+      for (const side of [0, 1]) for (let i = 0; i < per; i++) { const p = list && list[id], off = p ? !!p.off : i >= many(side), me = p ? !p.bot && !off : solo && !side && !i, team = this.free ? id : side, w = rand(); this.men.push({ id: id++, name: p && p.name ? p.name : me ? name : off ? '' : pool.pop(), team, off, bot: !me && !off, far: !!p && id - 1 !== mine && !(host && p.bot), n: 0, fired: [], main: p && MAIN.includes(p.main) ? p.main : me ? main : w < .45 ? 0 : w < .7 ? 2 : w < .86 ? 3 : 4, kills: 0, deaths: 0, assists: 0, vs: {}, hits: {}, ai: { path: [], at: 0, aware: 0, burst: 0, rest: 0, side: 1, err: [0, 0], next: 0, still: 0, seen: null, skill: .85 + rand() * .3 } }); }
       M.build(); this.men.forEach(k => { if (k.off) this.empty(k); else this.spawn(k); });
     }
     get me() { return this.net ? this.men[this.mine] : this.men.find(k => !k.bot && !k.off); }
@@ -136,18 +136,18 @@ const RULES = (() => {
       if (this.net && this.host) this.out.push({ k: 'kena', id: o.id, n: o.n, by: by.id, part: h.part, gun: h.gun, dmg: r2(h.dmg), x: r2(h.x), z: r2(h.z), hp: r2(h.hp) });
       const { part, dmg } = h; o.hp = h.hp; if (by !== o) o.hits[by.id] = this.time; o.hurtAt = this.time; if (o.bot && !o.ai.foe && o !== by) { o.ai.seen = { x: by.x, y: by.y, z: by.z, t: this.time }; o.ai.turnTo = Math.atan2(-(by.x - o.x), -(by.z - o.z)); }
       this.ev.push({ k: 'kena', id: o.id, by: by.id, part, dmg, x: h.x, z: h.z, late: !this.host && by.id === this.mine && h.gun >= 0 });
-      if (o.hp <= 0) { o.hp = 0; o.dead = BACK; o.deaths++; if (o !== by) { by.kills++; this.score[by.team]++; } for (const i in o.hits) { const a = this.men[i]; if (a !== by && a !== o && (this.free || a.team === by.team) && this.time - o.hits[i] < 10) a.assists++; } o.killer = by.id; o.diedAt = this.time; this.ev.push({ k: 'mati', id: o.id, by: by.id, head: part === 'kepala', gun: h.gun, dx: o.x - h.x + .001, dz: o.z - h.z }); }
+      if (o.hp <= 0) { o.hp = 0; o.dead = BACK; o.deaths++; if (o !== by) { by.kills++; this.score[by.team]++; by.vs[o.id] = (by.vs[o.id] || 0) + 1; } for (const i in o.hits) { const a = this.men[i]; if (a !== by && a !== o && (this.free || a.team === by.team) && this.time - o.hits[i] < 10) a.assists++; } o.killer = by.id; o.diedAt = this.time; this.ev.push({ k: 'mati', id: o.id, by: by.id, head: part === 'kepala', gun: h.gun, dx: o.x - h.x + .001, dz: o.z - h.z }); }
     }
 
     /* ---------- Main bareng ---------- */
-    full() { return { left: r2(this.left), goal: this.goal, endless: this.endless, score: this.score, men: this.men.map(k => ({ name: k.name, off: k.off, bot: k.bot, main: k.main, kills: k.kills, deaths: k.deaths, assists: k.assists, n: k.n, hp: r2(k.hp), dead: r2(k.dead), p: [k.x, k.y, k.z, k.yaw].map(r3) })) }; }
+    full() { return { left: r2(this.left), goal: this.goal, endless: this.endless, score: this.score, men: this.men.map(k => ({ name: k.name, off: k.off, bot: k.bot, main: k.main, kills: k.kills, deaths: k.deaths, assists: k.assists, vs: k.vs, n: k.n, hp: r2(k.hp), dead: r2(k.dead), p: [k.x, k.y, k.z, k.yaw].map(r3) })) }; }
     // Keadaan lengkap dari pembuat room. Dikirim tiap detik, jadi kabar yang hilang di jalan ikut terbetulkan.
     adopt(f) {
       if (!f || !Array.isArray(f.men) || f.men.length !== this.men.length || !nums(f.score, this.score.length) || !Number.isFinite(f.left)) return;
       if (int(f.goal, 999)) this.goal = f.goal; this.endless = !!f.endless; this.left = f.left; this.score = f.score.slice(0, this.score.length);
       this.men.forEach((k, i) => {
         const s = f.men[i]; if (!s || !nums(s.p, 4) || !nums([s.n, s.hp, s.dead, s.kills, s.deaths], 5)) return;
-        if (typeof s.name === 'string') k.name = s.name.slice(0, 14); k.bot = !!s.bot; k.off = !!s.off; if (!k.off && i !== this.mine) k.far = true; k.kills = s.kills; k.deaths = s.deaths; k.assists = s.assists | 0; if (!MAIN.includes(s.main)) return;
+        if (typeof s.name === 'string') k.name = s.name.slice(0, 14); k.bot = !!s.bot; k.off = !!s.off; if (!k.off && i !== this.mine) k.far = true; k.kills = s.kills; k.deaths = s.deaths; k.assists = s.assists | 0; if (s.vs && typeof s.vs === 'object') { k.vs = {}; for (const o of this.men) if (int(s.vs[o.id], 1e6) && s.vs[o.id]) k.vs[o.id] = s.vs[o.id]; } if (!MAIN.includes(s.main)) return;
         if (s.n > k.n) { k.main = s.main; this.place(k, s.p); k.n = s.n; }
         if (s.n < k.n) return; if (s.hp <= 0 && k.hp > 0) { k.killer = k.id; k.ddx = k.ddz = 0; this.nades = this.nades.filter(b => b.by !== k.id || k.far); } k.hp = s.hp; k.dead = s.dead;
       });
@@ -159,7 +159,7 @@ const RULES = (() => {
     }
     // Pemain keluar: slotnya kosong, tidak diisi bot
     leave(id) { this.empty(this.men[id]); this.beat = 1; }
-    reset(id) { const k = this.men[id]; k.kills = k.deaths = k.assists = 0; if (this.free) this.score[k.team] = 0; }
+    reset(id) { const k = this.men[id]; k.kills = k.deaths = k.assists = 0; k.vs = {}; for (const o of this.men) delete o.vs[id]; if (this.free) this.score[k.team] = 0; }
     // Gerak orang yang dihitung di sini, ditambah titipan untuk diteruskan pembuat room
     pack() {
       const a = this.pass || []; this.pass = [];

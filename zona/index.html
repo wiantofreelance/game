@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <canvas id="stage" aria-hidden="true"></canvas>
@@ -27,29 +27,40 @@
   <div id="note" role="status"></div>
   <div id="kill" role="status"></div>
   <div id="stat" hidden></div>
+  <div id="dead" role="status" hidden></div>
   <div id="pad">
-    <div id="stick"><i></i></div>
-    <button id="bFire" aria-label="Tembak"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg></button>
-    <button id="bAds">Bidik</button><button id="bJump">Lompat</button><button id="bDuck">Jongkok</button><button id="bLoad">Isi</button><button id="bSwap">Ganti</button><button id="bNade">Granat</button><button id="bSmoke">Smoke</button><button id="bStop" aria-label="Jeda"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div id="stick" data-e="Analog"><i></i></div>
+    <button id="bFire" data-e="Tembak kanan" aria-label="Tembak"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(45 12 12)" d="M8.5 21V10q0-5.500 3.500-8 3.500 2.500 3.500 8v11zM8.500 16.500h7"/></svg></button><button id="bFireL" data-e="Tembak kiri" aria-label="Tembak"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="rotate(45 12 12)" d="M8.5 21V10q0-5.500 3.500-8 3.500 2.500 3.500 8v11zM8.500 16.500h7"/></svg></button>
+    <button id="bAds" data-e="Bidik" aria-label="Bidik"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v7M12 15v7M2 12h7M15 12h7"/></svg></button>
+    <button id="bJump" data-e="Lompat" aria-label="Lompat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M6.500 9.500L12 4l5.500 5.500M5 20.500h14"/></svg></button>
+    <button id="bDuck" data-e="Jongkok" aria-label="Jongkok"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="6" r="2"/><path d="M10.500 9.500L8 15h6.500v5M8 15l-2 5H4M10 11l4 1.500 4-1.500"/></svg></button>
+    <button id="bLoad" data-e="Isi peluru" aria-label="Isi peluru"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 12a7.500 7.500 0 1 1-2.500-5.600M19.500 3v4.500H15"/><path d="M10.500 15.500V11q0-2 1.500-3 1.500 1 1.500 3v4.500z"/></svg></button>
+    <button id="bNade" data-e="Granat" aria-label="Granat"><svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="11" cy="15" rx="5.500" ry="6.500"/><path d="M9 8.500V5h4v3.500M13 5.500h3l2.500 6M5.700 13h10.600M5.700 17.500h10.600"/></svg></button>
+    <button id="bSmoke" data-e="Smoke bomb" aria-label="Smoke bomb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11h7v10H9zM9 14h7M11 11V8.500h3V11"/><path d="M8 7.500a2.200 2.200 0 0 1 .5-4.300 3.200 3.200 0 0 1 6-.2 2.300 2.300 0 0 1 2.500 4.200"/></svg></button>
+    <button id="bStop" data-e="Jeda" aria-label="Jeda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button>
+    <button id="bArm" data-e="Ganti senjata utama" aria-label="Ganti senjata utama"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8h20v4h-9l-1 3H9l-1 5H4l2-8H2z"/></svg></button>
+    <div id="slots" data-e="Pilihan senjata"><button id="w0" aria-label="Senjata utama"><img alt=""><b></b></button><button id="w1" aria-label="Pistol"><img alt=""><b></b></button><button id="w2" aria-label="Pisau"><img alt=""><b></b></button></div>
   </div>
+  <div id="arms" role="group" aria-label="Ganti senjata" hidden></div>
 </section>
 <main id="app"></main>
+<div id="edit" role="group" aria-label="Atur tombol" hidden><b>Atur tombol</b><p>Geser tombol ke tempat yang Anda mau.</p><label for="big">Ukuran</label><input id="big" type="range" min="60" max="160" step="5" value="100" disabled><div><button id="eBack">Kembalikan semula</button><button id="eDone">Selesai</button></div></div>
 <div id="turn"><p>Putar HP ke posisi mendatar</p></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js" integrity="sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O" crossorigin="anonymous"></script>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="map.js?v=8"></script>
 <script src="light.js?v=6"></script>
-<script src="rules.js?v=6"></script>
+<script src="rules.js?v=7"></script>
 <script src="sound.js?v=3"></script>
 <script src="tekstur.js?v=1"></script>
 <script src="aula.js?v=6"></script>
 <script src="tentara.js?v=4"></script>
-<script src="scene.js?v=7"></script>
+<script src="scene.js?v=8"></script>
 <script src="relay.js?v=1"></script>
 <script src="room.js?v=3"></script>
 <script src="../catat.js?v=3"></script>
 <script src="../pusat.js?v=2"></script>
 <script src="../papan.js?v=3"></script>
-<script src="app.js?v=7"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
