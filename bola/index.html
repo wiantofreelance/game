@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Liga Kampung</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0d1712">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f6b33'/%3E%3Ccircle cx='32' cy='32' r='21' fill='%23fff'/%3E%3Cpath d='M32 21l10.500 7.600-4 12.400h-13l-4-12.400z' fill='%23141a16'/%3E%3Cpath d='M32 21V11M42.500 28.600l9.500-3M38.500 41l6 8M25.500 41l-6 8M21.500 28.600l-9.500-3' stroke='%23141a16' stroke-width='3.500'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<canvas id="stage" aria-hidden="true" hidden></canvas>
+<section id="host" hidden aria-label="Lapangan">
+  <div id="tags"></div>
+  <div id="score"><b>0</b><span>LATIHAN</span><b>0</b></div>
+  <div id="shout" role="status"></div>
+  <aside id="room"><div id="code"></div><ul id="pads"></ul><div id="tips"></div><button id="hide">Sembunyikan panel</button></aside>
+  <button id="show" hidden>Kode room</button>
+</section>
+<section id="pad" hidden aria-label="Stik">
+  <div id="zone"><div id="ring"><i></i></div></div>
+  <button data-b="L1" class="sh l">L1<small>Ganti pemain</small></button><button data-b="R1" class="sh r">R1<small>Sprint</small></button>
+  <div id="face">
+    <button data-b="S" aria-label="Segitiga, umpan terobosan"><svg viewBox="0 0 24 24"><path d="M12 4.500 20.500 19h-17z"/></svg><small>Terobosan</small></button>
+    <button data-b="K" aria-label="Kotak, tembak"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg><small>Tembak</small></button>
+    <button data-b="O" aria-label="Bulat, umpan lambung"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><small>Lambung</small></button>
+    <button data-b="X" aria-label="X, oper pendek"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg><small>Oper</small></button>
+  </div>
+  <div id="stat"><b id="who"></b><span id="lag"></span><button data-b="P">Taruh bola di tengah</button><button id="out">Keluar</button></div>
+  <p id="warn" role="status" hidden></p><div id="turn">Miringkan HP Anda</div>
+</section>
+<main id="app"></main>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="stik.js?v=1"></script>
+<script src="relay.js?v=1"></script>
+<script src="sambung.js?v=1"></script>
+<script src="bola.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
