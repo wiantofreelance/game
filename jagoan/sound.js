@@ -48,6 +48,7 @@ const SOUND = (() => {
     tangkap: t => hiss(500, t, .08, .3),
     banting: t => { tone(120, t, .35, .6, 'sine', 32); hiss(300, t, .25, .6, .5); },
     hentak: t => { tone(90, t, .25, .5, 'sine', 36); hiss(300, t, .2, .4); }, pohon: t => { tone(70, t, .4, .6, 'sine', 180); hiss(500, t, .4, .6, .5); tone(300, t + .05, .25, .14, 'triangle', 760); }, ledak: t => { hiss(260, t, .7, .9, .4); hiss(1400, t, .25, .5, .5); tone(75, t, .6, .7, 'sine', 24); },
+    tali: t => { hiss(1600, t, .32, .35, .7); tone(320, t, .3, .1, 'triangle', 900); }, kait: t => { hiss(2600, t, .07, .6, .6); tone(190, t, .2, .35, 'sine', 70); tone(900, t + .04, .25, .08, 'triangle', 260); },
     tuntas: t => { tone(3400, t, .4, .1, 'triangle', 2900); hiss(6000, t, .12, .35, .8); tone(2100, t + .1, .5, .07, 'sine', 2050); },
     tusuk: t => { tone(2600, t, .5, .12, 'triangle', 5200); tone(3900, t, .6, .06, 'sine', 4300); hiss(5200, t, .18, .4, .8); hiss(900, t + .03, .3, .35, .6); },
     seruduk: t => { hiss(1200, t, .3, .35, .6); tone(140, t, .35, .2, 'sawtooth', 420); }, terbang: t => { tone(220, t, .35, .18, 'sine', 900); hiss(900, t, .3, .25); }, tukik: t => { tone(1100, t, .28, .16, 'sine', 180); hiss(2200, t, .25, .25); }, pusaran: t => { hiss(700, t, .2, .32, .7); tone(260, t, .16, .1, 'triangle', 180); },

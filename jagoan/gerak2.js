@@ -199,6 +199,7 @@
     macan: p => jalur([{ u: 0, ...pos(11, 'a20,84 b18,78 c16,0 d-16,0 p45 l0 e.3') }, { u: 10, ...pos(11, 'a18,92 b16,86 c18,0 d-18,0 p38 l.1 n.2 e1') }, { u: 76, ...pos(11, 'a40,26 b24,18 c30,0 d-30,0 p26 l.66 n-.2 e.8') }, { u: 96, ...pos(11, '') }], p.t) };
   // Pamungkas khas, "frame:pose". Waktunya mengikuti PAM di rules.js.
   const JURUS = {
+    0: '0:|8:a-30,104 b-24,80 p38 l-.24 w-1 x-7 c24,0 d-26,0|14:a70,90 b-26,74 p40 l.36 w1 x10 c34,0 d-28,0|40:a74,88 b-26,72 p39 l.4 w1 x11 c36,0 d-28,0|78:a74,88 b-26,72 p39 l.4 w1 x11 c36,0 d-28,0|92:a30,80 b-8,74 p45 l.06|108:',
     1: '0:|7:a34,26 b24,22 p25 l.62 c20,0 d-20,0|13:a14,146 b-12,146 p53 l-.24 c20,0 d-20,0|18:a60,98 b50,104 p42 l.4 c36,0 d-26,0 x10|27:a56,76 b46,80 p40 l.46 c36,0 d-26,0 x10|44:',
     2: '0:s.5|6:a6,60 b-22,62 s2.85 p29 l.5 w-.9 x-6 n.1 c32,0 d-36,0|10:a2,60 b-24,62 s2.95 p26 l.58 w-1 x-9 n.1 c34,0 d-40,0|12:a76,84 b-24,74 s.03 p35 l.66 w1 x12 c44,8 d-50,12|44:a78,82 b-28,76 s.03 p34 l.7 w1 x14 c46,4 d-48,6|52:a72,82 b-24,72 s.06 p35 l.6 w.9 x12 c44,0 d-40,0|62:a40,60 b4,62 s2.2 p42 l.24 w.2 c26,0 d-24,0|70:',
     3: '0:|9:a26,36 b-22,38 p22 l.42 c18,0 d-20,0|14:a20,148 b-18,142 c6,8 d-10,-2 p58 l-.06|22:a30,70 b16,66 c22,44 d10,40 p50 l.5 r3.2|32:a-22,112 b-34,92 c16,54 d-12,18 p54 l-.14 r6.28|40:a-24,104 b-36,90 c34,134 d-12,14 p58 l-.56 r6.28 e-.4|47:a4,92 b-34,104 c70,58 d-16,26 p54 l-.14 r6.28 x4 e.6|54:a24,58 b-30,82 c60,4 d-26,4 p34 l.34 r6.28 x6 e1|57:a26,44 b-26,70 c50,0 d-30,0 p23 l.5 r6.28 x4 e1|66:a26,48 b-24,68 c46,0 d-28,0 p26 l.44 r6.28 x4|81:r6.28',
@@ -208,7 +209,9 @@
     8: '0:|7:a24,130 b12,126 p52 l-.16|14:a34,8 b26,10 p17 l.92 c24,0 d-24,0|26:a34,7 b26,9 p16 l.95 c24,0 d-24,0|34:a30,138 b-24,138 p54 l-.14 u5 c18,0 d-18,0|46:a28,134 b-22,134 p50 l-.1 c18,0 d-18,0|58:',
     9: '0:|8:a-4,98 b-14,88 p44 l-.2 w-.6|14:a50,98 b40,84 p43 l.2 x6 c32,0 d-24,0|22:a54,88 b44,74 p42 l.26 x7 c32,0 d-24,0|32:a52,100 b42,86 p43 l.18 x6 c32,0 d-24,0|52:'
   };
+  const TARIK = ['a34,82 b40,76 p36 l-.34 w-.5 x-10 c30,0 d-20,0', 'a8,86 b14,80 p33 l-.46 w-.9 x-14 c32,0 d-20,0'];
   for (const c in JURUS) { const K = adegan(+c, JURUS[c]); GAYA[c].pamungkas = p => jalur(K, p.t); }
+  { const biasa = GAYA[0].pamungkas; GAYA[0].pamungkas = p => { const m = globalThis.JAGOAN.PAM[0]; return p.hit === 1 && p.t < m.s + m.a ? pos(0, TARIK[p.t >> 2 & 1]) : biasa(p); }; } // menarik sarung bergantian tangan
   { const A = adegan(4, '41:a-26,70 b-34,66 p34 l1.12 x8 c34,0 d-30,0|46:a24,118 b-20,112 p57 l-.4 n-.5 x6 u12 c20,8 d-14,0|54:a20,104 b-16,98 p52 l-.24 n-.3 x4 c20,0 d-16,0|63:'), B = adegan(4, '0:|7:a-10,70 b-18,66 p32 l.5 x-10 c16,0 d-30,0|9:a-22,72 b-30,66 p36 l1 x4');
     GAYA[4].pamungkas = p => { if (p.t < 9) return jalur(B, p.t); if (p.t >= 41) return jalur(A, p.t); const q = pos(4, 'a-24,74 b-32,68 p38 l1.08 n-.25 x6'), a = p.t * .58, s = sin(a), c = cos(a); q.ff = [4 + s * 36, 2 + max(0, c) * 22]; q.fb = [-4 - s * 36, 2 + max(0, -c) * 22]; q.hip += abs(c) * 4; return q; }; }
   root.GERAK.GULAT = GULAT; root.GERAK.korban = (id, t) => jalur(GULAT[id][1], t);
