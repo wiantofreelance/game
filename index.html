@@ -20,7 +20,7 @@ h1{font-size:26px}
 main{display:grid;grid-template-columns:repeat(3,1fr)}
 a{position:relative;display:grid;grid-template-rows:1fr auto;gap:16px;padding:20px;color:inherit;text-decoration:none;overflow:hidden;min-height:300px}
 a:focus-visible{outline:5px solid #fff;outline-offset:-8px}
-.mj{background:#0f5a4b}.kr{background:#d9412c}.sn{background:#1d7f98}.jg{background:#5b2a7a}.cc{background:#f2b32e;color:#1b2340}.cc .go{background:#1b2340;color:#fff}.bl{background:#8fd0f5;color:#1b2340}.bl .go{background:#c41e63;color:#fff}.zm{background:#1b1512;color:#f1eadf;grid-column:1/-1}.zm .go{background:#e0301e;color:#fff}.cc:focus-visible,.bl:focus-visible{outline-color:#1b2340}
+.mj{background:#0f5a4b}.kr{background:#d9412c}.sn{background:#1d7f98}.jg{background:#5b2a7a}.cc{background:#f2b32e;color:#1b2340}.cc .go{background:#1b2340;color:#fff}.bl{background:#8fd0f5;color:#1b2340}.bl .go{background:#c41e63;color:#fff}.zm{background:#1b1512;color:#f1eadf}.lk{background:#2f8f46;color:#fff}.lk .go{background:#14261a;color:#fff}.uji{display:inline-block;margin-right:4px;padding:1px 9px;border-radius:6px;background:#ffd23f;color:#14261a}.zm .go{background:#e0301e;color:#fff}.cc:focus-visible,.bl:focus-visible{outline-color:#1b2340}
 .art{display:grid;place-items:center;transition:transform .25s}
 a:hover .art{transform:translateY(-10px) rotate(-2deg)}
 .tiles{display:flex;gap:2.5%;justify-content:center;width:min(86%,420px)}
@@ -30,9 +30,9 @@ a svg{height:min(27vh,300px);max-width:100%}
 h2{font-size:clamp(28px,2.8vw,50px)}
 p{margin:8px 0 0;max-width:36ch}
 .go{display:inline-block;margin-top:14px;padding:12px 24px;border-radius:12px;background:#ffc93c;color:#2a1510;font-weight:800}
-@media(min-width:681px){.zm{grid-template:auto/1fr 1fr;align-items:center}.zm .art{order:2}}
+@media(min-width:1101px){main{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:1100px){main{grid-template-columns:1fr 1fr}a svg{height:240px}}
-@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:repeat(7,1fr)}a{grid-template-rows:none;grid-template-columns:1fr 38%;align-items:center;min-height:270px}.art{order:2}.tiles{width:100%}.tiles span{font-size:30px;box-shadow:0 5px 0 #c9b98f}a svg{height:220px;width:100%}}
+@media(max-width:680px){main{grid-template-columns:1fr;grid-template-rows:repeat(8,1fr)}a{grid-template-rows:none;grid-template-columns:1fr 38%;align-items:center;min-height:270px}.art{order:2}.tiles{width:100%}.tiles span{font-size:30px;box-shadow:0 5px 0 #c9b98f}a svg{height:220px;width:100%}}
 a.more{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px;border:2px solid #ffc93c;border-radius:12px;color:#ffc93c;font-weight:800}a.more:hover{background:#ffc93c;color:#2a1510}a.more:focus-visible{outline:3px solid #fff;outline-offset:2px}a.more svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 @media(prefers-reduced-motion:reduce){.art{transition:none}}
 </style>
@@ -100,6 +100,13 @@ a.more{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:6p
       <path d="M150 228l-18-17q-6-12 5-16 9-2 13 7 4-9 13-7 11 4 5 16z" fill="#e8306f"/>
       <g fill="#22242c"><circle cx="88" cy="238" r="29"/><circle cx="222" cy="238" r="27"/></g><g fill="#fff"><circle cx="88" cy="238" r="14"/><circle cx="222" cy="238" r="13"/></g></svg></div>
     <div><h2>Balap Kampung</h2><p>Balap mobil lucu dengan item kejutan. 8 hewan, 5 map, sampai 6 orang.</p><span class="go">Main Balap Kampung</span></div>
+  </a>
+  <a class="lk" href="bola/">
+    <div class="art" aria-hidden="true"><svg viewBox="0 0 300 300">
+      <path d="M10 236V74h280v162" fill="none" stroke="#fff" stroke-width="11" stroke-linejoin="round"/><path d="M42 80v150M74 80v150M106 80v150M138 80v150M170 80v150M202 80v150M234 80v150M262 80v150M16 106h268M16 138h268M16 170h268M16 202h268" stroke="#ffffff66" stroke-width="3"/><path d="M0 240h300" stroke="#fff" stroke-width="7"/>
+      <g stroke="#c8281f" stroke-width="13" stroke-linecap="round"><path d="M52 286l26-20M34 262l32-10M78 300l20-24"/></g>
+      <circle cx="158" cy="190" r="72" fill="#fff" stroke="#14261a" stroke-width="6"/><g fill="#14261a"><path d="M158 158l31 22-12 36h-38l-12-36z"/><path d="M140 121q18-5 36 0l-18 13zM222 158q9 17 8 38l-15-15zM94 158q-9 17-8 38l15-15zM200 248q-14 11-31 14l7-20zM116 248q14 11 31 14l-7-20z"/></g><path d="M158 158v-24M189 180l26 1M177 216l-1 26M139 216l1 26M127 180l-26 1" stroke="#14261a" stroke-width="5"/></svg></div>
+    <div><h2>Liga Kampung</h2><p><b class="uji">Tahap uji</b> Sepak bola 3D di layar komputer, HP jadi stiknya. Saat ini bermain satu tim melawan kiper.</p><span class="go">Coba Liga Kampung</span></div>
   </a>
   <a class="zm" href="zona/">
     <div class="art" aria-hidden="true"><svg viewBox="0 0 300 300">

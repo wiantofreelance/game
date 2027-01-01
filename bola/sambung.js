@@ -21,7 +21,7 @@ const LINK = (() => {
           if (over || !m || typeof m !== 'object') return;
           if (m.t === 'join') {
             const tok = String(m.token || '').slice(0, 60); if (!tok) return; p = pads.find(x => x.token === tok);
-            if (!p) { if (pads.length >= MAX) { const i = pads.findIndex(x => !x.on); if (i < 0) return c.send({ t: 'full' }); on.drop(pads[i]); shut(pads[i].pc); pads.splice(i, 1); } const n = t => pads.filter(x => x.team === t).length; let name = clean(m.name) || 'Pemain'; for (let i = 2; pads.some(x => x.name === name); i++) name = `${clean(m.name).slice(0, 10) || 'Pemain'} ${i}`; p = { id: 1 + Math.max(0, ...pads.map(x => x.id)), token: tok, name, team: n(1) < n(0) ? 1 : 0, in: new STIK.Reader(), via: '', path: '' }; pads.push(p); }
+            if (!p) { if (pads.length >= MAX) { const i = pads.findIndex(x => !x.on); if (i < 0) return c.send({ t: 'full' }); on.drop(pads[i]); shut(pads[i].pc); pads.splice(i, 1); } let name = clean(m.name) || 'Pemain'; for (let i = 2; pads.some(x => x.name === name); i++) name = `${clean(m.name).slice(0, 10) || 'Pemain'} ${i}`; p = { id: 1 + Math.max(0, ...pads.map(x => x.id)), token: tok, name, team: 0, in: new STIK.Reader(), via: '', path: '' }; pads.push(p); }
             const old = p.conn; p.conn = c; p.on = true; if (old && old !== c) old.close(); tell(p); on.change(); return;
           }
           if (!p || p.conn !== c) return;
