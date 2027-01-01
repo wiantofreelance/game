@@ -2,14 +2,14 @@
    tersambung langsung supaya tombolnya cepat sampai. Kalau tidak bisa, duel tetap jalan lewat server. */
 {
   const PREFIX = 'jagoan-rt-w6d3jx82-';
-  const { CH, KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, COST, LEN, WINS } = JAGOAN;
+  const { CH, KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, MV, COST, LEN, WINS, GULAT } = JAGOAN;
   const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const load = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* penyimpanan tidak tersedia */ } };
   const token = Array.from(crypto.getRandomValues(new Uint32Array(3)), n => n.toString(36)).join('');
   const cleanName = s => String(s || '').trim().slice(0, 14), asCh = n => Number.isInteger(n) && n >= 0 && n < CH.length ? n : 0;
   const asOpt = o => ({ len: o && LEN.includes(o.len) ? o.len : 60, win: o && WINS.includes(o.win) ? o.win : 2 });
-  const RULES = 4; // dua HP harus memakai aturan yang sama, kalau tidak hasilnya berbeda
+  const RULES = 5; // dua HP harus memakai aturan yang sama, kalau tidak hasilnya berbeda
   const LEVEL = ['Mudah', 'Sedang', 'Sulit'];
 
   let myName = cleanName(load('kribo-name') || load('mj-name'));
@@ -184,13 +184,13 @@
       // Kejadian yang sama bisa muncul lagi saat permainan dihitung ulang, jadi hanya ditampilkan sekali.
       if (g.seen.some(x => x.k === e.k && x.w === e.w && Math.abs(x.f - f) <= 6)) continue;
       g.seen.push({ k: e.k, w: e.w, f }); if (g.seen.length > 60) g.seen.shift();
-      SCENE.event(e);
+      SCENE.event(e, g.s);
       SOUND.play(e.k === 'kena' && e.n >= 10 ? 'keras' : e.k === 'tamat' ? '' : e.k);
       if (e.k === 'ronde') shout(g.s.win === 1 ? 'Satu ronde saja!' : e.n > g.s.win * 2 - 2 ? 'Ronde penentuan' : 'Ronde ' + e.n, 1300);
       if (e.k === 'mulai') shout('Tarung!', 700);
       if (e.k === 'ko') shout('KO!', 1900);
       if (e.k === 'waktu') shout('Waktu habis!', 1900);
-      if (e.k === 'pamungkas') shout(CH[picks[e.w]].shot.name + '!', 800);
+      if (e.k === 'pamungkas') shout((CH[picks[e.w]].gulat ? GULAT.P.nama : CH[picks[e.w]].shot.name) + '!', 800);
       if (e.k === 'kosong' && (role === 'lokal' || e.w === side())) toastSoft('Tenaga jurus belum cukup');
     }
   }
@@ -239,7 +239,7 @@
       if (screen === 'play') hud();
     } else if (!(screen === 'result' && game)) { // dua bot berlatih di belakang menu
       if (!demo || demo.s.phase === 'tamat') { demo = { s: JAGOAN.newMatch(Math.floor(Math.random() * CH.length), Math.floor(Math.random() * CH.length)), a: new JAGOAN.Bot(1), b: new JAGOAN.Bot(1), acc: 0 }; SCENE.reset(); }
-      demo.acc += dt; while (demo.acc >= 1 / 60) { demo.acc -= 1 / 60; const was = SCENE.snap(demo.s); JAGOAN.step(demo.s, demo.a.next(demo.s, 0), demo.b.next(demo.s, 1)); demo.old = SCENE.tick(was, demo.s); for (const e of demo.s.ev) if (e.k !== 'pamungkas') SCENE.event(e); }
+      demo.acc += dt; while (demo.acc >= 1 / 60) { demo.acc -= 1 / 60; const was = SCENE.snap(demo.s); JAGOAN.step(demo.s, demo.a.next(demo.s, 0), demo.b.next(demo.s, 1)); demo.old = SCENE.tick(was, demo.s); for (const e of demo.s.ev) if (e.k !== 'pamungkas') SCENE.event(e, demo.s); }
     }
     const show = (screen === 'play' || screen === 'result') && game ? game.s : demo && demo.s;
     const tag = screen !== 'play' || !game ? null : role === 'lokal' ? ['Kiri', 'Kanan'] : side() ? [null, 'Anda'] : ['Anda', null];
@@ -280,14 +280,16 @@
   }
   // Daftar gerakan satu jagoan, dibaca langsung dari aturannya.
   const icon = k => `<svg class="ic" aria-hidden="true"><use href="#ic-${k}"/></svg>`;
-  const KEY = { f: ['→', 'maju'], b: ['←', 'mundur'], d: ['↓', 'jongkok'], T: [icon('T'), 'tinju'], K: [icon('K'), 'tendang'], B: [icon('B'), 'banting'] };
+  const KEY = { f: ['→', 'maju'], b: ['←', 'mundur'], d: ['↓', 'jongkok'], T: [icon('T'), 'tinju'], K: [icon('K'), 'tendang'], B: [icon('B'), 'banting'], P: [icon('P'), 'pamungkas'] };
   const chips = (seq, ch) => `<span class="seq" role="img" aria-label="${[...seq].map(x => x === 'K' && ch === 8 ? 'elak' : KEY[x][1]).join(', ')}">${[...seq].map(x => x === 'K' && ch === 8 ? `<i class="K E">${icon('E')}</i>` : `<i class="${x}">${KEY[x][0]}</i>`).join('')}</span>`;
   const trait = m => [m.lift ? 'melambungkan' : m.kd ? 'menjatuhkan' : '', m.diam ? '' : m.h === 0 ? 'kena bawah' : m.h === 2 ? 'kena atas' : '', m.gasing ? 'gasing di udara' : '', m.tarik ? 'menarik lawan' : '', m.tepis ? 'menepis lemparan' : '', m.isi ? 'tahan supaya makin kuat' : '', m.elak ? 'menghindari pukulan' : '', m.ulang ? 'terus tekan tinju supaya makin banyak' : '', m.kebal ? 'tetap maju walau dipukul' : '', m.silau ? 'penahannya silau' : '', m.kaget ? 'mengagetkan penyerang' : '', m.minum ? 'habiskan 1 botol, darah bertambah' : '', m.tumpah ? '1 botol, lantai jadi licin' : ''].filter(Boolean).join(', ') || (m.diam ? '' : 'kena tengah');
-  const KHAS = { 9: 'Tombol jurus melempar kue acak: Uyen memantul, Chai Thao Koe berat dan paling sakit, Pokpia paling cepat, Chee Chong Fan lengket sehingga lawan lama terdiam. Gas Gerobak bisa ditahan supaya makin kencang.', 1: 'Tekan tombol berikutnya tepat saat pukulan selesai kena. Kalau pas, gerakannya jadi kilat dan lebih sakit.', 2: 'Saat Siaga, pukulan lawan ditangkap lalu dibalas sendiri, tetapi bisa dibanting. Sesudah membanting, tekan banting lagi untuk memborgol sampai dua kali. Korbannya lepas kalau ikut menekan banting.', 3: 'Saat bertarung dari lantai, pukulan atas lewat di atas kepala.', 5: 'Tiap kali melambungkan lawan, terkumpul satu botol jamu, paling banyak tiga. Botolnya diminum atau ditumpahkan.', 6: 'Badan Badak menahan satu pukulan sambil terus maju.', 7: 'Tiga kuda-kuda saling berpindah: encok, bangau, ular. Saat encok dan ular, pukulan atas lewat di atas kepala.', 8: 'Tidak bisa menendang. Tombol tendang dipakai mengelak, lalu tekan tinju untuk membalas. Tinju empat kali mengeluarkan Seribu Tinju.' };
+  const KHAS = { 10: 'Setelah menangkap lawan, tekan tombol sambungannya sebelum lawan menyentuh tanah atau sesaat sesudahnya. Lawan lepas kalau menekan tombol yang sama pada saat itu, jadi ganti-ganti sambungannya. ↓ banting menangkap yang jongkok. ← banting menunggu, lalu menangkap yang memukul. Pamungkasnya tidak bisa ditahan, berdiri maupun jongkok, dan tidak bisa dipukul; lawan harus melompat.', 9: 'Tombol jurus melempar kue acak: Uyen memantul, Chai Thao Koe berat dan paling sakit, Pokpia paling cepat, Chee Chong Fan lengket sehingga lawan lama terdiam. Gas Gerobak bisa ditahan supaya makin kencang.', 1: 'Tekan tombol berikutnya tepat saat pukulan selesai kena. Kalau pas, gerakannya jadi kilat dan lebih sakit.', 2: 'Saat Siaga, pukulan lawan ditangkap lalu dibalas sendiri, tetapi bisa dibanting. Sesudah membanting, tekan banting lagi untuk memborgol sampai dua kali. Korbannya lepas kalau ikut menekan banting.', 3: 'Saat bertarung dari lantai, pukulan atas lewat di atas kepala.', 5: 'Tiap kali melambungkan lawan, terkumpul satu botol jamu, paling banyak tiga. Botolnya diminum atau ditumpahkan.', 6: 'Badan Badak menahan satu pukulan sambil terus maju.', 7: 'Tiga kuda-kuda saling berpindah: encok, bangau, ular. Saat encok dan ular, pukulan atas lewat di atas kepala.', 8: 'Tidak bisa menendang. Tombol tendang dipakai mengelak, lalu tekan tinju untuk membalas. Tinju empat kali mengeluarkan Seribu Tinju.' };
+  const JENIS = { fB: 'menerjang dari jauh', dB: 'hanya untuk lawan jongkok', bB: 'menangkap lawan yang memukul', TTB: 'bisa menangkap di udara', P: 'jurus saat darah di bawah 30%: lari, tangkap, lompat, banting' };
+  const bantingan = ch => CH[ch].gulat ? `<h3>Rangkaian banting</h3><ul class="moves two">${Object.entries(GULAT).map(([k, g]) => `<li>${chips(k, ch)}<span><b>${g.nama}</b><small>${JENIS[k] || (g.lempar ? 'melempar jauh' : '')}</small></span></li>`).join('')}</ul>` : '';
   function moveList(ch) {
     const all = Object.entries(MV[ch]).filter(([, m]) => m.nama), row = ([k, m]) => `<li>${chips(k, ch)}<span><b>${m.nama}</b><small>${trait(m)}</small></span></li>`;
     const stances = ['s', 'u', 'v'].map(z => { const into = all.find(([k, m]) => !/^[suv]/.test(k) && (m.kuda === z || (z === 's' && m.kuda === 1))), list = all.filter(([k]) => k[0] === z).map(([k, m]) => [k.slice(1), m]); return into && list.length ? `<h3>Kuda-kuda, setelah ${into[1].nama}</h3><ul class="moves two">${list.map(row).join('')}</ul>` : ''; }).join('');
-    return `<div class="cols"><div>${CH[ch].combo ? `<h3>Combo andalan</h3><p class="soft combo">${CH[ch].combo.map(x => chips(x, ch)).join('<b>lalu</b>')}</p>` : ''}<h3>Rangkaian</h3><ul class="moves two">${all.filter(([k]) => !/^[suv]/.test(k) && k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul>${stances}</div>
+    return `<div class="cols"><div>${CH[ch].combo ? `<h3>Combo andalan</h3><p class="soft combo">${CH[ch].combo.map(x => chips(x, ch)).join('<b>lalu</b>')}</p>` : ''}${bantingan(ch)}<h3>${CH[ch].gulat ? 'Rangkaian pukulan' : 'Rangkaian'}</h3><ul class="moves two">${all.filter(([k]) => !/^[suv]/.test(k) && k.replace(/[fbd]/, '').length > 1).map(row).join('')}</ul>${stances}</div>
       <div>${KHAS[ch] ? `<h3>Khas</h3><p class="soft">${KHAS[ch]}</p>` : ''}<h3>${ch === 8 ? 'Gerakan dasar' : 'Arah + tombol'}</h3><ul class="moves">${all.filter(([k]) => /^[fbd].$/.test(k) || k === 'K').map(row).join('')}</ul></div></div>
       <p class="soft"><i class="key T">${icon('T')}</i> tinju, <i class="key K">${icon(ch === 8 ? 'E' : 'K')}</i> ${ch === 8 ? 'mengelak' : 'tendang'}, <i class="key B">${icon('B')}</i> banting. → berarti ke arah lawan, ← menjauhi lawan. Kalau jagoan hadap kiri, arahnya otomatis terbalik.</p>`;
   }

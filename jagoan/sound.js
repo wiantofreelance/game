@@ -47,6 +47,7 @@ const SOUND = (() => {
     pecah: t => { [1900, 1400, 2600].forEach((f, i) => hiss(f, t + i * .05, .16, .4, 3)); tone(700, t, .4, .2, 'sawtooth', 90); },
     tangkap: t => hiss(500, t, .08, .3),
     banting: t => { tone(120, t, .35, .6, 'sine', 32); hiss(300, t, .25, .6, .5); },
+    sambung: t => { tone(310, t, .07, .3, 'sine', 180); tone(430, t + .07, .1, .28, 'sine', 240); }, lepas: t => { tone(600, t, .08, .16, 'square', 900); hiss(2600, t, .08, .3); }, // kendang dan lepas
     jatuh: t => { tone(95, t, .18, .35, 'sine', 40); hiss(250, t, .12, .25); },
     jurus: t => tone(330, t, .2, .12, 'square', 660),
     tembak: t => { hiss(1500, t, .18, .25); tone(700, t, .2, .12, 'sawtooth', 240); },

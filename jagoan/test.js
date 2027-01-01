@@ -1,7 +1,7 @@
 // Jalankan: node test.js
 require('./rules.js'); require('./net.js');
 const assert = require('assert');
-const { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, LEN, WINS, MV, MOVE, CH, newMatch, clone, step, Bot, winner, HALF } = JAGOAN;
+const { KIRI, KANAN, LOMPAT, TINJU, TENDANG, JURUS, JONGKOK, BANTING, LEN, WINS, MV, GULAT, MOVE, CH, newMatch, clone, step, Bot, winner, HALF } = JAGOAN;
 const ready = (a = 0, b = 0, x = 7000) => { const s = newMatch(a, b); while (s.phase !== 'tarung') step(s, 0, 0); s.p[0].x = -x / 2; s.p[1].x = x / 2; return s; };
 const run = (s, n, a = 0, b = 0) => { const ev = []; for (let i = 0; i < n; i++) { step(s, typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b); ev.push(...s.ev); } return ev; };
 const tap = b => i => i < 3 ? b : 0, has = (ev, k) => ev.some(e => e.k === k);
@@ -27,7 +27,7 @@ for (let c = 0; c < CH.length; c++) for (const seq in MV[c]) for (const x of [54
   const s = ready(side ? 1 : c, side ? c : 1, x); s.p[1 - side].idle = 0;
   const go = perform(s, seq, side), back = side ? KIRI : KANAN, ev = run(s, 90, side ? back : go, side ? go : back), n = seq.replace(/^[fbdsuv]/, '').length;
   const hits = ev.filter(e => e.k === 'kena'), chain = [...Array(n).keys()].map(j => MV[c][seq.slice(0, seq.length - j)]).filter(Boolean);
-  if (chain.some(m => m.diam || m.ulang)) continue; // mengelak dan Seribu Tinju diperiksa sendiri
+  if (chain.some(m => m.diam || m.ulang || m.cekal)) continue; // mengelak, Seribu Tinju, dan bantingan Barong diperiksa sendiri
   if (!(hits.length === n && hits[n - 1].c === n && hits[n - 1].nm === (MV[c][seq].nama || ''))) bad.push(`${CH[c].name} ${seq} jarak ${x} sisi ${side}: ${hits.map(e => e.c + e.nm)}`);
 }
 assert(!bad.length, bad.join('\n'));
@@ -56,7 +56,7 @@ function route(c, o, x, list, wall = 0) {
   const hits = ev.filter(e => e.k === 'kena'); return { s, ev, hits, c: Math.max(0, ...hits.map(h => h.c)), lost: CH[o].hp - s.p[1].hp, nm: hits.map(h => h.c + (h.nm || '-')) };
 }
 // Combo utama: pembuka, isian, gasing, penutup. Kerusakannya terasa tetapi tidak lebih dari 45% darah.
-for (const [c, list, min] of [[0, ['dTT', 'T', 'fT', 'TTB'], 6], [4, ['bK', 'KKKK'], 4], [4, ['bK', 'KKK', 'fK'], 4], ...[1, 2, 3, 5, 6, 7, 8, 9].map(c => [c, CH[c].combo, 4])]) {
+for (const [c, list, min] of [[0, ['dTT', 'T', 'fT', 'TTB'], 6], [4, ['bK', 'KKKK'], 4], [4, ['bK', 'KKK', 'fK'], 4], ...[1, 2, 3, 5, 6, 7, 8, 9, 10].map(c => [c, CH[c].combo, 4])]) {
   const r = route(c, 1, 6000, list); console.log(CH[c].name, list.join(' '), r.nm.join(' '), r.lost); assert(r.c >= min && (c === 1 || r.ev.filter(e => e.gs).length === 1) && r.lost >= 20 && r.lost <= 45, 'combo utama');
 }
 for (let c = 0; c < CH.length; c++) for (const a of Object.keys(MV[c]).filter(k => MV[c][k].lift && !/^[suv]/.test(k))) for (const b of Object.keys(MV[c]).filter(k => !/^[suv]/.test(k))) { const r = route(c, 1, 5600, [a, b, b, b]); assert((r.c <= 10 || c === 8) && r.lost <= 62, CH[c].name + a + b + r.c + ' ' + r.lost); }
@@ -83,6 +83,36 @@ for (let c = 0; c < CH.length; c++) for (const a of Object.keys(MV[c]).filter(k 
 // Acek Kue Gunting: keempat kue keluar, tidak berurutan sama, dan yang dilempar tergantung keadaan (acak).
 { const all = new Set(), first = new Set(); for (let w = 0; w < 24; w++) { const s = ready(9, 1, 30000); run(s, w); let last = ''; for (let k = 0; k < 5; k++) { s.p[0].meter = 100; s.shots = []; const e = run(s, 60, tap(JURUS)).find(e => e.k === 'kue'); assert(e && e.nm !== last, 'kue berulang'); last = e.nm; all.add(last); if (!k) first.add(last); } } assert.strictEqual(all.size, 4); assert(first.size >= 3, 'kue kurang acak'); }
 { for (const [n, kue] of JAGOAN.KUE.entries()) { let ok = 0; for (let w = 0; w < 60 && !ok; w++) { const s = ready(9, 1, 20000); run(s, w); const ev = run(s, 90, tap(JURUS), KANAN); ok = ev.some(e => e.k === 'kena' && e.nm === kue.nama); } assert(ok, kue.nama + ' tidak pernah kena'); } }
+// Barong: semua rangkaian banting bisa dilakukan, lawan lepas hanya kalau tebakannya tepat, dan kerusakannya dibatasi.
+{
+  const nama = Object.values(GULAT).map(g => g.nama); assert.strictEqual(new Set([...nama, ...MV.flatMap(l => Object.values(l).map(m => m.nama || ''))]).size, nama.length + new Set(MV.flatMap(l => Object.values(l).map(m => m.nama || ''))).size, 'nama bantingan kembar');
+  const main = (key, tebak, o = 1, x = 6000, side = 0, wall = 0) => {
+    const s = ready(side ? o : 10, side ? 10 : o, x), ks = key.replace(/^[fbd]/, ''), buka = 'TTB TKB KB'.split(' ').includes(key) ? ks.length : 1, f = perform(s, key.slice(0, key.length - ks.length + buka), side), ev = []; let k = buka; if (wall) { s.p[0].x = HALF - 6000; s.p[1].x = HALF; }
+    for (let i = 0; i < 420; i++) {
+      const p = s.p[side], v = s.p[1 - side]; let a = i < 40 && p.st !== 'gulat' && k === buka && !ev.some(e => e.k === 'banting') ? f(i) : 0, b = key[0] === 'd' ? JONGKOK : 0;
+      if (key[0] === 'b' && i >= 4 && i < 7) b = TINJU;
+      if (p.st === 'gulat' && !p.hit && ks[k] && p.gl === key.slice(0, key.length - ks.length + k)) { if (p.t >= 6 && p.t < 9) a = BTN[ks[k]]; if (tebak && p.t >= 6 && p.t < 9) b = BTN[tebak]; if (p.t === 9 && !s.stop) k++; }
+      step(s, side ? b : a, side ? a : b); ev.push(...s.ev); for (const p of s.p) assert(Number.isInteger(p.x) && Number.isInteger(p.y) && Math.abs(p.x) <= HALF, key);
+    }
+    for (const p of s.p) assert(['diam', 'jongkok'].includes(p.st) && p.y === 0, key + ' tertinggal: ' + p.st); return { nm: ev.filter(e => e.k === 'banting' && e.nm).map(e => e.nm), lepas: has(ev, 'lepas'), lost: CH[o].hp - s.p[1 - side].hp };
+  };
+  for (const key in GULAT) if (key !== 'P') {
+    const pre = /^[fbd]/.test(key) ? 2 : 'TTB TKB KB'.split(' ').includes(key) ? key.length : 1, want = []; for (let n = pre; n <= key.length; n++) want.push(GULAT[key.slice(0, n)].nama);
+    for (const side of [0, 1]) for (const wall of [0, 1]) { if (side && wall) continue; const r = main(key, '', 1, 6000, side, wall); assert.deepStrictEqual(r.nm, want, key + ' sisi ' + side); assert(!r.lepas && r.lost >= 6 && r.lost <= 45, key + ' ' + r.lost); }
+    if (key.length > pre) { const akhir = key[key.length - 1]; for (const b of 'TKB') { const r = main(key, b); assert.strictEqual(r.lepas, key.slice(pre).includes(b), key + ' ditebak ' + b); } assert(akhir); }
+  }
+  { const s = ready(10, 1, 6000); assert(!has(run(s, 40, perform(s, 'B', 0), JONGKOK), 'tangkap'), 'cengkeraman biasa tidak mengenai yang jongkok'); const t = ready(10, 1, 6000); assert(!has(run(t, 40, perform(t, 'dB', 0), 0), 'tangkap'), 'Angkat Penjor hanya untuk yang jongkok'); }
+  // Tombol jurus: bola api biasa yang bisa ditahan. Pamungkas: lari menangkap, tidak bisa ditahan atau dipukul, hanya bisa dilompati.
+  const jurus = (pam, lawan, side = 0) => { const s = ready(side ? 1 : 10, side ? 10 : 1, 20000), a = tap(JURUS); if (pam) s.p[side].hp = 20; const ev = run(s, 240, side ? lawan : a, side ? a : lawan); for (const p of s.p) assert(['diam', 'jongkok', 'jalan'].includes(p.st) && p.y === 0, 'jurus tertinggal ' + p.st); return { nm: ev.filter(e => e.k === 'banting').map(e => e.nm).join(), lost: CH[1].hp - s.p[1 - side].hp, sendiri: s.p[side].hp, ev }; };
+  for (const side of [0, 1]) {
+    { const r = jurus(0, 0, side), t = jurus(0, side ? KIRI : KANAN, side); assert(has(r.ev, 'tembak') && has(r.ev, 'tahan') && !r.nm && r.lost === 1, 'bola api bisa ditahan'); assert(has(t.ev, 'kena') && t.lost >= 10, 'bola api kena ' + t.lost); }
+    for (const tahan of [0, JONGKOK]) { const r = jurus(1, tahan, side); assert.strictEqual(r.nm, 'Smackdown Barong', 'pamungkas menembus pertahanan'); assert(r.lost >= 15 && r.lost <= 26 && !has(r.ev, 'tahan') && !has(r.ev, 'tembak'), 'kerusakan pamungkas ' + r.lost); }
+  }
+  { let lolos = 0; for (let w = 0; w < 50; w++) { if (!jurus(1, i => i >= w && i < w + 3 ? LOMPAT : 0).nm) lolos++; assert.strictEqual(jurus(1, i => i >= w && i < w + 3 ? TENDANG : 0).sendiri, 20, 'pamungkas tidak bisa dipukul'); } assert(lolos >= 3, 'pamungkas bisa dilompati ' + lolos); }
+  { const s = ready(10, 10, 20000); s.p[0].hp = s.p[1].hp = 20; const ev = run(s, 200, tap(JURUS), tap(JURUS)); assert(!has(ev, 'banting') && has(ev, 'tahan'), 'dua Barong saling tangkap: lepas'); }
+  { const r = route(10, 1, 6000, CH[10].combo); assert(r.ev.some(e => e.k === 'banting' && e.nm === 'Comot Bintang'), 'combo udara berakhir dengan bantingan'); }
+  { const s = ready(10, 0, 9000); s.shots.push({ o: 1, ch: 0, big: 0, x: 14000, y: 8600, vx: -300, vy: 0, g: 0, r: 1500, dmg: 10, t: 0, stun: 24 }); s.p[1].x = s.p[0].x + 6000; run(s, 120, perform(s, 'B', 0), KANAN); assert(s.p[1].st !== 'dibanting', 'korban tidak tertinggal saat ada lemparan'); }
+}
 // Kuda-kuda: tidak menahan serangan, selesai sendiri.
 { const s = ready(4, 1, 30000); run(s, 30, perform(s, 'bT', 0)); assert.strictEqual(s.p[0].st, 'kuda'); run(s, 80); assert.strictEqual(s.p[0].st, 'diam'); }
 { const s = ready(); run(s, 60 * 60 + 5); assert.deepStrictEqual([s.phase, ...s.wins], ['usai', 1, 1]); } // waktu habis, seri
@@ -97,12 +127,18 @@ for (const len of LEN) for (const win of WINS) {
 {
   globalThis.matchMedia = () => ({ matches: false }); require('./gerak.js'); require('./gerak2.js');
   const SCENE = new Function(require('fs').readFileSync(__dirname + '/scene.js', 'utf8') + ';return SCENE')();
+  // Semua kejadian bisa digambar, dan app.js selalu mengirim keadaan permainannya.
+  { const lihat = new Set(); for (let c = 0; c < CH.length; c++) for (let k = 0; k < 4; k++) { const s = newMatch(c, (c + k + 1) % CH.length), x = new Bot(2), y = new Bot(2); while (s.phase !== 'tamat') { step(s, x.next(s, 0), y.next(s, 1)); for (const e of s.ev) { SCENE.event(e, s); lihat.add(e.k); } } } for (const k of ['pamungkas', 'kue', 'gas', 'sambung', 'banting']) assert(lihat.has(k), 'kejadian ' + k); assert(!/SCENE\.event\(e\)/.test(require('fs').readFileSync(__dirname + '/app.js', 'utf8')), 'keadaan permainan harus ikut dikirim'); SCENE.reset(); }
   const look = new Map(), body = (q, r) => GERAK.LIMB.reduce((n, k) => n + Math.hypot(q[k][0] - r[k][0], q[k][1] - r[k][1]), 0) + Math.abs(q.hip - r.hip) + Math.abs(q.al - r.al) * 25 + Math.abs(q.rot - r.rot) * 60 + Math.abs(q.up - r.up) + Math.abs(q.ex - r.ex) * 25 + (q.h > .5 ? Math.abs(q.tx - r.tx) + Math.abs(q.ty - r.ty) : 0);
   for (const st in MOVE) { const m = MOVE[st], ch = parseInt(st) || 0, p = t => ({ st, t, x: 0, y: 0, ch, dir: 1, isi: 0 });
     assert(GERAK.ANIM[m.anim], st + ' belum digambar: ' + m.anim); assert(body(SCENE.pose(p(m.s), {}, 1), SCENE.pose({ ...p(0), st: 'diam' }, {}, 1)) > (m.diam ? 25 : 50), st + ' terlalu mirip sikap diam');
     if (/^\d/.test(st)) look.set(m.anim, SCENE.pose(p(m.s), {}, 1));
     let q = SCENE.pose(p(0), {}, 1); for (let t = .5; t < m.s + m.a + m.r; t += .5) { const r = SCENE.pose(p(t), {}, 1); for (const k of GERAK.LIMB) assert(r[k].every(Number.isFinite) && Math.hypot(r[k][0] - q[k][0], r[k][1] - q[k][1]) < 44, st + ' melompat di ' + t + ' ' + k); q = r; }
     if (/K$|gU/.test(st) && !m.diam && !['2dK', '7dK', '9fK', '9sK'].includes(st) && SCENE.pose(p(m.s), {}, 1).h < .5) for (const late of [0, 8, m.s + m.a + 4]) { SCENE.reset(); let n = 0; for (let t = late; t < m.s + m.a + m.r; t++) { const a = p(t), v = SCENE.show(0, a, t, 1); const r = SCENE.pose({ ...a, t: v }, {}, 1); if (Math.max(r.ff[0], r.fb[0]) >= 50 || Math.max(r.ff[1], r.fb[1]) > 28) n++; } assert(n >= (late > m.s ? 2 : 4), st + ' kakinya tidak keluar, terlambat ' + late + ': ' + n); }
+  }
+  for (const id in GULAT) { // pose Barong dan korbannya mengalir di tiap bantingan
+    const g = GULAT[id], f = [t => GERAK.GAYA[10].gulat({ gl: id, t }, 1), t => GERAK.korban(id, t)]; assert(GERAK.GULAT[id], id + ' belum digambar');
+    f.forEach((fn, w) => { let q = fn(0); for (let t = .5; t < g.s + 8 + g.r * (1 - w); t += .5) { const r = fn(t); for (const k of GERAK.LIMB) assert(r[k].every(Number.isFinite) && Math.hypot(r[k][0] - q[k][0], r[k][1] - q[k][1]) < 44, id + ' melompat di ' + t + ' ' + k); q = r; } });
   }
   // Semua jagoan tidak berbagi gerakan dengan siapa pun, dan tiap gerakannya berbeda saat kena.
   for (let c = 0; c < CH.length; c++) { const mine = new Set(Object.values(MV[c]).map(m => m.anim)); assert(mine.size >= 15, CH[c].name + ' ' + mine.size); MV.forEach((l, o) => { if (o !== c) for (const k in l) assert(!mine.has(l[k].anim), l[k].anim); }); }
