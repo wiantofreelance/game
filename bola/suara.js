@@ -1,0 +1,19 @@
+/* Semua suara dibuat langsung di browser: penonton, peluit, tendangan, tiang, dan jala. Tidak ada file yang diunduh. */
+const SUARA = (() => {
+  'use strict';
+  let ac = null, out = null, noise = null, hum = null, roar = null, mute = false, level = .16, kick = 0;
+  function start() {
+    if (ac) { ac.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); out = ac.createGain(); out.gain.value = mute ? 0 : 1; const lim = ac.createDynamicsCompressor(); out.connect(lim); lim.connect(ac.destination);
+    noise = ac.createBuffer(2, ac.sampleRate * 6, ac.sampleRate); for (let c = 0; c < 2; c++) { const d = noise.getChannelData(c); let a = 0, b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; a = a * .97 + w * .03; b = b * .8 + w * .2; d[i] = a * 3.2 + b * .35; } for (let i = 0; i < 6000; i++) { const k = i / 6000; d[i] = d[i] * k + d[d.length - 6000 + i] * (1 - k); } }
+    const bed = (f, q, g) => { const s = ac.createBufferSource(), b = ac.createBiquadFilter(), v = ac.createGain(); s.buffer = noise; s.loop = true; s.loopEnd = (noise.length - 6000) / ac.sampleRate; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; v.gain.value = g; s.connect(b); b.connect(v); v.connect(out); s.start(0, Math.random() * 4); return v; }; hum = bed(420, .5, .16); roar = bed(980, .7, 0);
+  }
+  const burst = (f, q, type, v, t, at = 0) => { if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(), n = ac.currentTime + at; s.buffer = noise; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0008, n + t); s.connect(b); b.connect(g); g.connect(out); s.start(n, Math.random() * 4, t + .05); };
+  const tone = (f0, f1, v, t, type = 'sine') => { if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f0, n); o.frequency.exponentialRampToValueAtTime(f1, n + t); g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0008, n + t); o.connect(g); g.connect(out); o.start(n); o.stop(n + t + .02); };
+  function whistle(list) { if (!ac) return; let n = ac.currentTime + .02; for (const d of list) { const o = ac.createOscillator(), p = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(); o.frequency.value = 2850; p.frequency.value = 3060; l.frequency.value = 38; lg.gain.value = 130; l.connect(lg); lg.connect(o.frequency); lg.connect(p.frequency); g.gain.setValueAtTime(0, n); g.gain.linearRampToValueAtTime(.085, n + .015); g.gain.setValueAtTime(.085, n + d); g.gain.linearRampToValueAtTime(0, n + d + .05); for (const x of [o, p]) { x.connect(g); } g.connect(out); for (const x of [o, p, l]) { x.start(n); x.stop(n + d + .08); } n += d + .13; } }
+  return {
+    start, whistle, get mute() { return mute; }, set mute(v) { mute = v; if (ac) out.gain.setTargetAtTime(v ? 0 : 1, ac.currentTime, .05); },
+    // semangat penonton 0 sampai 1, naik cepat dan turun pelan
+    crowd(v, dt) { if (!ac) return; kick = Math.max(0, kick - dt * .32); const w = Math.min(1, v + kick); level += (w - level) * Math.min(1, dt * (w > level ? 4 : 1.1)); hum.gain.value = .13 + level * .3; roar.gain.value = level * level * .62; },
+    cheer(v) { kick = Math.max(kick, v); }, hit(v) { tone(170, 62, Math.min(.55, .14 + v / 62), .1); burst(1700, .8, 'bandpass', Math.min(.3, v / 90), .045); }, soft(v) { tone(150, 70, Math.min(.16, .04 + v / 160), .06); }, bounce(v) { tone(125, 60, Math.min(.2, v / 55), .08); }, post() { tone(910, 840, .22, .5); tone(1510, 1480, .1, .35); }, glove() { tone(210, 90, .25, .09); burst(900, .7, 'lowpass', .25, .07); }, net() { burst(3200, .6, 'bandpass', .35, .32); }, slide() { burst(700, .5, 'bandpass', .22, .4); }
+  };
+})();

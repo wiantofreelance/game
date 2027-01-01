@@ -39,11 +39,12 @@ const LINK = (() => {
       }
     });
     const look = async (p, pc) => { try { p.path = await route(pc); } catch { p.path = ''; } on.change(); };
-    const tell = p => p.conn && p.conn.send({ t: 'hi', id: p.id, team: p.team, name: p.name });
+    const tell = (p, color) => { if (color) p.color = color; if (p.conn) p.conn.send({ t: 'hi', id: p.id, team: p.team, name: p.name, color: p.color || '' }); };
     function gone(p, left) { if (!p.on) return; p.on = false; p.in.letGo(); shut(p.pc); p.pc = p.ch = null; p.via = p.path = ''; if (left) pads.splice(pads.indexOf(p), 1); on.drop(p); on.change(); }
     const timer = setInterval(() => { const now = performance.now(); for (const p of pads.slice()) { if (p.on && now - p.in.at > 9000 && p.in.at > 0) gone(p, false); else if (p.pc && p.via === 'rtc') look(p, p.pc); } }, 2500), slow = setTimeout(() => { if (!up && !over) { end(); on.fail('Room belum bisa dibuat. Periksa internet, lalu coba lagi.'); } }, 20000);
     function end() { over = true; clearInterval(timer); clearTimeout(slow); for (const p of pads) { if (p.conn) p.conn.send({ t: 'bye' }); shut(p.pc); } setTimeout(() => net.end(), 300); }
-    return { code, pads, end, tell, redial() { for (const p of pads) if (p.on && p.via === 'relay') p.conn.send({ t: 'redial' }); }, buzz(p, ms) { if (p.ch && p.ch.readyState === 'open') { try { p.ch.send(new Uint8Array([3, Math.min(255, ms / 4)]).buffer); } catch { /* sedang putus */ } } } };
+    const mode = (p, v, fresh) => { if (p.ch && p.ch.readyState === 'open') { try { p.ch.send(new Uint8Array([4, v]).buffer); } catch { /* sedang putus */ } } else if (fresh && p.conn) p.conn.send({ t: 'mode', v }); };
+    return { code, pads, end, tell, mode, redial() { for (const p of pads) if (p.on && p.via === 'relay') p.conn.send({ t: 'redial' }); }, buzz(p, ms) { if (p.ch && p.ch.readyState === 'open') { try { p.ch.send(new Uint8Array([3, Math.min(255, ms / 4)]).buffer); } catch { /* sedang putus */ } } } };
   }
 
   // HP. on: { open(hi), lost(), home(teks), path(), buzz(ms) }
@@ -54,7 +55,7 @@ const LINK = (() => {
     const live = () => ch && ch.readyState === 'open' && performance.now() - Math.max(heard, ch.at) < 2500;
     function dial() {
       if (over || !conn) return; shut(pc); tryAt = performance.now(); ready = false; wait = []; const my = ++n, c = pc = new RTCPeerConnection(ICE), d = c.createDataChannel('stik', { ordered: false, maxRetransmits: 0 }); d.binaryType = 'arraybuffer';
-      d.onopen = () => { if (pc !== c) return; ch = d; ch.at = performance.now(); S.via = 'rtc'; S.hist = []; on.path(); }; d.onmessage = e => { if (pc !== c) return; const b = e.data; if (b.byteLength === 2) { const v = new Uint8Array(b); if (v[0] === 3) on.buzz(v[1] * 4); } else echo(b); };
+      d.onopen = () => { if (pc !== c) return; ch = d; ch.at = performance.now(); S.via = 'rtc'; S.hist = []; on.path(); }; d.onmessage = e => { if (pc !== c) return; const b = e.data; if (b.byteLength === 2) { const v = new Uint8Array(b); if (v[0] === 3) on.buzz(v[1] * 4); else if (v[0] === 4) on.mode(v[1]); } else echo(b); };
       c.onicecandidate = e => { if (e.candidate && pc === c) conn.send({ t: 'ice', c: e.candidate.toJSON(), n: my }); };
       c.createOffer().then(o => c.setLocalDescription(o)).then(() => { if (pc === c) conn.send({ t: 'offer', sdp: c.localDescription.sdp, n: my }); }).catch(e => console.warn('Jalur langsung gagal dibuat', e));
     }
@@ -70,7 +71,7 @@ const LINK = (() => {
       else if (m.t === 'pong') { const b = raw(m.b); if (b && S.via === 'relay') echo(b); }
       else if (m.t === 'answer' && m.n === n) { const c = pc; try { await c.setRemoteDescription({ type: 'answer', sdp: String(m.sdp) }); if (pc !== c) return; ready = true; for (const x of wait.splice(0)) c.addIceCandidate(x).catch(() => { }); } catch { /* akan dicoba lagi */ } }
       else if (m.t === 'ice' && m.n === n && m.c) { if (ready) pc.addIceCandidate(m.c).catch(() => { }); else wait.push(m.c); }
-      else if (m.t === 'redial') { if (!live()) dial(); } else if (m.t === 'full') { end(); on.home('Stik sudah penuh. Maksimal 4 HP.'); } else if (m.t === 'bye') { end(); on.home('Komputer menutup room.'); }
+      else if (m.t === 'mode') on.mode(m.v); else if (m.t === 'redial') { if (!live()) dial(); } else if (m.t === 'full') { end(); on.home('Stik sudah penuh. Maksimal 4 HP.'); } else if (m.t === 'bye') { end(); on.home('Komputer menutup room.'); }
     }
     // Dipanggil tiap ada perubahan (now = true) dan secara berkala. Perantara dibatasi supaya tidak dianggap membanjiri.
     function push(now) {

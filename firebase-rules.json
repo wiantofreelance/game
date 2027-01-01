@@ -2,10 +2,10 @@
   "rules": {
     "papan": {
       "$game": {
-        ".read": "$game.matches(/^(mj|balap|cerdas|jagoan|joget|senam|zona)-history$/)",
+        ".read": "$game.matches(/^(mj|balap|cerdas|jagoan|joget|senam|zona|bola)-history$/)",
         ".indexOn": "at",
         "$id": {
-          ".write": "$game.matches(/^(mj|balap|cerdas|jagoan|joget|senam|zona)-history$/) && !data.exists() && newData.exists()",
+          ".write": "$game.matches(/^(mj|balap|cerdas|jagoan|joget|senam|zona|bola)-history$/) && !data.exists() && newData.exists()",
           ".validate": "$id.matches(/^[A-Za-z0-9_-]{3,40}$/) && newData.child('id').val() === $id && newData.child('at').isNumber() && newData.child('at').val() <= now + 86400000"
         }
       }

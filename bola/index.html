@@ -11,35 +11,46 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <canvas id="stage" aria-hidden="true" hidden></canvas>
 <section id="host" hidden aria-label="Lapangan">
-  <div id="score"><b>0</b><span>LATIHAN</span><b>0</b></div>
-  <div id="shout" role="status"></div>
-  <aside id="room"><div id="code"></div><ul id="pads"></ul><div id="tips"></div><button id="hide">Sembunyikan panel</button></aside>
-  <button id="show" hidden>Kode room</button>
+  <div id="papanskor"><span id="jam">00:00</span><span class="t" id="t0"></span><b id="s0">0</b><b id="s1">0</b><span class="t" id="t1"></span><span id="plus" hidden></span></div>
+  <div id="adu" hidden></div>
+  <canvas id="radar" width="420" height="272" aria-hidden="true"></canvas>
+  <div id="shout" role="status"></div><div id="info" role="status"></div><div id="hint"></div>
+  <div id="ulang" hidden>Tayangan ulang<small>Tekan X untuk lanjut</small></div>
+  <div id="pojok"><button id="show"></button><button id="jeda">Jeda</button></div>
+  <div id="fade"></div>
 </section>
+<section id="atur" hidden aria-label="Pengaturan laga"></section>
+<section id="tirai" hidden aria-label="Jeda dan hasil"></section>
 <section id="pad" hidden aria-label="Stik">
   <div id="zone"><div id="ring"><i></i></div></div>
   <button data-b="L1" class="sh l">L1<small>Ganti pemain</small></button><button data-b="R1" class="sh r">R1<small>Sprint</small></button>
   <div id="face">
-    <button data-b="S" aria-label="Segitiga, umpan terobosan"><svg viewBox="0 0 24 24"><path d="M12 4.500 20.500 19h-17z"/></svg><small>Terobosan</small></button>
-    <button data-b="K" aria-label="Kotak, tembak"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg><small>Tembak</small></button>
-    <button data-b="O" aria-label="Bulat, umpan lambung"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><small>Lambung</small></button>
-    <button data-b="X" aria-label="X, oper pendek"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg><small>Oper</small></button>
+    <button data-b="S" aria-label="Segitiga, umpan terobosan atau kiper maju"><svg viewBox="0 0 24 24"><path d="M12 4.500 20.500 19h-17z"/></svg><small>Terobosan</small></button>
+    <button data-b="K" aria-label="Kotak, tembak atau minta bantuan rebut"><svg viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg><small>Tembak</small></button>
+    <button data-b="O" aria-label="Bulat, umpan lambung atau tekel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg><small>Lambung</small></button>
+    <button data-b="X" aria-label="X, oper pendek atau rebut bola"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg><small>Oper</small></button>
   </div>
-  <div id="stat"><b id="who"></b><span id="lag"></span><button data-b="P">Ulang dari tengah</button><button id="out">Keluar</button></div>
+  <div id="stat"><b id="who"></b><span id="lag"></span><button data-b="P">Jeda</button><button id="out">Keluar</button></div>
   <p id="warn" role="status" hidden></p><div id="turn">Miringkan HP Anda</div>
 </section>
 <main id="app"></main>
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="../catat.js?v=4"></script>
+<script src="../pusat.js?v=2"></script>
+<script src="../papan.js?v=3"></script>
 <script src="stik.js?v=1"></script>
 <script src="relay.js?v=1"></script>
-<script src="sambung.js?v=3"></script>
-<script src="bola.js?v=3"></script>
-<script src="tim.js?v=1"></script>
-<script src="app.js?v=3"></script>
+<script src="sambung.js?v=4"></script>
+<script src="negara.js?v=1"></script>
+<script src="suara.js?v=1"></script>
+<script src="bola.js?v=4"></script>
+<script src="laga.js?v=1"></script>
+<script src="tim.js?v=2"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
